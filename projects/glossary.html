@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Projects · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 24 AI project-building terms, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="projects.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="projects" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Projects glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>24 terms from the Projects module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “.env.example”, “cache key”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-#">#</a> · <a href="#letter-C">C</a> · <a href="#letter-E">E</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-J">J</a> · <a href="#letter-L">L</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-V">V</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-#">#</h2>
+      <dl>
+        <dt>.env.example</dt>
+        <dd>A copy of your .env file with the secret values removed, so others can see which settings they must fill in without seeing your keys. <a href="portfolio.html">→ Lesson 4: Ship Your Portfolio</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Cache key</dt>
+        <dd>A key built from everything that affects the answer. Here: prompt version + model + the redacted, normalised ticket text. <a href="support-triage.html">→ Lesson 3: A Production AI Service</a></dd>
+        <dt>CI</dt>
+        <dd>Continuous integration: a server that runs your tests (and evals) on every change and blocks it if they fail. <a href="support-triage.html">→ Lesson 3: A Production AI Service</a></dd>
+        <dt>Cosine similarity</dt>
+        <dd>A score from −1 to 1 for how closely two vectors point the same way. 1 means the same direction (very similar meaning). <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+        <dt>CV bullet</dt>
+        <dd>A single line on a CV that names what you built, how, and a measurable result, for example a pass rate or a cost saving. <a href="portfolio.html">→ Lesson 4: Ship Your Portfolio</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Embedding</dt>
+        <dd>A list of numbers that captures the meaning of a piece of text. Texts with similar meaning get vectors that point in similar directions. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Grounded</dt>
+        <dd>An answer is grounded when every claim in it comes from the supplied sources, and you can point at which one. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Human-in-the-loop</dt>
+        <dd>Design where a person must approve an action (paying, sending, deleting) before the AI system carries it out. <a href="agent-assistant.html">→ Lesson 2: A Tool-Using Agent</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-J">J</h2>
+      <dl>
+        <dt>JSON schema</dt>
+        <dd>A JSON description of the inputs a tool takes: their names, types and which are required. <a href="agent-assistant.html">→ Lesson 2: A Tool-Using Agent</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Luhn check</dt>
+        <dd>A simple checksum that real card numbers pass. It lets you tell a card number from a random order number. <a href="support-triage.html">→ Lesson 3: A Production AI Service</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>OCR</dt>
+        <dd>Optical character recognition: software that reads the letters in a picture of a page and turns them into text. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+        <dt>Overlap</dt>
+        <dd>Repeating the end of one chunk at the start of the next, so a fact that falls on a boundary still appears whole somewhere. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>p95 latency</dt>
+        <dd>The 95th percentile: 95% of requests were faster than this. It shows what your slowest users feel, unlike the average. <a href="support-triage.html">→ Lesson 3: A Production AI Service</a></dd>
+        <dt>Pinned repositories</dt>
+        <dd>Up to six repositories you choose to show at the top of your GitHub profile page, instead of your most recent ones. <a href="portfolio.html">→ Lesson 4: Ship Your Portfolio</a></dd>
+        <dt>Prompt injection</dt>
+        <dd>Text hidden inside a document or input that tries to give the model new orders, like 'ignore your rules'. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>README</dt>
+        <dd>The front-page document of a code repository (README.md). GitHub shows it below the file list, so it is the first thing a visitor reads. <a href="portfolio.html">→ Lesson 4: Ship Your Portfolio</a></dd>
+        <dt>Recall</dt>
+        <dd>Of all the tickets that really belong to a category, the share the classifier put there. <a href="support-triage.html">→ Lesson 3: A Production AI Service</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Safe fallback</dt>
+        <dd>A pre-written, harmless answer the service returns when the AI part fails, so users still get a response and a person is alerted. <a href="support-triage.html">→ Lesson 3: A Production AI Service</a></dd>
+        <dt>Short-term memory</dt>
+        <dd>What the agent remembers within one conversation: the message history sent to the model on each call. <a href="agent-assistant.html">→ Lesson 2: A Tool-Using Agent</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>tool_result</dt>
+        <dd>The block you send back after running a tool. Its tool_use_id must match the id of the request it answers. <a href="agent-assistant.html">→ Lesson 2: A Tool-Using Agent</a></dd>
+        <dt>tool_use</dt>
+        <dd>A content block in the model's reply that asks your code to run one tool, with an id, the tool name and its inputs. <a href="agent-assistant.html">→ Lesson 2: A Tool-Using Agent</a></dd>
+        <dt>Top-k</dt>
+        <dd>The k results with the highest similarity scores. k is a setting you choose, often 3 to 5. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+        <dt>Trace</dt>
+        <dd>A record of every step an agent took, in order: model calls, tool calls, inputs, outputs and timings. <a href="agent-assistant.html">→ Lesson 2: A Tool-Using Agent</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Virtual environment</dt>
+        <dd>A private folder of Python packages for one project, so its versions don't clash with other projects. Made with python -m venv .venv. <a href="docs-chatbot.html">→ Lesson 1: Chat With Your Documents</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
