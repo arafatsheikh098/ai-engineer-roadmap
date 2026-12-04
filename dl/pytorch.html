@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Learning in PyTorch · Deep Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Tensors, shapes, dtypes and devices, autograd, nn.Module and a complete PyTorch training loop. Trace a batch's shape through a model, fix a shape-mismatch bug, and step through the loop line by line.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="dl.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pytorch.js" defer></script>
+</head>
+<body data-course="dl" data-page="lesson" data-lesson="pytorch">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Deep Learning in PyTorch</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>PyTorch gives you tensors (arrays that can live on a GPU), autograd (backprop done for you), building blocks like <code>nn.Linear</code>, and optimizers, so a whole training loop fits in about ten lines. Most bugs are shape bugs, so learn to read shapes.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Create tensors and read their shape, dtype and device.</li>
+        <li>Use autograd: <code>requires_grad</code>, <code>.backward()</code> and <code>.grad</code>.</li>
+        <li>Build a model with <code>nn.Module</code> or <code>nn.Sequential</code> and trace a batch's shape through it.</li>
+        <li>Write a complete training loop, evaluate with <code>model.eval()</code> and <code>torch.no_grad()</code>, and save and load weights.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A garment factory in Gazipur runs a production line. Bundles of cloth arrive on a trolley (a <strong>batch</strong>), each station cuts or stitches them into a new shape, and the next station only works if the bundle fits its machine. Hand a sleeve machine a whole shirt and the line stops with an error. That's a <strong>shape mismatch</strong>, the most common PyTorch bug.</p>
+      <p>PyTorch is the factory kit: standard stations (<code>nn.Linear</code>, <code>nn.ReLU</code>), trolleys that can run on a fast track (the GPU), and a quality inspector (<strong>autograd</strong>) who remembers every step so that, when a complaint comes in, blame can be traced back automatically.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-shapes">
+      <div class="viz-head"><h3>Shape tracer: push a batch through a digit classifier</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <label class="control"><span class="row">Batch size B</span>
+          <select id="st-batch"><option value="1">1</option><option value="32" selected>32</option><option value="64">64</option></select></label>
+        <label class="control inline"><input type="checkbox" id="st-flatten" checked> <span>Include <code>nn.Flatten()</code></span></label>
+        <div class="btn-row"><button class="btn" id="st-step">Step ▶</button><button class="btn ghost" id="st-run">Run all</button><button class="btn ghost" id="st-reset">Reset</button></div>
+      </div>
+      <div class="st-stage" id="st-stage" aria-live="polite"></div>
+      <pre class="st-err" id="st-err" hidden></pre>
+      <div class="readout">
+        <span class="stat">Layers passed <b id="st-pos">0</b></span>
+        <span class="stat">Model parameters <b id="st-params">–</b></span>
+      </div>
+      <p class="challenge" id="ch-shapes">Challenge: a teammate's model crashes. Step the batch through, read the error, fix the bad <code>in_features</code> with its dropdown, and get the batch all the way to the loss. Bonus: untick Flatten and read the new error.</p>
+      <figcaption>A simulation of PyTorch's shape rules. The error text matches what PyTorch prints for <code>nn.Linear</code> when the last dimension doesn't match <code>in_features</code>. Images are 28×28 greyscale digits, so each one arrives as (1, 28, 28).</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Tensors.</strong> A <span class="term" data-def="PyTorch's array: a grid of numbers with any number of dimensions, plus a dtype and a device. Like a NumPy array that can live on a GPU and track gradients.">tensor</span> is an n-dimensional array. Its <span class="term" data-def="The size of each dimension of a tensor, e.g. (32, 1, 28, 28) for 32 greyscale images of 28×28 pixels. Read it with x.shape.">shape</span> lists the size of each dimension. By convention the first dimension is the batch: (32, 784) means 32 examples of 784 numbers each.</li>
+      <li><strong>dtype and device.</strong> The <span class="term" data-def="The number type stored in a tensor, such as float32 (the default for weights), float16/bfloat16 (half precision, common for big models) or int64 (labels and token IDs).">dtype</span> is the number type: float32 for weights, int64 for class labels and token IDs. The <span class="term" data-def="Where a tensor lives and is computed: 'cpu', 'cuda' (an NVIDIA GPU) or 'mps' (Apple silicon GPU). Model and data must be on the same device.">device</span> is where it lives: <code>"cpu"</code>, <code>"cuda"</code> or <code>"mps"</code>. Model and data must be on the same device, so you call <code>.to(device)</code> on both.</li>
+      <li><strong>Autograd.</strong> Tensors created with <code>requires_grad=True</code> (all model weights are) are tracked. <span class="term" data-def="PyTorch's automatic differentiation engine. It records operations on tensors that require gradients and runs backpropagation when you call .backward().">Autograd</span> records each operation into a graph, and <code>loss.backward()</code> runs backprop, filling every weight's <code>.grad</code>. Gradients <em>add up</em> across calls, so you clear them each step.</li>
+      <li><strong>Modules.</strong> An <span class="term" data-def="The base class for every PyTorch model or layer. You create layers in __init__ and say how data flows in forward(). It tracks all parameters for you.">nn.Module</span> holds layers and their parameters. You define layers in <code>__init__</code> and the data flow in <code>forward</code>. For a simple stack, <span class="term" data-def="A ready-made module that runs its layers one after another, in order. Good for simple stacks with no branches.">nn.Sequential</span> does it in one line. The model outputs raw scores called <span class="term" data-def="Raw, unnormalised scores a model outputs, one per class (or per vocabulary token). Softmax turns them into probabilities.">logits</span>.</li>
+      <li><strong>Loss and optimizer.</strong> <span class="term" data-def="PyTorch's standard classification loss. It takes raw logits of shape (B, classes) and integer labels of shape (B,), and applies softmax internally.">nn.CrossEntropyLoss</span> takes logits (B, classes) and integer labels (B,). <code>nn.MSELoss</code> is for numbers. An optimizer such as <code>torch.optim.AdamW(model.parameters(), lr=1e-3)</code> updates the weights.</li>
+      <li><strong>The loop, then evaluation.</strong> Each batch: <code>zero_grad()</code>, forward, loss, <code>backward()</code>, <code>step()</code>. To evaluate, call <span class="term" data-def="Switches layers like dropout and batch norm to inference behaviour. Pair it with torch.no_grad() when evaluating. model.train() switches back.">model.eval()</span> and wrap the code in <span class="term" data-def="A context manager that turns off gradient tracking. It saves memory and time during evaluation and inference.">torch.no_grad()</span>. Save the learned weights with <span class="term" data-def="A dictionary of a model's parameters and buffers by name. Save it with torch.save(model.state_dict(), path) and restore it with model.load_state_dict(...).">state_dict</span>.</li>
+    </ol>
+
+    <h3>Step through the training loop</h3>
+    <figure class="viz" id="viz-loop">
+      <div class="viz-head"><h3>The loop, one line at a time</h3><span class="badge">Interactive</span></div>
+      <div class="cs-grid">
+        <pre class="cs-code" id="cs-code" aria-label="The training loop code. The line that just ran is highlighted."></pre>
+        <div class="cs-state">
+          <table aria-label="Current values of the tensors"><tbody id="cs-state"></tbody></table>
+        </div>
+      </div>
+      <div class="dl-note" id="cs-note" aria-live="polite">–</div>
+      <div class="viz-stage">
+        <canvas id="cs-loss" class="cs-loss" aria-label="Loss after each batch on a log scale. It drops quickly when the loop is correct and jumps around when zero_grad is missing."></canvas>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn" id="cs-step">Step line ▶</button>
+          <button class="btn ghost" id="cs-batch">Run 1 batch</button>
+          <button class="btn ghost" id="cs-epochs">Run 5 epochs</button>
+          <button class="btn ghost" id="cs-reset">Reset</button>
+        </div>
+        <label class="control inline"><input type="checkbox" id="cs-bug"> <span>Forget <code>optimizer.zero_grad()</code></span></label>
+      </div>
+      <div class="readout">
+        <span class="stat">Epoch <b id="cs-ep">0</b></span>
+        <span class="stat" id="cs-full-stat">Loss on all 12 trips <b id="cs-full">–</b></span>
+      </div>
+      <p class="challenge" id="ch-loop">Challenge: tick <strong>Forget zero_grad()</strong> and run 5 epochs. Watch the loss. Then untick it and keep training until the loss on all 12 trips is <strong>below 0.001</strong>.</p>
+      <figcaption>A faithful simulation of <code>nn.Linear(1, 1)</code> trained with SGD (lr = 0.05) and <code>nn.MSELoss</code> on 12 rickshaw trips (fare in hundreds of taka, example data), batch size 4, no shuffling. The numbers are computed live with the same maths PyTorch uses.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p>A batch of 32 digit images through the fixed model. Read each shape and parameter count:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Line</th><th>Output shape</th><th>Parameters</th></tr></thead>
+        <tbody>
+          <tr><td><code>x</code> (input batch)</td><td>(32, 1, 28, 28)</td><td>–</td></tr>
+          <tr><td><code>nn.Flatten()</code></td><td>(32, 784), since 1 × 28 × 28 = 784</td><td>0</td></tr>
+          <tr><td><code>nn.Linear(784, 128)</code></td><td>(32, 128)</td><td>784 × 128 + 128 = 100,480</td></tr>
+          <tr><td><code>nn.ReLU()</code></td><td>(32, 128)</td><td>0</td></tr>
+          <tr><td><code>nn.Linear(128, 10)</code></td><td>(32, 10) logits</td><td>128 × 10 + 10 = 1,290</td></tr>
+          <tr><td><code>loss_fn(logits, y)</code>, y is (32,)</td><td>() a single number</td><td>–</td></tr>
+        </tbody>
+      </table></div>
+      <p>Rule of thumb: <code>nn.Linear(in, out)</code> needs the <strong>last</strong> dimension to equal <code>in</code>, and changes only that dimension to <code>out</code>. Everything before it (the batch) passes through untouched.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"I'll add a softmax at the end of my classifier, then use CrossEntropyLoss."</strong> Don't. <code>nn.CrossEntropyLoss</code> already applies log-softmax inside, so it expects raw logits. Adding your own softmax squashes the scores twice and slows learning. Apply softmax only when you want probabilities to show, for example <code>logits.softmax(dim=-1)</code> at prediction time.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Under the hood</h3>
+      <p><strong>Broadcasting:</strong> when shapes differ, PyTorch lines them up from the right and stretches dimensions of size 1. Adding a bias of shape (128,) to activations of shape (32, 128) works this way. It's handy, and it's also a quiet source of bugs: (32, 1) − (32,) broadcasts to (32, 32) without any error.</p>
+      <p><strong>nn.Linear stores its weight as (out_features, in_features)</strong> and computes <var>x</var><var>W</var>ᵀ + <var>b</var>. That's why the error for <code>Linear(256, 10)</code> fed (32, 128) reads "(32x128 and 256x10)": the second matrix is <var>W</var>ᵀ.</p>
+      <p><strong>Autograd details:</strong> only leaf tensors with <code>requires_grad=True</code> keep <code>.grad</code>. <code>.detach()</code> cuts a tensor out of the graph. <code>.item()</code> turns a one-element tensor into a Python number (use it when logging the loss, so you don't keep the whole graph alive). <code>torch.inference_mode()</code> is a slightly faster version of <code>no_grad()</code> for pure inference.</p>
+      <p><strong>Speed:</strong> mixed precision (<code>torch.autocast(device_type="cuda", dtype=torch.bfloat16)</code>) runs most maths in 16-bit and roughly halves memory. <code>torch.compile(model)</code> can fuse operations for extra speed. Neither changes the shape of your loop.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>PyTorch is the main framework for research and for most open models. Llama, Mistral and most models on Hugging Face ship PyTorch weights. When you fine-tune an LLM with Hugging Face's <code>transformers</code> library, this same loop runs underneath. Reading shapes such as (batch, tokens, hidden size) is the skill you'll use most in the LLM and RAG modules.</p>
+    </div>
+
+    <details class="code"><summary>For coders: a complete PyTorch training script</summary>
+<pre><code>import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+# Stand-in data: 1,000 fake 28x28 "digits" with labels 0-9
+X = torch.randn(1000, 1, 28, 28)                 # float32
+y = torch.randint(0, 10, (1000,))                # int64 labels, shape (1000,)
+train = DataLoader(TensorDataset(X[:800], y[:800]), batch_size=32, shuffle=True)
+val = DataLoader(TensorDataset(X[800:], y[800:]), batch_size=64)
+
+class DigitNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Flatten(),                        # (B, 1, 28, 28) -&gt; (B, 784)
+            nn.Linear(784, 128), nn.ReLU(),
+            nn.Linear(128, 10),                  # logits, (B, 10)
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+model = DigitNet().to(device)
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+
+for epoch in range(5):
+    model.train()
+    for xb, yb in train:
+        xb, yb = xb.to(device), yb.to(device)
+        optimizer.zero_grad()
+        loss = loss_fn(model(xb), yb)
+        loss.backward()
+        optimizer.step()
+
+    model.eval()
+    correct = 0
+    with torch.no_grad():
+        for xb, yb in val:
+            preds = model(xb.to(device)).argmax(dim=1)
+            correct += (preds == yb.to(device)).sum().item()
+    print(f"epoch {epoch}: last loss {loss.item():.3f}, val acc {correct / 200:.0%}")
+
+torch.save(model.state_dict(), "digitnet.pt")            # save weights only
+model2 = DigitNet()
+model2.load_state_dict(torch.load("digitnet.pt", map_location="cpu"))
+model2.eval()
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A tensor has shape (64, 3, 32, 32). What is it most likely to be?</p>
+        <div class="opts">
+          <button class="opt">One image of 64 × 3 pixels.</button>
+          <button class="opt">32 batches of 32 images.</button>
+          <button class="opt">A batch of 64 colour images (3 channels), each 32 × 32 pixels.</button>
+          <button class="opt">64 labels.</button>
+        </div>
+        <p class="explain">By convention: batch first, then channels, then height and width. 3 channels means red, green and blue.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p><code>x</code> has shape (16, 50). Which layer can take it directly?</p>
+        <div class="opts">
+          <button class="opt"><code>nn.Linear(50, 8)</code></button>
+          <button class="opt"><code>nn.Linear(16, 8)</code></button>
+          <button class="opt"><code>nn.Linear(800, 8)</code></button>
+          <button class="opt"><code>nn.Linear(8, 50)</code></button>
+        </div>
+        <p class="explain"><code>nn.Linear</code> needs the last dimension to equal <code>in_features</code>. 16 is the batch size, which it doesn't care about. The output would be (16, 8).</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>What goes wrong if you forget <code>optimizer.zero_grad()</code>?</p>
+        <div class="opts">
+          <button class="opt">PyTorch raises an error.</button>
+          <button class="opt">The weights never change.</button>
+          <button class="opt">Nothing. It's optional.</button>
+          <button class="opt">Gradients from every batch keep adding up, so the steps get wrong and training goes unstable.</button>
+        </div>
+        <p class="explain"><code>.backward()</code> adds to <code>.grad</code> rather than replacing it. Without clearing, each step uses the sum of all past gradients. You saw the loss bounce around in the code stepper.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why wrap evaluation in <code>torch.no_grad()</code> and call <code>model.eval()</code>?</p>
+        <div class="opts">
+          <button class="opt">To make the model train faster.</button>
+          <button class="opt"><code>no_grad</code> skips building the backward graph (saving memory and time), and <code>eval()</code> switches dropout and batch norm to inference behaviour.</button>
+          <button class="opt">They reset the weights.</button>
+          <button class="opt">They move the model to the GPU.</button>
+        </div>
+        <p class="explain">They do different jobs and you usually want both when evaluating or serving a model.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>What should you pass to <code>nn.CrossEntropyLoss</code>?</p>
+        <div class="opts">
+          <button class="opt">Probabilities from a softmax, and one-hot labels.</button>
+          <button class="opt">Probabilities, and float labels.</button>
+          <button class="opt">Raw logits of shape (B, classes), and integer class labels of shape (B,).</button>
+        </div>
+        <p class="explain">The loss applies log-softmax itself. Feed it raw logits and int64 class indices.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Every tensor has a <strong>shape, dtype and device</strong>. Most bugs are shape bugs, so print <code>x.shape</code> often.</li>
+        <li><code>nn.Linear(in, out)</code> needs the last dimension to equal <code>in</code>. The batch dimension passes through.</li>
+        <li><strong>Autograd</strong>: <code>loss.backward()</code> fills <code>.grad</code>, and gradients add up, so call <code>zero_grad()</code> each step.</li>
+        <li>The loop: <strong>zero_grad → forward → loss → backward → step</strong>. Evaluate with <code>model.eval()</code> + <code>torch.no_grad()</code>.</li>
+        <li>Save and load weights with <code>state_dict()</code> and <code>load_state_dict()</code>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

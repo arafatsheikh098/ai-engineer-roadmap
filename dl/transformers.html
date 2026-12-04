@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transformers &amp; Attention · Deep Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Attention as look-up by similarity: queries, keys, values and softmax weights on a real sentence, multi-head attention, positions, and a clickable Transformer block, the architecture behind every LLM.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="dl.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/transformers.js" defer></script>
+</head>
+<body data-course="dl" data-page="lesson" data-lesson="transformers">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Transformers &amp; Attention</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>In a Transformer, every token looks at the other tokens, scores how relevant each one is (attention), and blends in information from the most relevant ones. A stack of these attention-plus-MLP blocks, trained to predict the next token, is what powers every modern LLM.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain why RNNs struggled with long text and how attention fixes it.</li>
+        <li>Describe queries, keys and values as a look-up by similarity, and compute softmax weights.</li>
+        <li>Name the parts of a Transformer block: attention, MLP, residual connections and layer norm.</li>
+        <li>Say what makes a GPT-style model "decoder-only" and why it uses a causal mask.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Read: <em>"The rickshaw driver said he was late."</em> Who was late? You know at once that "he" means the <strong>driver</strong>. Your brain didn't reread the sentence word by word. It jumped straight from "he" to the most likely match.</p>
+      <p>Older networks (<strong>RNNs</strong>) read one word at a time and carried a single running memory, like passing a message down a line of people. By the end of a long paragraph, the early words had faded. Attention lets each word <strong>look directly at every other word</strong> and ask "who here is relevant to me?", however far back they are. And because every word does this at the same time, it runs fast on GPUs.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-att">
+      <div class="viz-head"><h3>Where does each word look?</h3><span class="badge">Interactive</span></div>
+      <div class="att-words" id="att-words" role="group" aria-label="Words of the sentence. Choose one to see where it attends."></div>
+      <div class="viz-stage">
+        <canvas id="att-map" class="att-map" aria-label="Attention heatmap. Each row is a word doing the looking, each column a word being looked at. Darker cells mean more attention. Each row adds up to 100 percent."></canvas>
+      </div>
+      <div class="controls">
+        <div class="btn-row" id="att-heads" role="group" aria-label="Choose an attention head">
+          <button class="btn small" data-head="0" aria-pressed="false">Head 1</button>
+          <button class="btn small" data-head="1" aria-pressed="false">Head 2</button>
+          <button class="btn small" data-head="2" aria-pressed="true">Head 3</button>
+        </div>
+        <label class="control inline"><input type="checkbox" id="att-causal"> <span>Causal mask (GPT-style: look back only)</span></label>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Scores and softmax weights for the chosen word">
+          <thead><tr><th>Looks at</th><th>Score (q·k ÷ √d)</th><th>exp(score)</th><th>Weight</th></tr></thead>
+          <tbody id="att-rows"></tbody>
+        </table>
+      </div>
+      <p class="challenge" id="ch-att">Challenge: one of the three heads has learned to resolve pronouns. Find it: choose <strong>"he"</strong> in each head until its strongest link (not counting itself) is <strong>"driver"</strong> with <strong>more than 50%</strong>. What do the other two heads seem to track?</p>
+      <figcaption><strong>The scores are hand-designed for illustration</strong>, modelled on patterns found in trained models. They are not output from a real model. Each row of weights is a softmax, so it adds up to 100%. Tick the causal mask to see what a GPT-style model is allowed to look at.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Tokens become vectors.</strong> Text is split into <span class="term" data-def="A chunk of text the model reads as one unit: a word, part of a word or a punctuation mark. LLMs read and write tokens, not letters.">tokens</span>, and each token is looked up in a table to get its <span class="term" data-def="A list of numbers (a vector) that represents a token. Tokens with similar meanings end up with similar vectors.">embedding</span>, a vector of numbers. Attention has no built-in sense of order, so <span class="term" data-def="Extra information added to each token's embedding that tells the model where the token sits in the sequence. Without it, attention would treat a sentence as a bag of words.">positional encoding</span> adds each token's position.</li>
+      <li><strong>Queries, keys and values.</strong> From each token's vector, three small learned layers make a <span class="term" data-def="In attention, the vector a token uses to ask 'what am I looking for?'. It is compared with every key.">query</span> ("what am I looking for?"), a <span class="term" data-def="In attention, the vector a token offers to be matched against: 'what do I contain?'.">key</span> ("what do I contain?") and a <span class="term" data-def="In attention, the information a token hands over when another token attends to it.">value</span> ("what will I hand over?").</li>
+      <li><strong>Look-up by similarity.</strong> Each query is compared with every key using a dot product (see <a href="../maths/dot-product.html">Maths: Dot Product</a>). Similar vectors give a big score. Scores are divided by √d to keep them in a sensible range.</li>
+      <li><strong>Softmax, then blend.</strong> <span class="term" data-def="Turns a list of scores into positive weights that add up to 1. Bigger scores get exponentially bigger shares.">Softmax</span> turns the scores into weights that add up to 100%. The token's output is the weighted mix of everyone's values. That whole operation is <span class="term" data-def="A layer where each token scores every other token (query · key), turns the scores into weights with softmax, and takes a weighted mix of their values.">self-attention</span>.</li>
+      <li><strong>Many heads.</strong> <span class="term" data-def="Several attention operations run side by side, each with its own query, key and value weights, so different heads can track different relationships. Their outputs are joined together.">Multi-head attention</span> runs several attentions in parallel. One head might track pronouns, another the previous word, another who did what. Their outputs are joined and mixed.</li>
+      <li><strong>The block.</strong> A <span class="term" data-def="The repeated unit of a Transformer: layer norm, multi-head attention, a residual add, then layer norm, an MLP and another residual add.">Transformer block</span> is attention (tokens share information) then an MLP (each token thinks on its own), each wrapped in a <span class="term" data-def="A shortcut that adds a sub-layer's input to its output (x + f(x)). It keeps gradients flowing through very deep stacks.">residual connection</span> and a <span class="term" data-def="Rescales each token's vector to mean 0 and spread 1 (then applies a learned scale and shift). It keeps the numbers in a healthy range as they pass through many layers.">layer norm</span>. Models stack dozens of these blocks.</li>
+      <li><strong>Decoder-only, next token.</strong> GPT-style models are <span class="term" data-def="A Transformer made only of blocks with causal (masked) self-attention, trained to predict the next token. GPT, Llama, Claude and most chat LLMs are decoder-only.">decoder-only</span>: a <span class="term" data-def="A mask that blocks each token from attending to tokens after it, so a model trained to predict the next token can't peek at the answer.">causal mask</span> stops each token seeing the future, and the last layer turns each position's vector into a probability for every possible next token.</li>
+    </ol>
+
+    <h3>Explore one Transformer block</h3>
+    <figure class="viz" id="viz-block">
+      <div class="viz-head"><h3>Click a part to see what it does</h3><span class="badge">Interactive</span></div>
+      <div class="tb-wrap">
+        <div class="tb-diagram" id="tb-diagram" role="group" aria-label="Transformer block diagram. Data flows from top to bottom.">
+          <button class="tb-part" data-part="tokens">Tokens in: "The rickshaw driver said…"</button>
+          <div class="tb-arrow" aria-hidden="true">↓</div>
+          <button class="tb-part" data-part="embed">Token embedding + position</button>
+          <div class="tb-arrow" aria-hidden="true">↓</div>
+          <div class="tb-block">
+            <button class="tb-part norm" data-part="ln1">Layer norm</button>
+            <div class="tb-arrow" aria-hidden="true">↓</div>
+            <button class="tb-part attn" data-part="attn">Masked multi-head attention</button>
+            <div class="tb-arrow" aria-hidden="true">↓</div>
+            <button class="tb-part add" data-part="add1">⊕ add input back</button>
+            <div class="tb-arrow" aria-hidden="true">↓</div>
+            <button class="tb-part norm" data-part="ln2">Layer norm</button>
+            <div class="tb-arrow" aria-hidden="true">↓</div>
+            <button class="tb-part mlp" data-part="mlp">MLP (feed-forward)</button>
+            <div class="tb-arrow" aria-hidden="true">↓</div>
+            <button class="tb-part add" data-part="add2">⊕ add input back</button>
+          </div>
+          <div class="tb-arrow" aria-hidden="true">↓</div>
+          <button class="tb-part norm" data-part="lnf">Final layer norm</button>
+          <div class="tb-arrow" aria-hidden="true">↓</div>
+          <button class="tb-part" data-part="unembed">Linear → score per vocabulary token</button>
+          <div class="tb-arrow" aria-hidden="true">↓</div>
+          <button class="tb-part" data-part="softmax">Softmax → next-token probabilities</button>
+        </div>
+        <div class="tb-info" id="tb-info" aria-live="polite"></div>
+      </div>
+      <div class="tb-quest" id="tb-quest" aria-live="polite"></div>
+      <p class="challenge" id="ch-block">Challenge: answer all four questions in the bar above by clicking the right part of the diagram.</p>
+      <figcaption>Shapes and parameter counts are for GPT-2 small (12 blocks, 768 numbers per token, 12 heads, a 50,257-token vocabulary, about 124 million parameters). B = batch size, T = number of tokens.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p>Attention for "he", with tiny 2-number vectors so you can check it (d = 2, so √d ≈ 1.414). The query for "he" is q = [1, 1].</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Word</th><th>Key k</th><th>q · k</th><th>÷ √2</th><th>e<sup>score</sup></th><th>Weight</th></tr></thead>
+        <tbody>
+          <tr><td>driver</td><td>[2, 1]</td><td>1×2 + 1×1 = 3</td><td>2.121</td><td>8.342</td><td><strong>0.673</strong></td></tr>
+          <tr><td>rickshaw</td><td>[1, 0]</td><td>1</td><td>0.707</td><td>2.028</td><td>0.164</td></tr>
+          <tr><td>said</td><td>[0, 1]</td><td>1</td><td>0.707</td><td>2.028</td><td>0.164</td></tr>
+          <tr><td><em>total</em></td><td></td><td></td><td></td><td>12.398</td><td>1.000 (rounded)</td></tr>
+        </tbody>
+      </table></div>
+      <p>Now blend the values. If driver's value is [1, 0], rickshaw's is [0, 1] and said's is [0, 0], the new vector for "he" is 0.673 × [1, 0] + 0.164 × [0, 1] + 0.164 × [0, 0] = <strong>[0.673, 0.164]</strong>. It's now mostly "driver". Later layers can use that to know who was late.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"Attention weights explain exactly why the model said something."</strong> They're a hint, not a full explanation. A real model has dozens of layers with many heads each, values get mixed again and again, and the MLPs do a lot of the work. Also, "attention" here is a specific calculation (a softmax-weighted average), not the model paying attention the way a person does.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Scaled dot-product attention</h3>
+      <p>Stack the token vectors as rows of <var>X</var> (<var>T</var>×<var>d</var>). Then <var>Q</var> = <var>X</var><var>W<sub>Q</sub></var>, <var>K</var> = <var>X</var><var>W<sub>K</sub></var>, <var>V</var> = <var>X</var><var>W<sub>V</sub></var>, and</p>
+      <div class="formula">Attention(<var>Q</var>, <var>K</var>, <var>V</var>) = softmax( <var>Q</var><var>K</var>ᵀ / √<var>d<sub>k</sub></var> + <var>M</var> ) <var>V</var></div>
+      <p><var>M</var> is the causal mask: 0 where allowed and −∞ above the diagonal, so those weights become exactly 0. Without the √<var>d<sub>k</sub></var>, dot products grow with dimension and softmax saturates. With <var>h</var> heads, each uses <var>d<sub>k</sub></var> = <var>d</var>/<var>h</var>, the outputs are concatenated and multiplied by <var>W<sub>O</sub></var>.</p>
+      <p><strong>A pre-norm block</strong> (GPT-2 and most LLMs): <var>x</var> ← <var>x</var> + MHA(LN(<var>x</var>)), then <var>x</var> ← <var>x</var> + MLP(LN(<var>x</var>)). The MLP widens to 4<var>d</var> with GELU (or SwiGLU in newer models) and back. Original Transformers (2017) used fixed sine/cosine positions. GPT-2 learns a position table. Many newer models use rotary embeddings (RoPE) applied inside attention.</p>
+      <p><strong>Cost:</strong> the score matrix is <var>T</var>×<var>T</var>, so attention's compute and memory grow with the square of the context length. That's why long context windows are expensive, and why generation caches past keys and values (the "KV cache") instead of recomputing them.</p>
+      <p><strong>Encoder vs decoder:</strong> the original Transformer had an encoder (no mask, sees everything, like BERT) and a decoder (causal mask, plus attention to the encoder). GPT-style LLMs keep only the decoder stack.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>ChatGPT, Claude, Gemini, Llama and BanglaBERT are all Transformers. So are Google Translate's Bangla ↔ English models, code assistants and many image models, which treat patches of a photo like words. Next on the roadmap, <a href="../llm/how-llms-work.html">How LLMs Work</a> picks up exactly here: a decoder-only Transformer predicting one token at a time.</p>
+    </div>
+
+    <details class="code"><summary>For coders: attention and a block in PyTorch</summary>
+<pre><code>import torch
+import torch.nn.functional as F
+from torch import nn
+
+def attention(q, k, v, causal=True):
+    # q, k, v: (batch, heads, T, d_k)
+    d_k = q.size(-1)
+    scores = q @ k.transpose(-2, -1) / d_k ** 0.5            # (batch, heads, T, T)
+    if causal:
+        T = scores.size(-1)
+        mask = torch.triu(torch.ones(T, T, dtype=torch.bool, device=q.device), diagonal=1)
+        scores = scores.masked_fill(mask, float("-inf"))
+    return F.softmax(scores, dim=-1) @ v                      # weighted mix of values
+
+# PyTorch's fused version does the same thing, faster:
+# F.scaled_dot_product_attention(q, k, v, is_causal=True)
+
+class Block(nn.Module):
+    def __init__(self, d=768, heads=12):
+        super().__init__()
+        self.ln1, self.ln2 = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.attn = nn.MultiheadAttention(d, heads, batch_first=True)
+        self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
+
+    def forward(self, x):                                     # x: (B, T, d)
+        T = x.size(1)
+        causal = torch.triu(torch.ones(T, T, dtype=torch.bool, device=x.device), diagonal=1)
+        h = self.ln1(x)
+        x = x + self.attn(h, h, h, attn_mask=causal, need_weights=False)[0]   # residual 1
+        x = x + self.mlp(self.ln2(x))                                         # residual 2
+        return x
+
+x = torch.randn(2, 10, 768)
+print(Block()(x).shape)                                       # torch.Size([2, 10, 768])
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>What problem of RNNs does attention solve most directly?</p>
+        <div class="opts">
+          <button class="opt">RNNs can't use embeddings.</button>
+          <button class="opt">Information from early words fades as it is passed step by step through one running memory.</button>
+          <button class="opt">RNNs have no weights to learn.</button>
+          <button class="opt">RNNs can only read numbers.</button>
+        </div>
+        <p class="explain">An RNN squeezes everything into one memory, updated word by word, so long-range links get weak, and it can't process words in parallel. Attention connects every pair of tokens directly.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Scores [2, 2, 2] go through softmax. What are the weights?</p>
+        <div class="opts">
+          <button class="opt">[2, 2, 2]</button>
+          <button class="opt">[1, 0, 0]</button>
+          <button class="opt">[0.5, 0.25, 0.25]</button>
+          <button class="opt">[1/3, 1/3, 1/3]</button>
+        </div>
+        <p class="explain">Equal scores give equal shares, and softmax weights always add up to 1. Only the gaps between scores matter.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why does a GPT-style model use a causal mask?</p>
+        <div class="opts">
+          <button class="opt">It's trained to predict the next token, so no position may see the tokens after it.</button>
+          <button class="opt">It makes the model smaller.</button>
+          <button class="opt">Later words never matter.</button>
+          <button class="opt">It replaces positional encoding.</button>
+        </div>
+        <p class="explain">If position 5 could see position 6 during training, predicting token 6 would be copying, not learning. The mask hides the future.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>In a Transformer block, which part lets tokens share information with each other?</p>
+        <div class="opts">
+          <button class="opt">The MLP</button>
+          <button class="opt">Layer norm</button>
+          <button class="opt">Self-attention</button>
+          <button class="opt">The residual add</button>
+        </div>
+        <p class="explain">Attention is the only step where one token's output depends on other tokens. The MLP and layer norm work on each token separately.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why is positional information added to the embeddings?</p>
+        <div class="opts">
+          <button class="opt">To make the vectors longer.</button>
+          <button class="opt">Attention by itself ignores order, so without positions "dog bites man" and "man bites dog" would look the same.</button>
+          <button class="opt">To remove the need for a vocabulary.</button>
+        </div>
+        <p class="explain">Attention compares every token with every other token as a set. Positions tell it which token came where.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Attention</strong> = look-up by similarity: score query · key, softmax the scores, blend the values.</li>
+        <li><strong>Multi-head</strong> attention tracks several relationships at once. <strong>Positions</strong> give it word order.</li>
+        <li>A <strong>block</strong> = attention + MLP, each with a residual add and layer norm. Models stack dozens.</li>
+        <li><strong>Decoder-only</strong> (GPT-style) models use a causal mask and predict the next token. That's an LLM.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
