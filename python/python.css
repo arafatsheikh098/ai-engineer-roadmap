@@ -1,0 +1,274 @@
+/* Python module additions (loaded after the shared style.css). Colours come from the theme variables. */
+
+@media (max-width: 900px) { main.lesson { overflow-x: clip; } }
+
+/* ---------- syntax colours (live code views + "For coders" blocks) ---------- */
+.tk-kw { color: var(--c4); font-weight: 600; }
+.tk-str { color: color-mix(in srgb, var(--c3) 85%, var(--ink)); }
+.tk-num { color: var(--c2); }
+.tk-cm { color: var(--muted); font-style: italic; }
+.tk-fn { color: var(--c1); font-weight: 600; }
+.tk-bi { color: var(--c1); }
+.tk-dec { color: color-mix(in srgb, var(--c5) 65%, var(--ink)); font-weight: 600; }
+
+/* ---------- numbered code view with a current-line highlight ---------- */
+.code-wrap { overflow-x: auto; background: var(--surface-2); min-width: 0; }
+.py-code {
+  list-style: none; margin: 0; padding: 10px 0; counter-reset: ln;
+  width: max-content; min-width: 100%;
+  font-family: var(--mono); font-size: .82rem; line-height: 1.65;
+}
+.py-code li { counter-increment: ln; white-space: pre; padding-right: 14px; border-left: 3px solid transparent; }
+.py-code li::before {
+  content: counter(ln); display: inline-block; width: 2.2em; margin-right: 12px;
+  text-align: right; color: var(--muted); opacity: .75;
+}
+.py-code li.cur { background: color-mix(in srgb, var(--c5) 24%, transparent); border-left-color: var(--c5); }
+.py-code li.cur::before { color: var(--ink); opacity: 1; font-weight: 700; }
+.py-code li.ok { background: color-mix(in srgb, var(--good) 14%, transparent); border-left-color: var(--good); }
+.py-code li.err { background: color-mix(in srgb, var(--bad) 15%, transparent); border-left-color: var(--bad); }
+.py-code li.dim { opacity: .45; }
+
+/* a one-line live expression, e.g. the call being made */
+.py-line {
+  font-family: var(--mono); font-size: .9rem; background: var(--surface-2); border-radius: var(--radius-sm);
+  padding: 8px 12px; overflow-x: auto; white-space: pre; margin: 0;
+}
+
+/* ---------- stepper layout: code on the left, state on the right ---------- */
+.stepper { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+.stepper > * { min-width: 0; }
+.stepper > * + * { border-left: 1px solid var(--line); }
+.pane-title {
+  margin: 0; padding: 8px 12px 0; font-size: .72rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .07em;
+}
+@media (max-width: 720px) {
+  .stepper { grid-template-columns: minmax(0, 1fr); }
+  .stepper > * + * { border-left: 0; border-top: 1px solid var(--line); }
+}
+.step-note {
+  margin: 0; padding: 10px 16px; font-size: .9rem; color: var(--ink);
+  background: var(--accent-soft); border-top: 1px solid var(--line); min-height: 3.2em;
+}
+.step-note code { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ---------- memory boxes (name -> value) ---------- */
+.mem { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 14px; align-content: flex-start; min-height: 90px; }
+.mem .empty { color: var(--muted); font-size: .85rem; font-style: italic; }
+.mem-box {
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  min-width: 84px; max-width: 100%; overflow: hidden; transition: box-shadow .25s, border-color .25s;
+}
+.mem-box .nm {
+  display: flex; justify-content: space-between; gap: 10px; padding: 2px 8px;
+  font-family: var(--mono); font-size: .78rem; font-weight: 700; color: var(--ink);
+  background: var(--accent-soft); border-bottom: 1px solid var(--line);
+}
+.mem-box .ty { font-weight: 400; color: var(--muted); font-size: .72rem; }
+.mem-box .val { padding: 5px 8px; font-family: var(--mono); font-size: .86rem; overflow-wrap: anywhere; }
+.mem-box.changed { border-color: var(--c5); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c5) 35%, transparent); }
+.mem-box.gone { opacity: .45; }
+
+/* ---------- terminal-style output ---------- */
+.py-out {
+  margin: 0; padding: 10px 14px; min-height: 2.6em; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--mono); font-size: .82rem; line-height: 1.55;
+  background: #191b1f; color: #e6e6df; border-top: 1px solid var(--line);
+}
+.py-out .prompt { color: #8fb4ff; }
+.py-out .err { color: #ff8f8f; }
+.py-out .ok { color: #7fdc9f; }
+.py-out .dim { color: #9a9a92; }
+
+/* ---------- chips (list items, example buttons) ---------- */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip-btn {
+  font-family: var(--mono); font-size: .78rem; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); border-radius: 99px; padding: 3px 10px; cursor: pointer;
+}
+.chip-btn:hover { border-color: var(--accent); }
+.chip-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.tag {
+  display: inline-block; font-size: .72rem; font-weight: 700; border-radius: 99px; padding: 1px 8px; white-space: nowrap;
+  background: var(--surface-2); color: var(--ink-2);
+}
+.tag.c1 { background: color-mix(in srgb, var(--c1) 16%, transparent); color: var(--c1); }
+.tag.c2 { background: color-mix(in srgb, var(--c2) 16%, transparent); color: var(--c2); }
+.tag.c3 { background: color-mix(in srgb, var(--c3) 16%, transparent); color: var(--c3); }
+.tag.c4 { background: color-mix(in srgb, var(--c4) 16%, transparent); color: var(--c4); }
+.tag.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.tag.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+
+/* inline text inputs inside .controls */
+.py-input, .controls input[type="text"], .controls input[type="number"] {
+  font: inherit; font-family: var(--mono); font-size: .88rem; padding: 6px 10px; min-width: 0; width: 100%;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+}
+.controls input[type="number"] { width: 100%; }
+.control input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.control.inline { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+.control.narrow { min-width: 120px; flex: 0 1 140px; }
+textarea.py-input { resize: vertical; line-height: 1.5; min-height: 190px; }
+
+/* ---------- lesson 1: list cells + dict rows ---------- */
+.list-view { padding: 14px 12px 8px; overflow-x: auto; }
+.list-cells { display: inline-grid; grid-auto-flow: column; gap: 4px; margin: 0 auto; }
+.list-cell { display: grid; grid-template-rows: auto auto auto; text-align: center; min-width: 52px; }
+.list-cell .ix { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.list-cell .box {
+  font-family: var(--mono); font-size: 1rem; font-weight: 700; padding: 8px 6px; border-radius: 8px;
+  border: 2px solid var(--line); background: var(--surface-2); transition: background .2s, border-color .2s;
+}
+.list-cell.pick .box { border-color: var(--accent); background: var(--accent-soft); }
+.list-cell.pick .ix { color: var(--accent); font-weight: 700; }
+.dict-view { padding: 4px 12px 12px; }
+.dict-view table { margin: 0; width: auto; min-width: 50%; font-family: var(--mono); font-size: .85rem; }
+.dict-view td { padding: 5px 10px; }
+.dict-view tr.pick td { background: var(--accent-soft); }
+.dict-view tr.miss td { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.result-line { padding: 10px 16px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: .9rem; overflow-wrap: anywhere; }
+.result-line .lbl { font-family: var(--font); font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-right: 8px; }
+.result-line.err { color: var(--bad); }
+
+/* ---------- lesson 2: function machine + call stack ---------- */
+.machine { display: grid; grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.2fr) auto minmax(0, .7fr); gap: 8px; align-items: stretch; padding: 16px 14px; }
+.machine > * { min-width: 0; }
+.machine .part { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--surface); transition: border-color .25s, box-shadow .25s; }
+.machine .part h4 { margin: 0 0 6px; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.machine .part.glow { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.machine .arrow { align-self: center; color: var(--muted); font-size: 1.3rem; }
+.machine .param { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--mono); font-size: .82rem; padding: 3px 0; }
+.machine .param b { color: var(--ink); }
+.machine .body-lines { font-family: var(--mono); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
+.machine .body-lines div + div::before { content: "→ "; color: var(--muted); }
+.machine .outv { font-family: var(--mono); font-size: 1.8rem; font-weight: 800; color: var(--accent); text-align: center; padding-top: 6px; }
+.machine .outv small { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); font-family: var(--font); }
+@media (max-width: 720px) {
+  .machine { grid-template-columns: minmax(0, 1fr); }
+  .machine .arrow { transform: rotate(90deg); justify-self: center; line-height: 1; }
+}
+
+.stack { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 14px; }
+.frame {
+  border: 2px solid var(--line); border-radius: 10px; background: var(--surface); padding: 6px 10px;
+  font-family: var(--mono); font-size: .8rem;
+}
+.frame .fhead { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 700; }
+.frame .fhead .tag { font-family: var(--font); }
+.frame .locals { color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+.frame.top { border-color: var(--accent); background: var(--accent-soft); }
+.frame.ret { border-color: var(--good); }
+.frame.module { border-style: dashed; }
+.stack .floor { text-align: center; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; border-top: 3px solid var(--line); padding-top: 4px; }
+
+/* ---------- lesson 3: object factory ---------- */
+.objects { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 12px; }
+.obj-card {
+  border: 2px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden;
+  transition: border-color .25s, box-shadow .25s;
+}
+.obj-card .oh { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 6px 10px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: .82rem; }
+.obj-card .oh b { font-size: .95rem; }
+.obj-card .attrs { padding: 6px 10px 8px; font-family: var(--mono); font-size: .82rem; }
+.obj-card .attrs div { display: flex; justify-content: space-between; gap: 8px; }
+.obj-card .attrs span:first-child { color: var(--muted); }
+.obj-card.changed { border-color: var(--c5); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c5) 35%, transparent); }
+.obj-card.selected { border-color: var(--accent); }
+.blueprint { position: relative; }
+.blueprint::after {
+  content: "BLUEPRINT"; position: absolute; right: 12px; top: 8px; font-size: .65rem; font-weight: 800;
+  letter-spacing: .14em; color: var(--c1); opacity: .6; font-family: var(--font);
+}
+
+.field-table td, .field-table th { padding: 6px 10px; }
+.field-table td { font-family: var(--mono); font-size: .82rem; vertical-align: top; }
+.field-table td.msg { font-family: var(--font); font-size: .84rem; }
+.field-table tr.bad td { background: color-mix(in srgb, var(--bad) 9%, transparent); }
+
+/* ---------- lesson 4: event loop board ---------- */
+.loop-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+.lane { border: 1px dashed var(--line); border-radius: 10px; padding: 6px 8px 10px; min-height: 96px; background: var(--surface); }
+.lane h4 { margin: 0 0 6px; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.lane.running { border-style: solid; border-color: var(--accent); }
+.task-chip {
+  display: block; margin: 4px 0; padding: 4px 8px; border-radius: 8px; font-family: var(--mono); font-size: .8rem;
+  border: 1px solid var(--line); background: var(--surface-2);
+}
+.task-chip small { display: block; font-family: var(--font); font-size: .72rem; color: var(--muted); }
+.task-chip.run { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.task-chip.done { border-color: var(--good); }
+.clock { font-family: var(--mono); font-weight: 700; }
+
+/* ---------- lesson 5: request pipeline + docs ---------- */
+.pipeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 14px 12px; }
+.stage {
+  position: relative; border: 2px solid var(--line); border-radius: 10px; padding: 6px 8px 8px; background: var(--surface);
+  font-size: .78rem; color: var(--ink-2); min-height: 92px; transition: border-color .2s, background .2s, opacity .2s;
+}
+.stage b { display: block; font-size: .8rem; color: var(--ink); margin-bottom: 2px; }
+.stage .st-note { overflow-wrap: anywhere; }
+.stage.active { border-color: var(--c5); background: color-mix(in srgb, var(--c5) 12%, transparent); }
+.stage.pass { border-color: var(--good); }
+.stage.fail { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.stage.skip { opacity: .45; }
+@media (max-width: 720px) { .pipeline { grid-template-columns: minmax(0, 1fr); } .stage { min-height: 0; } }
+.req-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; }
+@media (max-width: 520px) { .req-form { grid-template-columns: auto minmax(0, 1fr); } .req-form .btn { grid-column: 1 / -1; } }
+.http-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.http-pair > * { min-width: 0; }
+.http-pair > * + * { border-left: 1px solid var(--line); }
+@media (max-width: 720px) { .http-pair { grid-template-columns: minmax(0, 1fr); } .http-pair > * + * { border-left: 0; } }
+.status-badge { text-transform: none; letter-spacing: 0; font-family: var(--mono); font-weight: 800; padding: 1px 8px; border-radius: 6px; }
+.status-2 { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.status-3 { background: color-mix(in srgb, var(--c5) 22%, transparent); color: color-mix(in srgb, var(--c5) 60%, var(--ink)); }
+.status-4 { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+
+.docs-ui { padding: 12px; display: grid; gap: 8px; }
+.ep { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.ep > button {
+  all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: center; width: 100%;
+  padding: 8px 12px; cursor: pointer; font-size: .88rem;
+}
+.ep > button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.ep .m { font-family: var(--mono); font-weight: 800; font-size: .75rem; padding: 2px 8px; border-radius: 6px; color: #fff; min-width: 48px; text-align: center; }
+.ep .m.GET { background: #2f6fdf; }
+.ep .m.POST { background: #2e9e5b; }
+.ep .p { font-family: var(--mono); font-weight: 700; overflow-wrap: anywhere; }
+.ep .s { color: var(--muted); margin-left: auto; font-size: .8rem; text-align: right; }
+.ep .ep-body { display: none; padding: 4px 12px 12px; border-top: 1px solid var(--line); font-size: .85rem; }
+.ep.open .ep-body { display: block; }
+.ep .ep-body table { font-size: .82rem; }
+@media (max-width: 520px) { .ep .s { display: none; } }
+
+/* ---------- lesson 6: arrays, broadcasting, DataFrame ---------- */
+.bc-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px 12px; }
+.bc-op { font-size: 1.4rem; font-weight: 700; color: var(--muted); }
+.bc-block { text-align: center; }
+.bc-block .cap { font-family: var(--mono); font-size: .78rem; color: var(--muted); margin-bottom: 4px; }
+.bc-grid { display: inline-grid; gap: 3px; }
+.bc-cell {
+  width: 38px; height: 32px; display: grid; place-items: center; border-radius: 6px;
+  font-family: var(--mono); font-size: .8rem; font-weight: 700;
+  background: color-mix(in srgb, var(--c1) 18%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--c1) 45%, transparent);
+}
+.bc-cell.b { background: color-mix(in srgb, var(--c2) 18%, transparent); border-color: color-mix(in srgb, var(--c2) 45%, transparent); }
+.bc-cell.r { background: color-mix(in srgb, var(--c3) 18%, transparent); border-color: color-mix(in srgb, var(--c3) 45%, transparent); }
+.bc-cell.ghost { opacity: .5; border-style: dashed; }
+@media (max-width: 520px) { .bc-cell { width: 30px; height: 28px; font-size: .72rem; } }
+.bc-rule { width: auto; margin: 0 auto 12px; font-family: var(--mono); font-size: .82rem; }
+.bc-rule td, .bc-rule th { padding: 4px 10px; text-align: center; }
+
+.df-table { font-family: var(--mono); font-size: .8rem; }
+.df-table th { font-family: var(--font); white-space: nowrap; }
+.df-table td.n, .df-table th.n { text-align: right; }
+.df-table td { white-space: nowrap; padding: 5px 10px; }
+.df-table tr.top td { background: var(--accent-soft); font-weight: 700; }
+.df-table td.idx { color: var(--muted); }
+.viz > .table-wrap { padding: 0 12px 4px; border-top: 1px solid var(--line); max-height: 420px; overflow-y: auto; }
+
+/* ---------- module home & glossary ---------- */
+.py-home .hero { padding: 0; }
+.glossary .hidden { display: none; }
+.glossary .empty { color: var(--muted); font-style: italic; }
+.control .row.text { display: block; }

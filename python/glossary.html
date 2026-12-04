@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 71 Python terms for AI engineers, from API to vectorisation, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="python" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Python glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>71 terms from the module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “slice” or “await”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-I">I</a> · <a href="#letter-J">J</a> · <a href="#letter-K">K</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-Q">Q</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-U">U</a> · <a href="#letter-V">V</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>API (application programming interface)</dt>
+        <dd>A set of agreed requests a program accepts and responses it gives, so other programs can use it. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>Argument</dt>
+        <dd>The actual value you pass when calling a function, like 3 in fare(3). Arguments fill parameters. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Attribute</dt>
+        <dd>A value stored on an object, read and written with a dot, like w1.balance. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>BaseModel</dt>
+        <dd>Pydantic's base class. Subclass it, list typed fields, and Pydantic validates and converts incoming data, raising ValidationError when it doesn't fit. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>Blocking</dt>
+        <dd>A call that makes the whole program stop and wait until it finishes, like time.sleep(2) or requests.get(url). <a href="async.html">→ Lesson 4: Async Python</a></dd>
+        <dt>bool (boolean)</dt>
+        <dd>One of exactly two values, True or False. Comparisons like 5 &gt; 3 produce bools. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Boolean mask</dt>
+        <dd>An array or Series of True/False values used to pick rows, like df[df["price"] &gt; 500]. Combine masks with &amp; (and) and | (or), each in brackets. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+        <dt>Broadcasting</dt>
+        <dd>NumPy's rule for doing maths on arrays of different shapes. Compare shapes from the right; sizes must match or be 1, and size-1 dimensions are stretched. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Call stack</dt>
+        <dd>The pile of active function calls. Each call pushes a frame on top; each return pops it off. The traceback in an error message is a printout of it. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Class</dt>
+        <dd>A blueprint that defines what data (attributes) and behaviour (methods) its objects will have. Written with the class keyword. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>Concurrency</dt>
+        <dd>Making progress on several tasks in overlapping time, by switching between them while each waits. Not the same as doing them at the very same instant (parallelism). <a href="async.html">→ Lesson 4: Async Python</a></dd>
+        <dt>Coroutine</dt>
+        <dd>What an async def function returns when called. It's a paused piece of work that runs when awaited or scheduled on the event loop. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>@dataclass</dt>
+        <dd>A decorator from the dataclasses module that writes __init__, a readable repr and == comparison for you, based on the type-hinted fields. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>DataFrame</dt>
+        <dd>pandas' table type: rows with an index and named columns, where each column is a Series. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+        <dt>Decorator</dt>
+        <dd>A line starting with @ placed above a function or class that wraps or changes it, like @dataclass or @app.get("/"). <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>Default value</dt>
+        <dd>The value a parameter takes when the caller doesn't pass one, written like base=30 in the def line. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Dict (dictionary)</dt>
+        <dd>A collection of key → value pairs in curly braces, like {"tea": 10}. You look values up by key, not by position. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Docstring</dt>
+        <dd>A string on the first line of a function body that explains what the function does. help(fare) shows it. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>dtype</dt>
+        <dd>The data type of every element in a NumPy array, such as int64, float32 or float64. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Event loop</dt>
+        <dd>asyncio's scheduler. It runs one ready coroutine until it awaits, then picks the next ready one, and wakes waiting ones when their timer or network reply arrives. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>float</dt>
+        <dd>A number with a decimal point, like 4.5 or 0.1. Floats are stored approximately, so 0.1 + 0.2 is 0.30000000000000004. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>f-string</dt>
+        <dd>A string with an f before the opening quote. Expressions inside {braces} are evaluated and inserted, e.g. f"Total: {total}". <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Function body</dt>
+        <dd>The indented block of code under def that runs every time the function is called. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>groupby</dt>
+        <dd>pandas' split-apply-combine operation. Split rows into groups by a column, apply a summary (sum, mean, count) to each group, combine into a result. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Handler</dt>
+        <dd>The Python function FastAPI calls for a matched route. Its return value becomes the response body. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>HTTP 429 Too Many Requests</dt>
+        <dd>The status an API returns when you exceed its rate limit. Clients should wait and retry. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+        <dt>HTTP method (verb)</dt>
+        <dd>What the request wants to do. GET reads, POST creates, PUT replaces, DELETE removes. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Indentation</dt>
+        <dd>The spaces at the start of a line. In Python they are part of the grammar: the indented lines under a for, if or def belong to it. Use 4 spaces. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Index</dt>
+        <dd>The position of an item in a list, counting from 0. Negative indexes count back from the end, so -1 is the last item. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Inheritance</dt>
+        <dd>Making a new class from an existing one, class Child(Parent):. The child gets the parent's attributes and methods and can add or override them. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>__init__</dt>
+        <dd>The special method Python runs automatically when you create an object. It sets the object's starting attributes. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>int</dt>
+        <dd>A whole number with no decimal point, like 10 or -3. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>I/O-bound</dt>
+        <dd>Work that spends most of its time waiting for input/output (network, disk, database), not using the CPU. Async helps here. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-J">J</h2>
+      <dl>
+        <dt>JSON (JavaScript Object Notation)</dt>
+        <dd>A text format for data made of objects {…}, lists […], strings, numbers, true/false and null. The common language of web APIs. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-K">K</h2>
+      <dl>
+        <dt>Key</dt>
+        <dd>The name you use to look up a value in a dict. Keys must be unique, and are usually strings. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Keyword argument</dt>
+        <dd>An argument passed by name, like surge=1.5. Order doesn't matter and the call is easier to read. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Lambda</dt>
+        <dd>A tiny one-expression function written inline, like lambda x: x * 2. Handy as a sort key. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>List</dt>
+        <dd>An ordered, changeable collection written with square brackets, like [45, 72, 88]. Repeats are allowed. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>List comprehension</dt>
+        <dd>A one-line way to build a list from another, like [x * 2 for x in nums if x &gt; 0]. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Local variable</dt>
+        <dd>A name created inside a function. It exists only while that call runs and can't be seen from outside. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>Method</dt>
+        <dd>A function defined inside a class. It is called on an object, like w1.send(200), and receives that object as self. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>ndarray (NumPy array)</dt>
+        <dd>A grid of numbers that all share one type (like float64), stored in one block of memory so maths on it is fast. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+        <dt>Non-blocking</dt>
+        <dd>A wait that lets the program do other work meanwhile. In asyncio you get one by awaiting an async function. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Object (instance)</dt>
+        <dd>One concrete thing built from a class, with its own attribute values. w1 = Wallet("Mitu", 500) creates one. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>OpenAPI</dt>
+        <dd>A standard JSON description of an API's routes, parameters and schemas. FastAPI serves it at /openapi.json and draws /docs from it. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Parameter</dt>
+        <dd>A named input slot in a function's definition, like km in def fare(km). It becomes a local variable when the function runs. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Path</dt>
+        <dd>The part of a URL after the host, like /menu/2. It names the resource you want. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>Path parameter</dt>
+        <dd>A variable part of the path, like {item_id} in /menu/{item_id}. FastAPI passes it to your function, converted to the hinted type. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>Pure function</dt>
+        <dd>A function whose result depends only on its arguments and which changes nothing outside itself. Same inputs, same output, every time. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-Q">Q</h2>
+      <dl>
+        <dt>Query parameter</dt>
+        <dd>A function parameter that isn't in the path. FastAPI reads it from the query string, e.g. ?max_price=6, and converts it to the hinted type. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>Query string</dt>
+        <dd>Key=value pairs after a ? in a URL, like ?max_price=6. Used for optional filters and settings. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>Request body</dt>
+        <dd>Data sent with a request (usually JSON in a POST), such as a new order. In FastAPI you describe it with a Pydantic model. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>return</dt>
+        <dd>The statement that ends a function and hands a value back to the caller. Without it, a function returns None. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Route (endpoint)</dt>
+        <dd>One method + path combination your API answers, like GET /menu, connected to one handler function. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>self</dt>
+        <dd>The first parameter of a method. Python fills it with the object the method was called on, so the method can read and change that object's attributes. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>Semaphore</dt>
+        <dd>A counter that lets at most N coroutines into a block at once. async with sem: waits for a free slot. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+        <dt>Series</dt>
+        <dd>One labelled column of a pandas DataFrame, backed by a NumPy array. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+        <dt>Shape</dt>
+        <dd>The size of an array along each dimension, as a tuple. (3, 4) means 3 rows and 4 columns; (4,) is a 1-D array of 4. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+        <dt>Side effect</dt>
+        <dd>Any change a function makes outside itself, such as printing, writing a file, sending a request or modifying a list it was given. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Slice</dt>
+        <dd>A piece of a list taken with list[start:stop], which includes start but stops just before stop. A third number sets the step. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Stack frame</dt>
+        <dd>The record of one running function call, holding its local variables and where to resume. Frames pile up on the call stack. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+        <dt>Status code</dt>
+        <dd>A 3-digit number in every HTTP response. 2xx means success, 4xx means the client's request was wrong, 5xx means the server failed. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+        <dt>str (string)</dt>
+        <dd>A piece of text inside quotes, like "tea" or 'Dhaka'. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Structured output</dt>
+        <dd>Asking an LLM to reply in a fixed JSON shape (often described by a Pydantic model) so your code can read it reliably. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Task</dt>
+        <dd>A coroutine scheduled on the event loop to run in the background, made with asyncio.create_task or by gather. <a href="async.html">→ Lesson 4: Async Python</a></dd>
+        <dt>Type hint</dt>
+        <dd>A note like km: float or -&gt; int that says what types a function expects and returns. Python doesn't enforce them at run time, but editors, linters, FastAPI and Pydantic use them. <a href="functions.html">→ Lesson 2: Functions</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-U">U</h2>
+      <dl>
+        <dt>uvicorn</dt>
+        <dd>An ASGI web server that runs FastAPI apps. uvicorn main:app --reload runs the app object in main.py and restarts on code changes. <a href="fastapi.html">→ Lesson 5: APIs with FastAPI</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Validation</dt>
+        <dd>Checking that data has the right fields, types and limits before you use it, and rejecting it with clear errors if not. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>ValidationError</dt>
+        <dd>The exception Pydantic raises when data doesn't fit a model. It lists every failing field, the reason and the input. <a href="classes.html">→ Lesson 3: Classes &amp; Objects</a></dd>
+        <dt>Variable</dt>
+        <dd>A name that refers to a value, created with =. The same name can be re-pointed at a new value later. <a href="python-basics.html">→ Lesson 1: Python Basics for AI</a></dd>
+        <dt>Vectorisation</dt>
+        <dd>Writing maths on whole arrays (prices * 1.15) instead of looping over elements in Python, so the work runs in fast compiled code. <a href="numpy-pandas.html">→ Lesson 6: NumPy &amp; pandas</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
