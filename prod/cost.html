@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cost Control · Production · AI Engineer Roadmap</title>
+  <meta name="description" content="Token maths for LLM apps: input vs output prices, monthly bills, model routing, caching, batching, budgets and alerts, with a calculator and a runaway-agent simulation. Example prices only.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💸</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/cost.js" defer></script>
+</head>
+<body data-course="prod" data-page="lesson" data-lesson="cost">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Cost Control</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>An LLM bill is just tokens in × input price + tokens out × output price, added up over every call, so you control it by sending fewer calls, fewer tokens, and the right calls to cheaper models.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Work out the cost of one request and of a whole month by hand.</li>
+        <li>Explain why output tokens usually cost more than input tokens.</li>
+        <li>Use the main levers: smaller models, routing, shorter prompts, caching, batching, output limits and fewer agent steps.</li>
+        <li>Set budgets and alerts so a bug can't quietly burn your money.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of a CNG auto-rickshaw with a meter. You pay a little for every kilometre of road you <em>give</em> it (the prompt you send in) and more for every kilometre it <em>drives</em> (the answer it writes out). Ten friends taking ten separate CNGs to the same place costs ten fares. One friend who keeps saying "go round the block again" never arrives and never stops costing.</p>
+      <p>Cost control is the same street sense: share rides (caching), take a rickshaw for short hops (a small model for easy questions), don't drive in circles (fewer agent steps), and watch the meter (budgets and alerts).</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-bc">
+      <div class="viz-head"><h3>BazaarBot's monthly LLM bill</h3><span class="badge">Calculator</span></div>
+      <p class="price-note"><strong>Example prices, check your provider's pricing page.</strong> Per million tokens: Small $0.20 in / $1 out · Medium $1.50 in / $7.50 out · Large $5 in / $25 out.</p>
+      <div class="controls top" style="border-top:0">
+        <label class="control"><span class="row">Requests per day <output></output></span>
+          <input type="range" id="bc-req" min="1000" max="100000" step="1000" value="20000" aria-label="Requests per day"></label>
+        <label class="control"><span class="row">Input tokens per call <output></output></span>
+          <input type="range" id="bc-tin" min="200" max="4000" step="100" value="1500" aria-label="Input tokens per LLM call"></label>
+        <label class="control"><span class="row">Output tokens per call (max_tokens) <output></output></span>
+          <input type="range" id="bc-tout" min="50" max="1000" step="25" value="400" aria-label="Output tokens per LLM call"></label>
+        <label class="control"><span class="row">LLM calls per request (agent steps) <output></output></span>
+          <input type="range" id="bc-calls" min="1" max="5" step="1" value="2" aria-label="LLM calls per user request"></label>
+      </div>
+      <div class="controls">
+        <label class="control" style="min-width:170px"><span class="row">Main model</span>
+          <select id="bc-tier" aria-label="Main model tier">
+            <option value="small">Small (cheap, fast)</option>
+            <option value="medium">Medium</option>
+            <option value="large" selected>Large (best, priciest)</option>
+          </select></label>
+        <label class="control"><span class="row">Route easy questions to Small <output data-suffix="%"></output></span>
+          <input type="range" id="bc-route" min="0" max="100" step="5" value="0" aria-label="Percent of traffic routed to the small model"></label>
+        <label class="control"><span class="row">Cache hit rate <output data-suffix="%"></output></span>
+          <input type="range" id="bc-cache" min="0" max="60" step="5" value="0" aria-label="Cache hit rate in percent"></label>
+        <div class="checks"><label><input type="checkbox" id="bc-batch"> <span>Send the nightly order-summary jobs (15% of calls) through a batch API (example: half price, results within hours)</span></label></div>
+        <div class="btn-row"><button class="btn ghost" id="bc-reset">Reset</button></div>
+      </div>
+      <div class="viz-stage short"><canvas id="bc-canvas" aria-label="Two horizontal bars comparing the monthly bill of the starting setup and your setup, split into input-token cost (blue) and output-token cost (orange), with a dashed green line at the $3,000 budget."></canvas></div>
+      <div class="readout">
+        <span class="stat" id="bc-total-stat">Monthly bill <b id="bc-total">–</b></span>
+        <span class="stat">Per day <b id="bc-day">–</b></span>
+        <span class="stat" id="bc-q-stat">Quality score <b id="bc-q">–</b></span>
+        <span class="stat">Per request <b id="bc-perreq">–</b></span>
+        <span class="stat">Per active user (4,000) <b id="bc-peruser">–</b></span>
+      </div>
+      <div class="panel"><div class="receipt"><div><span id="bc-rx">–</span></div></div></div>
+      <p class="challenge" id="ch-bc"><span>Challenge: the shop's budget is <strong>$3,000 a month</strong>, but the starting setup costs $21,000. Get the bill <strong>under budget</strong> while keeping the quality score <strong>at least 88</strong>, without cutting the 20,000 requests a day. (One lever alone won't do it.)</span></p>
+      <figcaption>The quality score is simulated: it stands for "share of test questions answered well". 55% of questions are easy (delivery times, payment methods), which the Small model handles nearly as well as Large. Hard questions need a bigger model. Very short prompts, cut-off answers, skipping the self-check step and over-eager semantic caching all cost quality.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-mb">
+      <div class="viz-head"><h3>A month of spend, with a bug on day 12</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control"><span class="row">Alert: last 24 h spend above <output data-suffix="% of normal"></output></span>
+          <input type="range" id="mb-alert" min="120" max="1000" step="10" value="150" aria-label="Alert threshold as percent of a normal day's spend"></label>
+        <label class="control"><span class="row">Hard daily spending cap <output data-manual id="mb-cap-out">off</output></span>
+          <input type="range" id="mb-cap" min="0" max="500" step="25" value="0" aria-label="Hard daily spending cap in dollars, 0 means off"></label>
+        <div class="btn-row"><button class="btn" id="mb-bug" aria-pressed="false">🐛 Inject agent-loop bug on day 12</button></div>
+      </div>
+      <div class="viz-stage"><canvas id="mb-canvas" aria-label="Bar chart of daily LLM spend over 30 days (blue, yellow on Eid sale days 20 to 22, red for spend caused by the bug), with a purple running-total line, a dashed $3,000 budget line, an optional daily cap line, and “!” markers where alerts fired (green for a real problem, yellow for a false alarm)."></canvas></div>
+      <div class="readout">
+        <span class="stat" id="mb-total-stat">Month total <b id="mb-total">–</b></span>
+        <span class="stat">Bug cost <b id="mb-bugcost">–</b></span>
+        <span class="stat">Bug caught <b id="mb-caught">–</b></span>
+        <span class="stat" id="mb-false-stat">False alarms <b id="mb-false">0</b></span>
+        <span class="stat" id="mb-blocked-stat">Real customers blocked by the cap <b id="mb-blocked">$0</b></span>
+      </div>
+      <p class="challenge" id="ch-mb"><span>Challenge: inject the bug, then set the alert (and cap, if you want) so the month ends <strong>under $3,000</strong> with <strong>no false alarms</strong> and <strong>no real customers blocked</strong>.</span></p>
+      <figcaption>A simulation with example numbers: a normal day costs about $80, Eid sale days (20–22) cost 60% more, and the bug (an agent that keeps calling the Large model in a loop) burns $120 an hour from 10:00 on day 12. When a real alert fires, the on-call engineer fixes it within 2 hours. A hard cap stops <em>all</em> spending for the rest of that day, bug and customers alike.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Count tokens, both ways.</strong> APIs bill per <span class="term" data-def="The chunks of text an LLM reads and writes, roughly ¾ of an English word each. Prices are quoted per million tokens.">token</span>. <span class="term" data-def="Everything you send to the model: system prompt, retrieved documents, chat history and the question.">Input tokens</span> are everything you send (system prompt, retrieved documents, history, question). <span class="term" data-def="Everything the model writes back, including any hidden reasoning ('thinking') tokens on models that use them.">Output tokens</span> are everything it writes back. The rule is simple: <strong>cost = input tokens × input price + output tokens × output price</strong>.</li>
+      <li><strong>Output usually costs more.</strong> The model reads your whole prompt in one fast parallel pass, but it writes the answer one token at a time, each needing a full trip through the network. That's why output prices are often around 4–5× input prices. Long answers are expensive answers.</li>
+      <li><strong>Multiply up.</strong> Cost per call × calls per request × requests per day × 30 = the monthly bill. An agent that takes 4 steps costs 4 calls, each re-sending a growing history. Divide by active users to get <span class="term" data-def="Your monthly AI bill divided by active users. Compare it with what a user pays you (or is worth to you).">cost per user</span>, the number your business actually cares about.</li>
+      <li><strong>Pull the cheap levers first.</strong> Shorter prompts (trim old chat history, retrieve 3 chunks instead of 10). A <span class="term" data-def="The max_tokens setting: a hard ceiling on how many output tokens one call may produce.">max_tokens limit</span>. <a href="caching.html">Caching</a>. Fewer agent steps. These often cost no quality at all.</li>
+      <li><strong>Use the right model for the job.</strong> <span class="term" data-def="Sending each request to a different model depending on how hard it looks: easy ones to a small cheap model, hard ones to a big one.">Model routing</span> sends easy questions to a small model and hard ones to a large one. A simple rule or a tiny classifier decides. Check quality with your <a href="../evals/index.html">evals</a> before and after.</li>
+      <li><strong>Batch what can wait.</strong> Overnight reports, tagging old reviews and bulk summaries don't need an instant reply. Many providers offer a <span class="term" data-def="An API mode where you submit many requests at once and get results later (within hours) at a discount.">batch API</span> at a discount in exchange for slower results.</li>
+      <li><strong>Watch the meter.</strong> Set a <span class="term" data-def="The amount you plan to spend in a period, such as $3,000 a month, used to set alerts and limits.">budget</span>, a <span class="term" data-def="An automatic message (email, Slack, phone) sent when a number crosses a line you chose, such as daily spend above twice normal.">spend alert</span> on unusual spend, and limits per user or per conversation. A <span class="term" data-def="A hard limit that stops spending once reached. It protects your wallet but also blocks real users once it trips.">hard cap</span> is a last line of defence: it stops the damage but also stops your real customers.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: from one request to the monthly bill</h3>
+      <p>Starting setup: Large model (example price $5 per million input tokens, $25 per million output), 1,500 tokens in, 400 tokens out, 2 calls per request, 20,000 requests a day.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Step</th><th>Working</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Input cost per call</td><td>1,500 × $5 ÷ 1,000,000</td><td>$0.0075</td></tr>
+          <tr><td>Output cost per call</td><td>400 × $25 ÷ 1,000,000</td><td>$0.0100</td></tr>
+          <tr><td>Cost per call</td><td>0.0075 + 0.0100</td><td>$0.0175</td></tr>
+          <tr><td>Cost per request</td><td>2 calls × $0.0175</td><td>$0.035</td></tr>
+          <tr><td>Monthly bill</td><td>$0.035 × 20,000 × 30</td><td><strong>$21,000</strong></td></tr>
+          <tr><td>Per active user</td><td>$21,000 ÷ 4,000</td><td>$5.25 a month</td></tr>
+        </tbody>
+      </table></div>
+      <p>Notice that output is only 400 of the 1,900 tokens, yet it's 57% of the cost. Now switch to Medium and route the easy 55% to Small: per call that's 0.55 × $0.0007 + 0.45 × $0.00525 ≈ $0.00275, so the month is $0.00275 × 2 × 20,000 × 30 ≈ <strong>$3,300</strong>. Add a 25% cache hit rate and it drops to about <strong>$2,475</strong>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Just use the cheapest model everywhere." In the calculator, Small alone costs $840 a month, but the quality score falls to about 77: hard questions (a damaged phone under warranty, a refund dispute) get poor answers, and angry customers cost more than tokens. The goal isn't the lowest bill. It's the lowest bill at the quality you need, so always measure quality with evals when you pull a lever.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The full cost formula</h3>
+      <div class="formula">monthly = <var>N</var><sub>req</sub> · 30 · <var>k</var> · (1 − <var>h</var>) · Σ<sub>m</sub> <var>s</var><sub>m</sub> (<var>T</var><sub>in</sub>·<var>p</var><sub>in,m</sub> + <var>T</var><sub>out</sub>·<var>p</var><sub>out,m</sub>) ⁄ 10<sup>6</sup></div>
+      <p>Here <var>k</var> is calls per request, <var>h</var> the cache hit rate, and <var>s</var><sub>m</sub> the share of traffic routed to model <var>m</var>. Real bills add a few wrinkles. <strong>Agent loops grow</strong>: step 3 re-sends steps 1 and 2 as history, so input tokens rise each step. <strong>Reasoning ("thinking") tokens</strong> are billed as output on models that use them, so the same visible answer can cost more on a model that thinks hard; many APIs let you turn the reasoning effort down for easy routes. <strong>Prompt caching</strong> makes a repeated prefix much cheaper. <strong>Long-context surcharges</strong> on some models raise prices past a certain prompt length.</p>
+      <p><strong>Why output is pricier:</strong> reading the prompt (prefill) processes all input tokens in parallel, which keeps the GPU busy and efficient. Writing (decoding) produces one token per step, and each step must re-read the model's weights and the growing memory of earlier tokens. Per token, that's much more GPU time.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>AI startups watch "cost per user" as closely as revenue: a chat app charging ৳500 a month can't spend ৳800 a month in tokens per user. Customer-support bots routinely route FAQ-style questions to small models. Coding assistants cap agent steps and context size. Every major cloud and LLM provider offers budget alerts, and runaway agent loops are a classic way for a weekend project to rack up a surprise bill.</p></div>
+
+    <details class="code"><summary>For coders: a token cost estimator and a simple model router</summary>
+<pre><code>from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Price:
+    """$ per million tokens. EXAMPLE numbers: check your provider's pricing page."""
+    input: float
+    output: float
+
+PRICES = {
+    "small": Price(0.20, 1.00),
+    "medium": Price(1.50, 7.50),
+    "large": Price(5.00, 25.00),
+}
+
+def call_cost(tier: str, input_tokens: int, output_tokens: int) -&gt; float:
+    p = PRICES[tier]
+    return (input_tokens * p.input + output_tokens * p.output) / 1_000_000
+
+def monthly_bill(requests_per_day: int, tier: str, tokens_in: int, tokens_out: int,
+                 calls_per_request: int = 1, cache_hit: float = 0.0, days: int = 30) -&gt; float:
+    per_call = call_cost(tier, tokens_in, tokens_out)
+    return requests_per_day * days * calls_per_request * (1 - cache_hit) * per_call
+
+print(f"${call_cost('large', 1500, 400):.4f} per call")                            # $0.0175
+print(f"${monthly_bill(20_000, 'large', 1500, 400, calls_per_request=2):,.0f}")   # $21,000
+</code></pre>
+<pre><code># Route easy questions to a small model, log what each call really used
+import anthropic
+
+client = anthropic.Anthropic()
+EASY_TOPICS = ("delivery", "return", "bkash", "nagad", "cash on delivery", "discount")
+
+def pick_model(question: str) -&gt; tuple[str, str]:
+    q = question.lower()
+    if len(q) &lt; 120 and any(t in q for t in EASY_TOPICS):
+        return "claude-haiku-5-5", "low"      # cheap, fast, little reasoning needed
+    return "claude-opus-5-5", "medium"        # harder questions get the strongest model
+
+def ask(question: str) -&gt; str:
+    model, effort = pick_model(question)
+    response = client.messages.create(
+        model=model,
+        max_tokens=2048,                      # hard ceiling on output (reasoning counts too)
+        output_config={"effort": effort},     # lower effort = fewer tokens spent thinking
+        messages=[{"role": "user", "content": question}],
+    )
+    u = response.usage
+    print(f"{model}: in={u.input_tokens} out={u.output_tokens}")   # feed these into your cost log
+    return "".join(b.text for b in response.content if b.type == "text")
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>With example prices of $2 per million input tokens and $10 per million output tokens, what does one call with 2,000 tokens in and 500 out cost?</p>
+        <div class="opts">
+          <button class="opt">$0.0050</button>
+          <button class="opt">$0.0090</button>
+          <button class="opt">$0.0250</button>
+          <button class="opt">$9.00</button>
+        </div>
+        <p class="explain">2,000 × 2 ÷ 1,000,000 = $0.004, plus 500 × 10 ÷ 1,000,000 = $0.005. Total $0.009.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Why are output tokens usually priced higher than input tokens?</p>
+        <div class="opts">
+          <button class="opt">Providers want to discourage questions.</button>
+          <button class="opt">Output tokens are longer words.</button>
+          <button class="opt">Output is stored forever.</button>
+          <button class="opt">Input is read in one parallel pass; output is generated one token at a time, which takes far more GPU time per token.</button>
+        </div>
+        <p class="explain">Prefill is parallel and efficient. Decoding is sequential, so each output token costs more compute.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Which change is most likely to cut cost with <em>no</em> quality loss?</p>
+        <div class="opts">
+          <button class="opt">Caching exact repeats of common questions.</button>
+          <button class="opt">Sending every question to the smallest model.</button>
+          <button class="opt">Setting max_tokens to 50.</button>
+        </div>
+        <p class="explain">An exact cache returns an answer you already approved. The other two save money by giving worse or cut-off answers.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Your agent normally takes 2 LLM calls per request. A change makes it take 6. Roughly what happens to cost?</p>
+        <div class="opts">
+          <button class="opt">It stays the same, since it's the same request.</button>
+          <button class="opt">It doubles.</button>
+          <button class="opt">It at least triples, because each step is a full call, and later steps re-send more history.</button>
+        </div>
+        <p class="explain">Cost scales with calls, and agent history grows with each step, so it's often worse than ×3. Count agent steps in your logs.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>What does a hard daily spending cap protect you from, and what does it cost you?</p>
+        <div class="opts">
+          <button class="opt">It protects from slow responses; it costs nothing.</button>
+          <button class="opt">It stops a runaway bill, but once it trips, real customers get blocked too.</button>
+          <button class="opt">It makes the model cheaper per token.</button>
+        </div>
+        <p class="explain">A cap is a safety net, not a fix. Pair it with an alert that wakes a human quickly, and set it above your busiest legitimate day.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Cost = tokens in × input price + tokens out × output price</strong>, times calls, times requests.</li>
+        <li>Output usually costs several times more per token than input, so long answers and long reasoning are expensive.</li>
+        <li>Levers: shorter prompts, max_tokens, caching, fewer agent steps, routing to smaller models, batch APIs.</li>
+        <li>Always check <strong>quality</strong> next to cost. The cheapest bill with bad answers is not a win.</li>
+        <li>Set a budget, <strong>alerts on unusual spend</strong>, and per-user or per-conversation limits before launch.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

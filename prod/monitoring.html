@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoring · Production · AI Engineer Roadmap</title>
+  <meta name="description" content="Watch an LLM app in production: structured logs, traces of multi-step agent calls, p50/p95/p99 latency, error rate, alerts that don't cry wolf, and user feedback. A live simulated dashboard with incidents to diagnose.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/monitoring.js" defer></script>
+</head>
+<body data-course="prod" data-page="lesson" data-lesson="monitoring">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Monitoring</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Monitoring means your app keeps a careful diary (logs), draws its own vital signs (metrics and traces), and wakes you up (alerts) when something goes wrong, ideally before users complain.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Decide what to log for every LLM request, and what to keep out of logs.</li>
+        <li>Read p50, p95 and p99 latency, error rate and time to first token.</li>
+        <li>Set alert thresholds that catch real incidents without false alarms.</li>
+        <li>Use traces and user feedback to find slow steps, wasteful loops and quality drops.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A hospital ward doesn't wait for a patient to shout before checking on them. Each bed has a monitor showing heart rate and oxygen, a nurse writes notes in a chart every hour, and an alarm beeps if the numbers cross a line for long enough.</p>
+      <p>Your app needs the same. <strong>Metrics</strong> are the heart-rate monitor. <strong>Logs</strong> are the nurse's notes. <strong>Traces</strong> are a minute-by-minute record of one patient's operation. <strong>Alerts</strong> are the alarm. And the alarm must be tuned: if it beeps every time someone sneezes, the nurses stop listening.</p>
+    </div>
+
+    <p>BazaarBot is live, Dockerised, autoscaled, cached and on budget. Then one evening during the Eid sale, replies get slow and a few customers post angry screenshots on Facebook. Was it the LLM provider? Your new prompt? A rate limit? Without monitoring you're guessing.</p>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-md">
+      <div class="viz-head"><h3>BazaarBot's live dashboard</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control"><span class="row">Alert: p95 latency above <output data-digits="1" data-suffix=" s"></output></span>
+          <input type="range" id="md-thp" min="2.5" max="8" step="0.5" value="3" data-digits="1" aria-label="p95 latency alert threshold in seconds"></label>
+        <label class="control"><span class="row">Alert: error rate above <output data-digits="1" data-suffix="%"></output></span>
+          <input type="range" id="md-the" min="1" max="10" step="0.5" value="1.5" data-digits="1" aria-label="Error rate alert threshold in percent"></label>
+        <label class="control"><span class="row">…for at least <output data-suffix=" min in a row"></output></span>
+          <input type="range" id="md-dur" min="1" max="5" step="1" value="1" aria-label="Minutes in a row above the line before alerting"></label>
+      </div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control" style="min-width:220px"><span class="row">Incident to inject</span>
+          <select id="md-inc" aria-label="Incident type">
+            <option value="provider">LLM provider slowdown</option>
+            <option value="prompt">Bad prompt deploy (v15)</option>
+            <option value="ratelimit">Rate limiting (429s)</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn" id="md-inject">Inject incident</button>
+          <button class="btn ghost" id="md-mystery">❓ Mystery incident</button>
+          <button class="btn ghost" id="md-play">Pause</button>
+          <button class="btn ghost" id="md-reset">Reset</button>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div><p class="sub">Latency (s)</p><canvas id="md-lat" aria-label="Line chart of p50, p95 and p99 latency per minute over the last 40 minutes, with a dashed alert line and alert markers where the latency alert fired."></canvas></div>
+        <div><p class="sub">Error rate</p><canvas id="md-err" aria-label="Line chart of the percentage of failed requests per minute, with a dashed alert line and alert markers where the error alert fired."></canvas></div>
+        <div><p class="sub">Output tokens</p><canvas id="md-tok" aria-label="Line chart of average output tokens per request per minute."></canvas></div>
+        <div><p class="sub">User feedback</p><canvas id="md-fb" aria-label="Line chart of the share of rated replies that got a thumbs down, per minute."></canvas></div>
+      </div>
+      <div class="split">
+        <div class="panel"><p class="sub">Alerts</p><ul class="alerts" id="md-alerts" aria-live="polite"></ul></div>
+        <div class="panel"><p class="sub">Latest structured logs</p><pre class="logs" id="md-logs" aria-label="Latest JSON log lines"></pre></div>
+      </div>
+      <div class="readout">
+        <span class="stat">p95 now <b id="md-now-p95">–</b></span>
+        <span class="stat">Errors now <b id="md-now-err">–</b></span>
+        <span class="stat" id="md-false-stat">False alarms in view <b id="md-false">0</b></span>
+        <span class="stat">Provider slowdown caught <b id="md-caught">–</b></span>
+      </div>
+      <p class="challenge" id="ch-md"><span>Challenge 1: the current alert rules cry wolf. Tune them so that, with at least 15 normal minutes on screen, there are <strong>no false alarms</strong>, yet an injected <strong>provider slowdown is caught within 4 minutes</strong>.</span></p>
+      <div class="panel" id="md-diag">
+        <p class="sub">Diagnose the mystery incident</p>
+        <div class="diag">
+          <button class="btn ghost" data-cause="provider">LLM provider slowdown</button>
+          <button class="btn ghost" data-cause="prompt">Bad prompt deploy</button>
+          <button class="btn ghost" data-cause="ratelimit">Rate limiting (429s)</button>
+        </div>
+        <p class="note" id="md-diag-out" aria-live="polite">–</p>
+      </div>
+      <p class="challenge" id="ch-diag"><span>Challenge 2: press <strong>❓ Mystery incident</strong>, then work out the cause from the four charts and the log lines (look at <code>status</code>, <code>error</code> and <code>prompt_version</code>).</span></p>
+      <figcaption>Simulated traffic, one point per minute. Normal traffic has short random blips, just like real traffic. Red shading marks the minutes an injected incident is active. A yellow “!” marks a false alarm; a red “!” marks a real one.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-trace">
+      <div class="viz-head"><h3>Traces: where did the time (and the tokens) go?</h3><span class="badge">Interactive</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:240px"><span class="row">Trace</span>
+          <select id="tr-sel" aria-label="Choose a trace">
+            <option value="slow">Trace A: a slow request (6.2 s)</option>
+            <option value="loop">Trace B: an expensive request (≈21k tokens)</option>
+          </select></label>
+      </div>
+      <div class="panel">
+        <p id="tr-title" style="margin:0 0 10px;font-size:.9rem;color:var(--ink-2)">–</p>
+        <div class="trace" id="tr-box"></div>
+        <div class="span-info" id="tr-info" aria-live="polite">Click a span to see its details.</div>
+      </div>
+      <div class="readout"><span class="stat">Culprits found <b id="tr-found">0 / 2</b></span></div>
+      <p class="challenge" id="ch-trace"><span>Challenge: in <strong>each</strong> trace, click the span you'd fix first. Trace A is slow; trace B burns tokens.</span></p>
+      <figcaption>Each bar is a <em>span</em>: one step of the request, placed on a shared timeline. Blue is retrieval, purple is an LLM call, orange is a tool call, green is a guardrail. These traces are made up but typical.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Log every request as structured data.</strong> Write one <span class="term" data-def="Log lines written as key–value data (usually JSON) instead of free text, so tools can search, filter and add them up.">structured log</span> line per request: a <span class="term" data-def="A unique id given to each request and copied into every log line and span it creates, so you can follow one request through the whole system.">request id</span>, timestamp, latency, input and output tokens, cost, model version, prompt version, status and error. With JSON you can later ask "average cost per request for prompt v15" in seconds.</li>
+      <li><strong>Be careful with personal data.</strong> Logs get copied, shared and kept for months. Don't store full chat text, phone numbers or addresses by default. Log ids and lengths, mask <span class="term" data-def="Personally identifiable information: anything that can identify a person, such as name, phone number, address or national ID.">PII</span>, and keep any full transcripts in a locked store with a short retention period.</li>
+      <li><strong>Trace multi-step calls.</strong> An agent request may call an embedding API, a vector DB, the LLM twice and a tool. A <span class="term" data-def="The full record of one request as a tree of timed steps (spans), showing what ran, in what order, and how long each took.">trace</span> records each step as a <span class="term" data-def="One timed step inside a trace, such as an LLM call, a database query or a tool call, with attributes like tokens or status.">span</span> on one timeline, so you can see that the slow part was the order API, not the model.</li>
+      <li><strong>Watch percentiles, not averages.</strong> <span class="term" data-def="The latency that 95% of requests beat. Only 1 in 20 requests is slower. p50 is the median; p99 is the slowest 1 in 100.">p95 latency</span> tells you how slow it is for the unlucky 1 in 20 users. Also track <span class="term" data-def="The share of requests that failed (timeouts, 5xx errors, 429 rate limits) in a period.">error rate</span> and <span class="term" data-def="How long until the first word of a streamed reply appears. It's what makes a chat app feel fast or slow.">time to first token</span> (TTFT), which is how fast a streaming chat <em>feels</em>.</li>
+      <li><strong>Alert on symptoms, with a duration.</strong> An <span class="term" data-def="The line a metric must cross to trigger an alert, such as p95 latency above 5 s.">alert threshold</span> plus "for N minutes" avoids waking someone for a 1-minute blip. Too sensitive and you get <span class="term" data-def="An alert that fires when nothing is really wrong. Too many of them and people start ignoring every alert.">false alarms</span> and alert fatigue; too lax and users find the problem before you do.</li>
+      <li><strong>Monitor quality, not just uptime.</strong> An LLM can return 200 OK with a terrible answer. Collect <span class="term" data-def="Thumbs up / thumbs down (and optional comments) that users give on replies. A cheap, direct quality signal.">user feedback</span> (👍/👎), run <span class="term" data-def="Grading a small random sample of real production conversations with your eval checks or an LLM judge, to track quality over time.">sampled evals</span> on a slice of real traffic every day, and watch for <span class="term" data-def="A slow change over time in what users ask or how the system behaves, which can quietly make a once-good app worse.">drift</span>: new kinds of questions, or a model update that changes behaviour.</li>
+      <li><strong>Put it on a dashboard and tie it to versions.</strong> A <span class="term" data-def="A screen of charts showing your key metrics over time, so anyone can see the system's health at a glance.">dashboard</span> shows latency, errors, cost, tokens and feedback side by side. Because every log line carries the model and prompt version, a jump right after a deploy points straight at the deploy.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: why the average hides the pain</h3>
+      <p>Twenty requests in one minute took these times (seconds), sorted:</p>
+      <p><code>1.1 1.2 1.2 1.3 1.3 1.3 1.4 1.4 1.4 1.5 1.5 1.5 1.6 1.6 1.7 1.8 1.9 2.1 2.4 9.8</code></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Number</th><th>How to get it</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Average</td><td>sum 39.0 ÷ 20</td><td>1.95 s</td></tr>
+          <tr><td>p50 (median)</td><td>between the 10th and 11th values: (1.5 + 1.5) ÷ 2</td><td>1.5 s</td></tr>
+          <tr><td>p95</td><td>95% of 20 = 19, so the 19th value</td><td>2.4 s</td></tr>
+          <tr><td>Max (here also the p99)</td><td>the 20th value</td><td><strong>9.8 s</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>The average says "1.95 s, fine". But one customer waited almost 10 seconds, and with 100,000 requests a day that's 5,000 unhappy people. That's why dashboards show p95 and p99. (Monitoring tools compute percentiles in slightly different ways; with big numbers of requests the differences don't matter.)</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"No errors on the dashboard means the bot is working." For LLM apps, the scariest failures return <code>200 OK</code>. The bad prompt deploy in the simulator has a 0% error rate, but answers got twice as long and more than three times as many users pressed 👎. That's why you watch tokens, cost and feedback next to errors and latency.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Choosing alert rules</h3>
+      <p>Good alerts are based on what users feel (latency, errors, quality) rather than on internal causes (CPU at 80%). A common pattern is a <strong>service level objective</strong>: "99% of requests succeed and 95% finish within 5 s, measured over 30 days". The leftover 1% is your error budget. Alert when you're burning that budget fast (say, 10× the normal rate over the last hour), not on every blip.</p>
+      <p>If one minute's p95 crosses the line by chance with probability <var>q</var>, then requiring <var>N</var> minutes in a row cuts false alarms to roughly <var>q</var><sup>N</sup> (if minutes were independent). With <var>q</var> = 0.07, one minute gives a false alarm about every 14 minutes; two minutes in a row about every 200; three about every 2,900. The cost is detection delay: you wait at least <var>N</var> minutes.</p>
+      <p><strong>Tracing standards.</strong> <em>OpenTelemetry</em> is the open standard for traces, metrics and logs; many LLM SDKs and observability tools (Langfuse, Arize Phoenix, Datadog, Grafana and others) understand it, and there are draft naming conventions for LLM spans (model, token counts and so on). Propagating the trace id across services (for example in a <code>traceparent</code> header) lets one trace span your API, your vector DB and your tools.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Every serious online service has an on-call rotation: when bKash or a bank app slows down on salary day, an engineer's phone buzzes because a p95 or error-rate alert fired. LLM providers publish status pages showing incidents and elevated latency. AI teams add LLM-specific views: tokens and cost per feature, cache hit rate, prompt versions, 👍/👎 rates, and a daily sampled eval score.</p></div>
+
+    <details class="code"><summary>For coders: structured JSON logging with timing</summary>
+<pre><code># app/logging_mw.py — one JSON log line per request, with a request id and timing
+import json
+import logging
+import sys
+import time
+import uuid
+
+from fastapi import FastAPI, Request
+
+logger = logging.getLogger("bazaarbot")
+handler = logging.StreamHandler(sys.stdout)          # containers: log to stdout
+handler.setFormatter(logging.Formatter("%(message)s"))
+logger.addHandler(handler)
+logger.setLevel(logging.INFO)
+
+app = FastAPI()
+
+def log_event(**fields) -&gt; None:
+    logger.info(json.dumps(fields, default=str))
+
+@app.middleware("http")
+async def access_log(request: Request, call_next):
+    request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+    request.state.request_id = request_id
+    start = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["x-request-id"] = request_id
+        return response
+    finally:
+        log_event(event="http_request", request_id=request_id, path=request.url.path,
+                  status=status, latency_ms=round((time.perf_counter() - start) * 1000))
+</code></pre>
+<pre><code># Inside your chat endpoint: log the LLM call itself (no raw user text!)
+PROMPT_VERSION = "support-v14"
+
+def logged_llm_call(request_id: str, question: str) -&gt; str:
+    start = time.perf_counter()
+    response = client.messages.create(                    # anthropic.Anthropic() client
+        model="claude-sonnet-5-5",
+        max_tokens=2048,
+        system=SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": question}],
+    )
+    u = response.usage
+    log_event(event="llm_call", request_id=request_id, model=response.model,
+              prompt_version=PROMPT_VERSION, latency_ms=round((time.perf_counter() - start) * 1000),
+              input_tokens=u.input_tokens, output_tokens=u.output_tokens,
+              cost_usd=round(call_cost("medium", u.input_tokens, u.output_tokens), 6),
+              stop_reason=response.stop_reason, question_chars=len(question))   # length, not content
+    return "".join(b.text for b in response.content if b.type == "text")
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What does "p95 latency = 4 s" mean?</p>
+        <div class="opts">
+          <button class="opt">The average request takes 4 s.</button>
+          <button class="opt">95 requests took 4 s.</button>
+          <button class="opt">95% of requests finished in 4 s or less; 1 in 20 was slower.</button>
+          <button class="opt">The slowest request took 4 s.</button>
+        </div>
+        <p class="explain">Percentiles describe the spread. p95 shows what the unlucky 5% experience, which an average hides.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Your error-rate alert fires several times a day for one minute, then clears. Everyone has started ignoring it. Best fix?</p>
+        <div class="opts">
+          <button class="opt">Require the condition to hold for a few minutes in a row (and check the threshold is sensible).</button>
+          <button class="opt">Delete the alert.</button>
+          <button class="opt">Send it to more people.</button>
+        </div>
+        <p class="explain">A duration filters out short blips while still catching sustained problems. Alerts people ignore are worse than useless.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Right after deploying prompt v15, errors and latency look normal, but 👎 feedback triples and output tokens double. What's the likely cause?</p>
+        <div class="opts">
+          <button class="opt">The LLM provider is down.</button>
+          <button class="opt">You're being rate limited.</button>
+          <button class="opt">The database is full.</button>
+          <button class="opt">The new prompt makes worse, longer answers. Roll back to v14.</button>
+        </div>
+        <p class="explain">Because every log line carries <code>prompt_version</code>, the timing points straight at the deploy. Roll back first, investigate second.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Which field should you <em>not</em> log by default on every request?</p>
+        <div class="opts">
+          <button class="opt">The request id.</button>
+          <button class="opt">The customer's full message, including their phone number and address.</button>
+          <button class="opt">Input and output token counts.</button>
+          <button class="opt">The model and prompt version.</button>
+        </div>
+        <p class="explain">Logs travel far and live long. Keep personal data out, or mask it, and store any transcripts separately with strict access and short retention.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A trace shows: LLM call 1.6 s, order-status tool 2.5 s, LLM call 1.7 s. Where do you look first to cut latency?</p>
+        <div class="opts">
+          <button class="opt">Switch to a bigger model.</button>
+          <button class="opt">Remove the guardrail check.</button>
+          <button class="opt">The 2.5 s order-status tool: cache it, speed up that API, or run it in parallel.</button>
+        </div>
+        <p class="explain">The biggest span is the biggest opportunity, and here it isn't even the LLM. Without a trace you'd probably blame the model.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Log every request as <strong>structured JSON</strong> with a request id, latency, tokens, cost, model and prompt version. Keep PII out.</li>
+        <li><strong>Traces</strong> show which step of a multi-step call is slow or wasteful.</li>
+        <li>Watch <strong>p95/p99</strong>, error rate and time to first token, not just averages.</li>
+        <li>Alert on user-facing symptoms with a <strong>threshold and a duration</strong>, so real incidents are caught and blips are ignored.</li>
+        <li>LLM apps can fail with 200 OK: track <strong>feedback, sampled evals and drift</strong> too.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
