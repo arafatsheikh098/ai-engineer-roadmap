@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dot Product &amp; Similarity · Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="The dot product and cosine similarity: drag two arrows to see the angle and score live, then compare people's taste vectors in a similarity matrix, the way embeddings are compared.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/dot-product.js" defer></script>
+</head>
+<body data-course="maths" data-page="lesson" data-lesson="dot-product">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Dot Product &amp; Similarity</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Multiply two vectors position by position and add up: the result is big when they point the same way, zero at right angles, and negative when they point apart.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Compute a dot product by hand.</li>
+        <li>Connect the dot product to the angle between two arrows.</li>
+        <li>Compute cosine similarity and explain why it ignores length.</li>
+        <li>Say how search and RAG use cosine similarity to compare embeddings.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You are pushing a stuck rickshaw down the road. If you push <strong>straight along the road</strong>, all your effort helps. Push at an angle and only part of it helps. Push from the side, at 90°, and none of it moves the rickshaw forward. Push from the front and you are working <em>against</em> it.</p>
+      <p>The dot product measures exactly that: <strong>how much of one arrow points along the other</strong>. AI uses the same idea to ask "how much does this sentence point the same way as that one?"</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-dot">
+      <div class="viz-head"><h3>Two arrows, one score</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="dot-canvas" tabindex="0" aria-label="Two arrows a and b from the origin, with the angle between them and the shadow of b on a. Drag the arrow tips, or use arrow keys for a and shift plus arrow keys for b."></canvas>
+        <span class="viz-hint">Drag the arrow tips · keys: arrows move a, Shift moves b</span>
+      </div>
+      <div class="controls">
+        <label class="control check"><input type="checkbox" id="dot-unit"> Normalise both to length 1</label>
+        <label class="control check"><input type="checkbox" id="dot-shadow" checked> Show the shadow of b on a</label>
+        <div class="btn-row"><button class="btn ghost" id="dot-reset">Reset</button></div>
+      </div>
+      <div class="readout">
+        <span class="stat">a · b <b id="dot-sum">–</b></span>
+        <span class="stat c1">|a| <b id="dot-la">–</b></span>
+        <span class="stat c2">|b| <b id="dot-lb">–</b></span>
+        <span class="stat">angle <b id="dot-ang">–</b></span>
+        <span class="stat">cosine <b id="dot-cos">–</b></span>
+        <span class="stat"><b id="dot-say">–</b></span>
+      </div>
+      <p class="challenge" id="ch-dot">Challenge: make the dot product exactly <strong>0</strong> while both arrows are longer than 2.</p>
+      <figcaption>The coloured strip along a is b's "shadow": how far b reaches in a's direction. The dot product equals |a| × that shadow. Green means they agree (positive), red means they disagree (negative). Tick <em>Normalise</em> and the dot product becomes the cosine.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-taste">
+      <div class="viz-head"><h3>Taste vectors: who likes what you like?</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <label class="control"><span class="row">🏏 Cricket <output></output></span><input type="range" id="t-0" min="0" max="5" step="1" value="4"></label>
+        <label class="control"><span class="row">⚽ Football <output></output></span><input type="range" id="t-1" min="0" max="5" step="1" value="3"></label>
+        <label class="control"><span class="row">🎵 Music <output></output></span><input type="range" id="t-2" min="0" max="5" step="1" value="1"></label>
+        <label class="control"><span class="row">🍳 Cooking <output></output></span><input type="range" id="t-3" min="0" max="5" step="1" value="0"></label>
+        <label class="control" style="flex:0 1 290px"><span class="row">Score with</span>
+          <select id="t-mode"><option value="cos">Cosine similarity (ignores length)</option><option value="dot">Raw dot product</option></select></label>
+      </div>
+      <div class="table-wrap"><table class="taste-people" id="t-people"></table></div>
+      <div class="table-wrap"><table class="heat" id="t-heat" aria-label="Similarity matrix between every pair of people"></table></div>
+      <div class="readout"><span class="stat good">Your best match <b id="t-best">–</b></span><span class="stat">Your vector <b id="t-you">–</b></span></div>
+      <p class="challenge" id="ch-taste">Challenge: get a cosine similarity of <strong>1.00</strong> with someone, using ratings that are <em>different</em> from theirs. Hint: what does cosine ignore?</p>
+      <figcaption>Each person's ratings (0–5) form a 4-number vector. The grid scores every pair; darker means more alike. Switch to <em>Raw dot product</em> and watch Jamal, who rates everything 5, "match" everyone. Cosine fixes that by dividing out the lengths. (Made-up people and ratings.)</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Multiply matching positions, then add.</strong> The <span class="term" data-def="Multiply two vectors position by position and add the results. a · b = a₁b₁ + a₂b₂ + … It gives one number, not a vector.">dot product</span> of [3, 1] and [1, 2] is 3×1 + 1×2 = 5. Two lists in, one number out.</li>
+      <li><strong>The sign tells the story.</strong> Positive: the arrows point roughly the same way. Zero: they are at right angles (<span class="term" data-def="At right angles (90°) to each other. Two vectors are orthogonal when their dot product is zero.">orthogonal</span>). Negative: they point more apart than together.</li>
+      <li><strong>It hides an angle.</strong> The dot product also equals |a| × |b| × cos θ, where θ is the angle between the arrows. So it mixes two things: how long the arrows are, and how well they line up.</li>
+      <li><strong>Divide out the lengths.</strong> <span class="term" data-def="The dot product divided by both lengths: (a · b) ÷ (|a| |b|). It equals the cosine of the angle, from −1 (opposite) through 0 (unrelated) to 1 (same direction).">Cosine similarity</span> = a · b ÷ (|a| × |b|) = cos θ. It only cares about direction, and it always lands between −1 and 1.</li>
+      <li><strong>Or normalise first.</strong> <span class="term" data-def="Dividing a vector by its own length so the new vector has length 1 but the same direction.">Normalising</span> means shrinking each vector to length 1. After that, the plain dot product <em>is</em> the cosine. Vector databases often store normalised embeddings for exactly this reason.</li>
+      <li><strong>Use it to find "similar".</strong> Turn each sentence into an embedding, then rank stored sentences by cosine similarity to your question. That's the heart of <span class="term" data-def="Finding items by meaning rather than exact words: embed the query, then return the stored items whose embeddings are most similar.">semantic search</span> and RAG.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p>Take <span class="vec">a = [3, 4]</span> and <span class="vec">b = [4, 3]</span>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Step</th><th>Working</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Dot product</td><td>3×4 + 4×3 = 12 + 12</td><td class="vec">24</td></tr>
+          <tr><td>Lengths</td><td>|a| = √(9+16) = 5, |b| = √(16+9) = 5</td><td class="vec">5 and 5</td></tr>
+          <tr><td>Cosine</td><td>24 ÷ (5 × 5)</td><td class="vec">0.96</td></tr>
+          <tr><td>Angle</td><td>the angle whose cosine is 0.96</td><td class="vec">≈ 16.3°</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Length doesn't change cosine:</strong> double b to [8, 6]. The dot product doubles to 48, but so does |b| (now 10): 48 ÷ (5 × 10) = 0.96 again.</p>
+      <p><strong>At right angles:</strong> [3, 4] · [−4, 3] = −12 + 12 = <strong>0</strong>. Cosine 0, angle 90°.</p>
+      <p><strong>Taste:</strong> Rahim = [4, 4, 2, 0] and Farhana = [2, 2, 1, 0]. Dot = 8 + 8 + 2 + 0 = 18. |Rahim| = √36 = 6, |Farhana| = √9 = 3. Cosine = 18 ÷ 18 = <strong>1.00</strong>. Same taste; Farhana is just stingier with stars.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Cosine similarity of 0 means opposite." No: 0 means <em>unrelated</em> (at right angles). Opposite is −1. Another one: "a bigger dot product always means more similar." Not if the vectors have different lengths. A long vector gets big dot products with everything, which is why we usually use cosine (or normalise first).</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <div class="formula"><var>a</var> · <var>b</var> = Σ<sub><var>i</var></sub> <var>a</var><sub><var>i</var></sub><var>b</var><sub><var>i</var></sub> = ‖<var>a</var>‖ ‖<var>b</var>‖ cos θ &nbsp;&nbsp;&nbsp; cos θ = <var>a</var> · <var>b</var> ⁄ (‖<var>a</var>‖ ‖<var>b</var>‖)</div>
+      <p>Why does the sum equal the cosine formula? Expand the squared length of the gap: ‖<var>a</var> − <var>b</var>‖² = ‖<var>a</var>‖² + ‖<var>b</var>‖² − 2 <var>a</var>·<var>b</var>. The law of cosines says the same side is ‖<var>a</var>‖² + ‖<var>b</var>‖² − 2‖<var>a</var>‖‖<var>b</var>‖cos θ. Match the two and you get <var>a</var>·<var>b</var> = ‖<var>a</var>‖‖<var>b</var>‖cos θ.</p>
+      <p>Note that <var>a</var> · <var>a</var> = ‖<var>a</var>‖². For unit vectors, ‖<var>a</var> − <var>b</var>‖² = 2 − 2 cos θ, so ranking by Euclidean distance and ranking by cosine give the same order. Transformer <span class="term" data-def="The mechanism in transformers where each token scores every other token with a dot product (query · key) and mixes in information from the high scorers.">attention</span> scores are dot products of a query vector with key vectors, divided by √<var>d</var> to keep them from growing with the dimension <var>d</var>.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>When you ask a RAG chatbot about bKash cash-out fees, your question is turned into an embedding and compared, by cosine similarity, against thousands of stored help-page chunks; the closest ones are handed to the LLM (see <a href="../rag/embeddings.html">Embeddings</a> and <a href="../rag/vector-databases.html">Vector Databases</a>). Recommenders ("people who liked this song also liked…") compare taste vectors the same way. Inside every transformer, attention is built from dot products.</p></div>
+
+    <details class="code"><summary>For coders: dot product and cosine in NumPy</summary>
+<pre><code>import numpy as np
+
+a = np.array([3, 4])
+b = np.array([4, 3])
+
+dot = a @ b                                   # same as np.dot(a, b)
+cos = dot / (np.linalg.norm(a) * np.linalg.norm(b))
+print(dot, round(cos, 2))                     # 24 0.96
+print(round(np.degrees(np.arccos(cos)), 1))   # 16.3  (degrees)
+
+# a whole similarity matrix at once: normalise rows, then one matrix multiply
+people = np.array([[4, 4, 2, 0],    # Rahim
+                   [2, 2, 1, 0],    # Farhana
+                   [0, 2, 4, 4]])   # Nusrat
+unit = people / np.linalg.norm(people, axis=1, keepdims=True)
+print(np.round(unit @ unit.T, 2))
+# [[1.   1.   0.44]
+#  [1.   1.   0.44]
+#  [0.44 0.44 1.  ]]
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>[2, −1, 3] · [4, 5, 1] = ?</p>
+        <div class="opts">
+          <button class="opt">[8, −5, 3]</button>
+          <button class="opt">6</button>
+          <button class="opt">14</button>
+          <button class="opt">0</button>
+        </div>
+        <p class="explain">2×4 + (−1)×5 + 3×1 = 8 − 5 + 3 = 6. The dot product is one number; [8, −5, 3] is the multiplied list before you add it up.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Two embeddings have cosine similarity −0.9. What does that suggest?</p>
+        <div class="opts">
+          <button class="opt">They are almost identical.</button>
+          <button class="opt">They are unrelated.</button>
+          <button class="opt">They point in nearly opposite directions.</button>
+        </div>
+        <p class="explain">Cosine runs from −1 (opposite) through 0 (unrelated, 90°) to 1 (same direction). −0.9 is close to opposite.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why do search systems usually prefer cosine similarity over the raw dot product?</p>
+        <div class="opts">
+          <button class="opt">Cosine ignores vector length, so a long vector can't look similar to everything.</button>
+          <button class="opt">Cosine is always bigger.</button>
+          <button class="opt">The dot product only works in 2D.</button>
+        </div>
+        <p class="explain">The raw dot product grows with length. Dividing by both lengths keeps only the direction, which is what carries meaning in an embedding.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>a = [1, 2] and b = [−2, 1]. What is the angle between them?</p>
+        <div class="opts">
+          <button class="opt">0°</button>
+          <button class="opt">45°</button>
+          <button class="opt">180°</button>
+          <button class="opt">90°</button>
+        </div>
+        <p class="explain">1×(−2) + 2×1 = 0. A zero dot product means a right angle (as long as neither vector is zero).</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You normalise every embedding to length 1 before storing it. What is the dot product of two of them?</p>
+        <div class="opts">
+          <button class="opt">Always 1.</button>
+          <button class="opt">Their cosine similarity.</button>
+          <button class="opt">The distance between them.</button>
+        </div>
+        <p class="explain">With |a| = |b| = 1, a · b = 1 × 1 × cos θ = cos θ. That's why many vector databases normalise once and then use fast dot products.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Dot product</strong>: multiply position by position, then add. One number out.</li>
+        <li>Positive = same-ish direction, 0 = right angles, negative = opposite-ish.</li>
+        <li><strong>Cosine similarity</strong> = dot ÷ (both lengths) = cos θ, from −1 to 1. It ignores length.</li>
+        <li>Embeddings + cosine similarity = "find things that mean something similar", the engine of semantic search and RAG.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

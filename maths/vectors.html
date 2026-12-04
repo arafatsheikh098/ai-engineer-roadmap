@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vectors · Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="A vector is a list of numbers and also an arrow. Drag arrows on a grid to see components, length and tip-to-tail addition, then describe Chattogram flats as vectors.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/vectors.js" defer></script>
+</head>
+<body data-course="maths" data-page="lesson" data-lesson="vectors">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Vectors</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A vector is just a list of numbers, and you can also picture it as an arrow with a direction and a length.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Read a vector like [3, 4] both as a list and as an arrow on a grid.</li>
+        <li>Work out a vector's length, add two vectors and scale one.</li>
+        <li>Describe a real thing (a flat, a mango, a word) as a vector of features.</li>
+        <li>Say why AI happily uses vectors with hundreds of numbers.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You ask a rickshaw-wala in Dhaka how to reach the tea stall. He says: <strong>"3 blocks east, then 4 blocks north."</strong> Those two numbers, [3, 4], are a vector. They tell you a direction and, if you could fly straight, a distance: 5 blocks (the classic 3-4-5 triangle).</p>
+      <p>If you then walk "1 block east, 2 blocks south" to reach the pharmacy, your total trip is just the two lists added: [3 + 1, 4 − 2] = [4, 2]. That is all vector addition is.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-arrows">
+      <div class="viz-head"><h3>Arrows on a grid</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="vec-canvas" tabindex="0" aria-label="A grid with two arrows a and b starting at the origin. Their sum a plus b is drawn tip to tail. Drag the arrow tips, or use the arrow keys to move a and shift plus arrow keys to move b."></canvas>
+        <span class="viz-hint">Drag the arrow tips · keys: ←↑→↓ move a, Shift moves b</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Scale a by k <output data-digits="1"></output></span>
+          <input type="range" id="vec-k" min="-2" max="3" step="0.5" value="1" data-digits="1"></label>
+        <label class="control check"><input type="checkbox" id="vec-sum" checked> Show a + b (tip to tail)</label>
+        <div class="btn-row"><button class="btn ghost" id="vec-reset">Reset</button></div>
+      </div>
+      <div class="readout">
+        <span class="stat c1">a <b id="vec-a">–</b></span>
+        <span class="stat c1">length |a| <b id="vec-la">–</b></span>
+        <span class="stat c2">b <b id="vec-b">–</b></span>
+        <span class="stat c3">a + b <b id="vec-s">–</b></span>
+        <span class="stat c3">|a + b| <b id="vec-ls">–</b></span>
+        <span class="stat c4">k·a <b id="vec-ka">–</b></span>
+      </div>
+      <p class="challenge" id="ch-arrows">Challenge: drag <strong>a</strong> so its length is <em>exactly</em> 5, without lying flat on an axis (both numbers must be non-zero). Hint: Pythagoras.</p>
+      <figcaption>The faint triangle under <strong>a</strong> shows its two components. Its length is the long side of that triangle. The green arrow is <strong>a + b</strong>: walk along a, then along b, and you land at the same spot as adding the lists.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-flats">
+      <div class="viz-head"><h3>Chattogram flats as vectors</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage short">
+        <canvas id="flat-canvas" aria-label="Five flats plotted by size and distance to work, with your wish shown as a star and a line to the closest flat."></canvas>
+        <span class="viz-hint">Circle size = rooms · only 2 numbers fit on a flat picture</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Size (× 100 sq ft) <output></output></span>
+          <input type="range" id="fl-size" min="4" max="20" step="1" value="10"></label>
+        <label class="control"><span class="row">Rooms <output></output></span>
+          <input type="range" id="fl-rooms" min="1" max="5" step="1" value="2"></label>
+        <label class="control"><span class="row">Distance to work <output data-suffix=" km"></output></span>
+          <input type="range" id="fl-km" min="1" max="15" step="1" value="4"></label>
+        <label class="control check"><input type="checkbox" id="fl-4d"> Add a 4th number: floor</label>
+        <label class="control" id="fl-floor-wrap" hidden><span class="row">Floor <output></output></span>
+          <input type="range" id="fl-floor" min="1" max="8" step="1" value="3"></label>
+      </div>
+      <div class="table-wrap"><table class="vt" id="fl-table" aria-live="polite"></table></div>
+      <div class="readout"><span class="stat">Your wish <b id="fl-you">–</b></span><span class="stat good">Closest flat <b id="fl-best">–</b></span></div>
+      <p class="challenge" id="ch-flats">Challenge: set your wish so that <strong>Flat C</strong> is your closest match, with a distance under 1.5.</p>
+      <figcaption>Each flat is a list of numbers (a vector). The "distance" is the length of the gap vector <em>you − flat</em>, the same Pythagoras rule as above, just with more numbers. Tick the 4th number: the picture can't show it, but the maths doesn't mind. (Example flats, not real listings.)</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>A vector is a list of numbers.</strong> [3, 4] is a <span class="term" data-def="An ordered list of numbers. You can also draw it as an arrow from the origin to the point those numbers describe.">vector</span>. Each number is a <span class="term" data-def="One number inside a vector. In [3, 4], the first component is 3 and the second is 4.">component</span>. Order matters: [3, 4] means "3 across, 4 up", which is not the same as [4, 3].</li>
+      <li><strong>It is also an arrow.</strong> Start at the <span class="term" data-def="The point where every axis is zero, written [0, 0] in 2D. Vectors are drawn starting here.">origin</span> [0, 0], go 3 across and 4 up, and draw an arrow. The arrow has a direction and a length.</li>
+      <li><strong>Length comes from Pythagoras.</strong> The components form a right-angled triangle, so the length (the <span class="term" data-def="The length of a vector: the square root of the sum of its squared components. Written |v| or ‖v‖. Also called the magnitude.">norm</span>) is √(3² + 4²) = √25 = 5. With more numbers you just keep adding squares.</li>
+      <li><strong>Add by matching positions.</strong> [3, 4] + [1, −2] = [4, 2]. As arrows, put the second one's tail on the first one's tip (<span class="term" data-def="Drawing vector addition by placing the start (tail) of the second arrow at the end (tip) of the first. The sum goes from the first tail to the last tip.">tip to tail</span>) and the sum goes from start to finish.</li>
+      <li><strong>Scale by multiplying every number.</strong> A plain number like 2 is called a <span class="term" data-def="A single ordinary number (not a list). Multiplying a vector by a scalar stretches or shrinks it.">scalar</span>. 2 × [3, 4] = [6, 8]: same direction, twice as long. A negative scalar flips the arrow round.</li>
+      <li><strong>Things become vectors of features.</strong> A flat can be [size, rooms, km to work]. Each number is a <span class="term" data-def="One measurable property of an example, like a flat's size or a mango's weight. A list of features is a feature vector.">feature</span>. The number of components is the <span class="term" data-def="How many numbers a vector has. [3, 4] is 2-dimensional; a flat described by 3 features is 3-dimensional.">dimension</span>. We can only draw 2 or 3, but a computer handles 768 just as easily.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p>Take <span class="vec">a = [3, 4]</span> and <span class="vec">b = [1, −2]</span>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>What</th><th>Working</th><th>Answer</th></tr></thead>
+        <tbody>
+          <tr><td>Length of a</td><td>√(3² + 4²) = √(9 + 16) = √25</td><td class="vec">5</td></tr>
+          <tr><td>Length of b</td><td>√(1² + (−2)²) = √5</td><td class="vec">≈ 2.24</td></tr>
+          <tr><td>a + b</td><td>[3 + 1, 4 + (−2)]</td><td class="vec">[4, 2]</td></tr>
+          <tr><td>Length of a + b</td><td>√(16 + 4) = √20</td><td class="vec">≈ 4.47</td></tr>
+          <tr><td>2 × a</td><td>[2 × 3, 2 × 4]</td><td class="vec">[6, 8] (length 10)</td></tr>
+        </tbody>
+      </table></div>
+      <p>Notice that |a + b| ≈ 4.47 is <em>less</em> than |a| + |b| ≈ 7.24, because b partly points back. Lengths don't simply add; lists do.</p>
+      <p><strong>Two flats:</strong> Flat A = [12, 3, 5] and Flat B = [10, 2, 3] (size in hundreds of sq ft, rooms, km). The gap is A − B = [2, 1, 2], so the distance is √(4 + 1 + 4) = √9 = <strong>3</strong>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"A vector has to be an arrow in space." Not in AI. A vector is any ordered list of numbers: a flat's features, a photo's pixels, a word's meaning. The arrow is a handy picture for 2 or 3 numbers. Also, the units matter: in our flats, one extra room counts the same as 100 extra sq ft, which is a choice, not a fact. Real projects rescale features first.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <p>A vector with <var>n</var> components lives in ℝ<sup><var>n</var></sup>. Addition and scaling work component by component:</p>
+      <div class="formula"><var>a</var> + <var>b</var> = [<var>a</var><sub>1</sub> + <var>b</var><sub>1</sub>, …, <var>a</var><sub><var>n</var></sub> + <var>b</var><sub><var>n</var></sub>] &nbsp;&nbsp; <var>k</var><var>a</var> = [<var>k</var><var>a</var><sub>1</sub>, …, <var>k</var><var>a</var><sub><var>n</var></sub>]</div>
+      <p>The length (the Euclidean or L2 norm) and the distance between two vectors are:</p>
+      <div class="formula">‖<var>a</var>‖ = √(<var>a</var><sub>1</sub>² + <var>a</var><sub>2</sub>² + … + <var>a</var><sub><var>n</var></sub>²) &nbsp;&nbsp; dist(<var>a</var>, <var>b</var>) = ‖<var>a</var> − <var>b</var>‖</div>
+      <p>Scaling multiplies the length: ‖<var>k</var><var>a</var>‖ = |<var>k</var>| ‖<var>a</var>‖. Dividing a vector by its own length gives a <span class="term" data-def="A vector of length exactly 1. You get one by dividing a vector by its own length (normalising).">unit vector</span> pointing the same way: [3, 4] ÷ 5 = [0.6, 0.8]. The triangle inequality says ‖<var>a</var> + <var>b</var>‖ ≤ ‖<var>a</var>‖ + ‖<var>b</var>‖, with equality only when they point the same way. A greyscale 28 × 28 photo of a digit flattens into a vector in ℝ<sup>784</sup>.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Every model input is a vector. A house-price model reads [size, rooms, distance]. A photo becomes a long vector of pixel brightnesses. An LLM turns each token into an <span class="term" data-def="A vector (often hundreds of numbers long) that a model learns to represent a word, sentence, image or product, so that similar things get nearby vectors.">embedding</span>, a vector of hundreds or thousands of numbers that captures meaning. Search engines and RAG systems compare those vectors to find related text (see <a href="../rag/embeddings.html">Embeddings</a>). Even a model's output scores are a vector.</p></div>
+
+    <details class="code"><summary>For coders: vectors in NumPy</summary>
+<pre><code>import numpy as np
+
+a = np.array([3, 4])
+b = np.array([1, -2])
+
+print(a + b)               # [4 2]      add position by position
+print(2 * a)               # [6 8]      scale every number
+print(np.linalg.norm(a))   # 5.0        length = sqrt(3**2 + 4**2)
+
+# flats as feature vectors: [size (x100 sq ft), rooms, km to work]
+flat_a = np.array([12, 3, 5])
+flat_b = np.array([10, 2, 3])
+print(np.linalg.norm(flat_a - flat_b))   # 3.0   distance between two flats
+
+# an embedding is just a long vector (random numbers here, for the shape)
+emb = np.random.default_rng(0).normal(size=768)
+print(emb.shape)                         # (768,)
+unit = emb / np.linalg.norm(emb)         # same direction, length 1
+print(round(float(np.linalg.norm(unit)), 6))   # 1.0
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What is the length of the vector [6, 8]?</p>
+        <div class="opts">
+          <button class="opt">14</button>
+          <button class="opt">48</button>
+          <button class="opt">10</button>
+          <button class="opt">100</button>
+        </div>
+        <p class="explain">√(6² + 8²) = √(36 + 64) = √100 = 10. Adding the components (14) is the tempting mistake: lengths use squares and a square root.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>[2, −1, 5] + [1, 3, −5] = ?</p>
+        <div class="opts">
+          <button class="opt">[3, 2, 0]</button>
+          <button class="opt">[3, 4, 10]</button>
+          <button class="opt">[2, −3, −25]</button>
+        </div>
+        <p class="explain">Add position by position: 2 + 1 = 3, −1 + 3 = 2, 5 + (−5) = 0.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>What does multiplying a vector by −1 do to its arrow?</p>
+        <div class="opts">
+          <button class="opt">Makes it shorter.</button>
+          <button class="opt">Flips it to point the opposite way, same length.</button>
+          <button class="opt">Turns it by 90°.</button>
+        </div>
+        <p class="explain">Every component changes sign, so the arrow points exactly backwards. Its length stays the same because squares ignore signs.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>A mango is described as [weight in g, colour score, days since picked]. What is the dimension of this vector?</p>
+        <div class="opts">
+          <button class="opt">1, because it is one mango.</button>
+          <button class="opt">It depends on the weight.</button>
+          <button class="opt">2, because we can only draw 2D.</button>
+          <button class="opt">3, because it has three numbers.</button>
+        </div>
+        <p class="explain">Dimension = how many numbers are in the list. Three features make a 3-dimensional vector, whether or not we can draw it.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why does an LLM represent each word as a vector of hundreds of numbers?</p>
+        <div class="opts">
+          <button class="opt">Because computers cannot store text.</button>
+          <button class="opt">So that meaning becomes numbers it can add, compare and measure distances between.</button>
+          <button class="opt">To make the file bigger.</button>
+        </div>
+        <p class="explain">Once a word is a vector, "similar meaning" can become "nearby vectors", and the model can do arithmetic on meaning. More numbers give room for more shades of meaning.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A <strong>vector</strong> is an ordered list of numbers; with 2 or 3 numbers you can draw it as an arrow.</li>
+        <li><strong>Length</strong> = √(sum of squares). Distance between two vectors = length of their difference.</li>
+        <li><strong>Add</strong> position by position (tip to tail); <strong>scale</strong> by multiplying every number.</li>
+        <li>In AI, everything (flats, photos, words) becomes a vector of features, often with hundreds of dimensions.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

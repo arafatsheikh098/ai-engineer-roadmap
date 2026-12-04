@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matrices · Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="A matrix is a grid of numbers that transforms vectors. Move four sliders to bend a grid and a letter F, then step through matrix multiplication row by column, and see why a neural network layer is y = Wx + b.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/matrices.js" defer></script>
+</head>
+<body data-course="maths" data-page="lesson" data-lesson="matrices">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Matrices</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A matrix is a grid of numbers, and multiplying a vector by it moves, stretches, turns or squashes that vector, which is exactly what one layer of a neural network does.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Read a matrix's shape (rows × columns) and say when two matrices can be multiplied.</li>
+        <li>Multiply a matrix by a vector, and a matrix by a matrix, row by column.</li>
+        <li>See a 2 × 2 matrix as a transformation of the whole grid.</li>
+        <li>Explain the transpose, the identity matrix and the layer formula y = Wx + b.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A tea stall sells <strong>cha</strong> and <strong>singara</strong>. The owner keeps a little recipe card: each cup of cha needs 1 spoon of sugar and 0.5 cup of milk; each singara needs 0 sugar and 0 milk but 1 potato. Write those recipes as a grid, one row per ingredient and one column per item. That grid is a matrix.</p>
+      <p>Now give it today's orders as a vector, say [40 cha, 25 singara]. Multiply, and out comes a new vector: [40 spoons of sugar, 20 cups of milk, 25 potatoes] to buy. A matrix is a machine that <strong>turns one list of numbers into another</strong>.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-transform">
+      <div class="viz-head"><h3>A 2 × 2 matrix bends the whole grid</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="mx-canvas" aria-label="A grid and a letter F transformed by the 2 by 2 matrix set with the sliders. The blue arrow shows where [1, 0] lands, the orange arrow where [0, 1] lands. Dashed arrows show the challenge target."></canvas>
+        <span class="viz-hint">Move the sliders · try the presets</span>
+      </div>
+      <div class="mat-line" aria-live="polite">
+        <span class="mat-wrap"><span class="mat cols-2" id="mx-show"></span><span class="cap">W</span></span>
+        <span class="op">area ×</span><b class="num" id="mx-det">1</b>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row"><span>top-left <span class="hl1">a</span></span><output data-digits="1"></output></span>
+          <input type="range" id="mx-a" min="-2" max="2" step="0.1" value="1" data-digits="1"></label>
+        <label class="control"><span class="row"><span>top-right <span class="hl2">b</span></span><output data-digits="1"></output></span>
+          <input type="range" id="mx-b" min="-2" max="2" step="0.1" value="0" data-digits="1"></label>
+        <label class="control"><span class="row"><span>bottom-left <span class="hl1">c</span></span><output data-digits="1"></output></span>
+          <input type="range" id="mx-c" min="-2" max="2" step="0.1" value="0" data-digits="1"></label>
+        <label class="control"><span class="row"><span>bottom-right <span class="hl2">d</span></span><output data-digits="1"></output></span>
+          <input type="range" id="mx-d" min="-2" max="2" step="0.1" value="1" data-digits="1"></label>
+        <div class="btn-row" id="mx-presets">
+          <button class="btn ghost small" data-m="1,0,0,1">Identity</button>
+          <button class="btn ghost small" data-m="2,0,0,0.5">Stretch</button>
+          <button class="btn ghost small" data-m="0,-1,1,0">Rotate 90°</button>
+          <button class="btn ghost small" data-m="1,1,0,1">Shear</button>
+          <button class="btn ghost small" data-m="-1,0,0,1">Mirror</button>
+          <button class="btn ghost small" data-m="1,0.5,2,1">Squash flat</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat c1">[1, 0] lands at <b id="mx-i">–</b></span>
+        <span class="stat c2">[0, 1] lands at <b id="mx-j">–</b></span>
+        <span class="stat">W·[1, 1] <b id="mx-p">–</b></span>
+      </div>
+      <p class="challenge" id="ch-transform">Challenge: match the dashed ghost. Make [1, 0] land on [1, 1] and [0, 1] land on [−1, 1]. Hint: the first <em>column</em> of W is where [1, 0] lands.</p>
+      <figcaption>The faint square grid is the "before". The coloured grid and the filled F are the "after". Straight lines stay straight and the origin never moves: that's what makes it a <em>linear</em> transformation. The left column (a, c) is where the blue arrow lands; the right column (b, d) is where the orange one lands.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-mult">
+      <div class="viz-head"><h3>Matrix multiplication, one cell at a time</h3><span class="badge">Step through</span></div>
+      <div class="controls">
+        <label class="control" style="flex:0 1 300px"><span class="row">What to multiply</span>
+          <select id="mm-mode"><option value="mv">Matrix × vector (one layer)</option><option value="mm">Matrix × matrix</option></select></label>
+        <div class="btn-row">
+          <button class="btn ghost" id="mm-back">← Back</button>
+          <button class="btn" id="mm-next">Next cell →</button>
+          <button class="btn ghost" id="mm-all">Show all</button>
+          <button class="btn ghost" id="mm-new">New numbers</button>
+        </div>
+      </div>
+      <div class="mm-stage" aria-live="polite">
+        <div class="mm-row" id="mm-row"></div>
+        <p class="mm-sum" id="mm-sum"></p>
+      </div>
+      <div class="readout">
+        <span class="stat">Shapes <b id="mm-shape">–</b></span>
+        <label class="guess">Your guess for the <strong>bottom-right</strong> answer, before it's shown: <input type="number" id="mm-guess" inputmode="numeric" aria-label="Your guess for the bottom-right answer"> <button class="btn small" id="mm-check">Check</button> <span id="mm-verdict"></span></label>
+      </div>
+      <p class="challenge" id="ch-mult">Challenge: guess the bottom-right answer correctly <em>before</em> stepping to it. (Press "New numbers" for a fresh try.)</p>
+      <figcaption>Each answer cell = its <span class="hl1">row</span> of the left matrix "dot" its <span class="hl2">column</span> of the right one: multiply pairs, then add. That's the dot product from the last lesson, done once per answer cell.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>A matrix is a grid with a shape.</strong> A <span class="term" data-def="A rectangular grid of numbers arranged in rows and columns. Its shape is written rows × columns.">matrix</span> with 2 rows and 3 columns has <span class="term" data-def="The size of a matrix or array, written rows × columns (for example 2 × 3). In NumPy, .shape.">shape</span> 2 × 3. Always rows first. A vector is just a matrix with one column.</li>
+      <li><strong>Matrix × vector: one dot product per row.</strong> Take each row of the matrix, dot it with the vector, and write the answers down. A 2 × 3 matrix eats a 3-number vector and gives back a 2-number vector.</li>
+      <li><strong>It transforms space.</strong> A 2 × 2 matrix sends every point on the plane somewhere new. Its columns tell you where [1, 0] and [0, 1] (the <span class="term" data-def="The simplest arrows along each axis: [1, 0] and [0, 1] in 2D. Every other vector is a mix of them.">basis vectors</span>) land, and the rest of the grid follows along. This is a <span class="term" data-def="A transformation that keeps grid lines straight, evenly spaced and the origin fixed. Every matrix does one; every one can be written as a matrix.">linear transformation</span>.</li>
+      <li><strong>Matrix × matrix: one dot product per answer cell.</strong> Cell (row <var>i</var>, column <var>j</var>) = row <var>i</var> of the left matrix · column <var>j</var> of the right. The inner sizes must match: (2 × <strong>3</strong>) × (<strong>3</strong> × 2) works and gives 2 × 2. Order matters: AB is usually not BA.</li>
+      <li><strong>Transpose and identity.</strong> The <span class="term" data-def="Flipping a matrix over its diagonal so rows become columns. A 2 × 3 matrix becomes 3 × 2. Written Aᵀ.">transpose</span> Aᵀ swaps rows and columns. The <span class="term" data-def="A square matrix with 1s on the diagonal and 0s elsewhere. Multiplying by it changes nothing, like multiplying a number by 1.">identity matrix</span> I has 1s on the diagonal and 0s elsewhere, and leaves every vector unchanged (try the Identity preset).</li>
+      <li><strong>A neural-network layer is y = Wx + b.</strong> The input x is a vector, the <span class="term" data-def="The numbers a model learns. In a layer y = Wx + b, the matrix W holds the weights: how much each input feeds each output.">weights</span> W are a matrix, and the <span class="term" data-def="An extra learned number added to each output of a layer (the b in y = Wx + b). It shifts the result up or down.">bias</span> b is a vector added on top. Training a network means finding good numbers for W and b (see <a href="../dl/neural-networks.html">Neural Networks</a>).</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p><strong>Matrix × vector.</strong> W = [[2, 0], [1, 3]] and x = [1, 2].</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Output</th><th>Row of W · x</th><th>Answer</th></tr></thead>
+        <tbody>
+          <tr><td>y₁</td><td>[2, 0] · [1, 2] = 2×1 + 0×2</td><td class="vec">2</td></tr>
+          <tr><td>y₂</td><td>[1, 3] · [1, 2] = 1×1 + 3×2</td><td class="vec">7</td></tr>
+        </tbody>
+      </table></div>
+      <p>So Wx = [2, 7].</p>
+      <p><strong>A tiny layer.</strong> W is 2 × 3 = [[1, 0, −1], [2, 1, 0]], x = [3, 1, 2], b = [0.5, −1].</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Output</th><th>Row · x</th><th>+ b</th><th>y</th></tr></thead>
+        <tbody>
+          <tr><td>y₁</td><td>1×3 + 0×1 + (−1)×2 = 1</td><td>+ 0.5</td><td class="vec">1.5</td></tr>
+          <tr><td>y₂</td><td>2×3 + 1×1 + 0×2 = 7</td><td>− 1</td><td class="vec">6</td></tr>
+        </tbody>
+      </table></div>
+      <p>Three numbers in, two numbers out. Shapes: (2 × 3)(3 × 1) + (2 × 1) = (2 × 1).</p>
+      <p><strong>Matrix × matrix.</strong> [[1, 2], [3, 4]] × [[5, 6], [7, 8]] = [[1×5 + 2×7, 1×6 + 2×8], [3×5 + 4×7, 3×6 + 4×8]] = <strong>[[19, 22], [43, 50]]</strong>.</p>
+      <p><strong>Transpose.</strong> [[1, 2, 3], [4, 5, 6]] (2 × 3) becomes [[1, 4], [2, 5], [3, 6]] (3 × 2).</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Multiply matrices cell by cell, like adding them." No: that's a different operation (element-wise, written <code>A * B</code> in NumPy). Real matrix multiplication goes <em>row × column</em> and is written <code>A @ B</code>. Mixing these up is one of the most common bugs in ML code, and a shape error is often the first clue.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <div class="formula">(<var>AB</var>)<sub><var>ij</var></sub> = Σ<sub><var>k</var></sub> <var>A</var><sub><var>ik</var></sub> <var>B</var><sub><var>kj</var></sub> &nbsp;&nbsp;&nbsp; (<var>m</var>×<var>n</var>)(<var>n</var>×<var>p</var>) → (<var>m</var>×<var>p</var>)</div>
+      <p>Multiplying matrices <em>composes</em> transformations: (<var>AB</var>)<var>x</var> = <var>A</var>(<var>B</var><var>x</var>), so <var>AB</var> means "do <var>B</var> first, then <var>A</var>". That's why order matters. The transpose reverses products: (<var>AB</var>)<sup>T</sup> = <var>B</var><sup>T</sup><var>A</var><sup>T</sup>.</p>
+      <p>For a 2 × 2 matrix [[<var>a</var>, <var>b</var>], [<var>c</var>, <var>d</var>]], the <span class="term" data-def="A single number from a square matrix that tells how much it scales area (in 2D) or volume. Zero means it squashes space flat; negative means it flips it.">determinant</span> <var>ad</var> − <var>bc</var> is the factor by which areas grow (the "area ×" readout). If it's 0, space is squashed onto a line and the transformation can't be undone (no inverse). A negative value means the shape is mirrored.</p>
+      <p>Two stacked linear layers <var>W</var><sub>2</sub>(<var>W</var><sub>1</sub><var>x</var>) collapse into one matrix <var>W</var><sub>2</sub><var>W</var><sub>1</sub>. That's why neural networks put a non-linear <em>activation</em> (like ReLU) between layers; without it, depth would add nothing. A batch of 32 inputs is a 32 × 3 matrix <var>X</var>, and the whole layer runs as one product <var>X</var><var>W</var><sup>T</sup> + <var>b</var>, which is why GPUs, built for big matrix multiplies, made deep learning practical.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Almost all the arithmetic inside an LLM is matrix multiplication: each layer multiplies token vectors by large weight matrices, and attention compares queries and keys with a matrix product. A "7B model" is roughly seven billion numbers, most of them stored in weight matrices. Photo apps rotate and resize images with small matrices, and game engines do the same for every 3D frame.</p></div>
+
+    <details class="code"><summary>For coders: matrices in NumPy (and one PyTorch layer)</summary>
+<pre><code>import numpy as np
+
+W = np.array([[1, 0, -1],
+              [2, 1,  0]])        # shape (2, 3)
+x = np.array([3, 1, 2])            # shape (3,)
+b = np.array([0.5, -1])
+
+print(W.shape)                     # (2, 3)
+print(W @ x)                       # [1 7]       one dot product per row
+print(W @ x + b)                   # [1.5 6. ]   a layer: y = Wx + b
+print(W.T.shape)                   # (3, 2)      transpose
+print(np.eye(2) @ np.array([4, 5]))  # [4. 5.]   identity changes nothing
+
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+print(A @ B)                       # [[19 22] [43 50]]   row x column
+print(A * B)                       # [[ 5 12] [21 32]]   element-wise: different!
+
+# the same layer in PyTorch: nn.Linear stores W (out x in) and b
+import torch
+layer = torch.nn.Linear(in_features=3, out_features=2)
+print(layer.weight.shape)          # torch.Size([2, 3])
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A is 4 × 3 and B is 3 × 5. What is the shape of AB?</p>
+        <div class="opts">
+          <button class="opt">3 × 3</button>
+          <button class="opt">5 × 4</button>
+          <button class="opt">4 × 5</button>
+          <button class="opt">It can't be multiplied.</button>
+        </div>
+        <p class="explain">The inner sizes (3 and 3) match, so it works, and the answer takes the outer sizes: 4 × 5.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>[[1, 2], [0, 1]] × [3, 4] = ?</p>
+        <div class="opts">
+          <button class="opt">[11, 4]</button>
+          <button class="opt">[3, 8]</button>
+          <button class="opt">[7, 4]</button>
+        </div>
+        <p class="explain">Row 1: 1×3 + 2×4 = 11. Row 2: 0×3 + 1×4 = 4. [3, 8] is the cell-by-cell mistake.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>A 2 × 2 matrix has first column [0, 1] and second column [−1, 0]. What does it do to the plane?</p>
+        <div class="opts">
+          <button class="opt">Doubles everything.</button>
+          <button class="opt">Mirrors it left to right.</button>
+          <button class="opt">Nothing: it is the identity.</button>
+          <button class="opt">Rotates it 90° anticlockwise.</button>
+        </div>
+        <p class="explain">[1, 0] lands on [0, 1] (pointing up) and [0, 1] lands on [−1, 0] (pointing left). Both turned a quarter-turn anticlockwise. Try the Rotate 90° preset.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>A layer has W of shape 128 × 64. What size must the input vector x be?</p>
+        <div class="opts">
+          <button class="opt">128 numbers</button>
+          <button class="opt">64 numbers</button>
+          <button class="opt">Any size</button>
+        </div>
+        <p class="explain">W x needs W's column count to equal x's length: 64. The output y then has 128 numbers.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Why do neural networks put an activation (like ReLU) between matrix layers?</p>
+        <div class="opts">
+          <button class="opt">To make the matrices square.</button>
+          <button class="opt">To speed up the multiplication.</button>
+          <button class="opt">Because two linear layers in a row are just one linear layer; the bend adds real power.</button>
+        </div>
+        <p class="explain">W₂(W₁x) = (W₂W₁)x, a single matrix. Without a non-linear step between them, stacking layers would add nothing new.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A <strong>matrix</strong> is a grid with shape rows × columns. A matrix times a vector gives one dot product per row.</li>
+        <li>A 2 × 2 matrix <strong>transforms</strong> the plane; its columns show where [1, 0] and [0, 1] land.</li>
+        <li><strong>Matrix × matrix</strong>: row × column for each answer cell; inner sizes must match; order matters.</li>
+        <li>A neural-network layer is <strong>y = Wx + b</strong>: weights matrix, input vector, bias vector.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
