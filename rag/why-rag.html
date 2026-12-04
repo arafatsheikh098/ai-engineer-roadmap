@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why RAG? · RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="Why language models need retrieval: knowledge cutoffs, private data and hallucination. Watch a simulated RAG pipeline answer questions about a student handbook, in English and Bangla, and learn when to pick RAG, fine-tuning or long context.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/rag-data.js" defer></script>
+  <script src="js/why-rag.js" defer></script>
+</head>
+<body data-course="rag" data-page="lesson" data-lesson="why-rag">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Why RAG?</h1>
+
+    <!-- 1. TL;DR + goals -->
+    <p class="tldr"><strong>In one sentence</strong>Retrieval-augmented generation (RAG) lets a language model look things up in <em>your</em> documents just before it answers, so it can answer about things it never saw in training, and show where each fact came from.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Name three things a plain LLM can't do well: know recent facts, know your private documents, and avoid making things up.</li>
+        <li>Draw the RAG pipeline from memory: <strong>load → chunk → embed → store</strong>, then <strong>embed → search → augment → generate</strong>.</li>
+        <li>Explain why the retrieved text goes <em>into the prompt</em>, not into the model's weights.</li>
+        <li>Choose between RAG, fine-tuning and just pasting a long document, for a real task.</li>
+      </ul>
+    </div>
+
+    <p>In the <a href="../llm/index.html">LLM module</a> you saw that a model predicts the next token from patterns it learned in training, and that it can only "see" what fits in its <a href="../llm/context-windows.html">context window</a>. This module joins those two facts into the most common pattern in real AI products: fetch the right text, put it in the window, then let the model answer.</p>
+
+    <!-- 2. Analogy -->
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Two students sit the same law exam at a university in Rajshahi. Rafi gets a <strong>closed-book</strong> exam. He studied hard last year, but the rules changed in March and he doesn't know. When he isn't sure, he writes something that <em>sounds</em> right, because a blank answer gets zero marks.</p>
+      <p>Mitu gets an <strong>open-book</strong> exam. She can bring this year's rule book, with sticky notes on the pages. For each question she flips to the right page, reads it, and writes her answer with "see section 4.2". She doesn't need to have memorised everything. She needs to <strong>find the right page fast</strong> and <strong>answer only from what it says</strong>.</p>
+      <p>A plain LLM is Rafi. RAG turns it into Mitu. The rest of this module is about the sticky notes: how to cut the book into pieces, how to find the right piece in a fraction of a second, and how to make the answer stick to it.</p>
+    </div>
+
+    <!-- 3. Play -->
+    <h2>Play with it</h2>
+    <p>Below is a tiny RAG system for the <strong>Shapla University Student Handbook</strong>, a made-up handbook with 24 short passages in English and Bangla. Ask it a question with RAG switched off, then switched on, and step through what happens.</p>
+
+    <figure class="viz" id="viz-pipe">
+      <div class="viz-head"><h3>Closed book vs open book: one question, two pipelines</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control wide"><span class="row">Pick a question <span class="muted">or type your own below</span></span>
+          <select id="wr-preset" aria-label="Example questions">
+            <option value="0">When does the library close during exam week?</option>
+            <option value="1">What is the late fine for tuition fees?</option>
+            <option value="2" lang="bn">লাইব্রেরি কখন খোলে? (When does the library open?)</option>
+            <option value="3">Can I keep a pet cat in the hostel?</option>
+          </select></label>
+        <label class="control wide"><span class="row">Question</span>
+          <input class="rag-input" id="wr-q" type="text" maxlength="120" value="When does the library close during exam week?" aria-label="Your question"></label>
+        <div class="seg" role="group" aria-label="Mode">
+          <button type="button" id="wr-off" aria-pressed="false">No RAG</button>
+          <button type="button" id="wr-on" aria-pressed="true">RAG</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="wr-step" type="button">Next step ▸</button>
+          <button class="btn ghost" id="wr-all" type="button">Run all</button>
+          <button class="btn ghost" id="wr-reset" type="button">Reset</button>
+        </div>
+      </div>
+      <div class="pipe" id="wr-pipe" aria-live="polite"></div>
+      <div class="split-2">
+        <div class="rag-panel" style="border-top:0">
+          <h4>Retrieved from the handbook</h4>
+          <div class="snips" id="wr-snips"><p class="muted" style="margin:0">Nothing yet.</p></div>
+        </div>
+        <div class="rag-panel" style="border-top:0">
+          <h4>Prompt sent to the model</h4>
+          <pre class="prompt-box" id="wr-prompt">Press "Next step".</pre>
+        </div>
+      </div>
+      <div class="rag-panel">
+        <h4>Conversation</h4>
+        <div class="chat" id="wr-chat"></div>
+      </div>
+      <div class="readout">
+        <span class="stat">Prompt size <b id="wr-tok">–</b></span>
+        <span class="stat">Sources cited <b id="wr-cites">–</b></span>
+        <span class="stat" id="wr-ground-stat">Grounded? <b id="wr-ground">–</b></span>
+      </div>
+      <p class="challenge" id="ch-pipe">Challenge: ask a question <strong>in Bangla</strong> (pick the preset or type your own), run the <strong>RAG</strong> pipeline all the way to a cited answer, then run the <strong>same question with No RAG</strong> and see the difference.</p>
+      <figcaption>This is a <strong>simulation</strong>. Search uses this module's toy embedding over the 24 passages (you'll build it in the next lesson). The "model" answers come from a small script, so you can see the typical behaviour without an API key: without sources, a model often gives a confident guess; with sources, it can quote and cite. Typed questions get a simple quoted answer from the best passage.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-pick">
+      <div class="viz-head"><h3>Which tool fits the job?</h3><span class="badge">Interactive</span></div>
+      <div class="scen" id="wr-scen"></div>
+      <div class="readout"><span class="stat">Correct <b id="wr-score">0 / 6</b></span></div>
+      <p class="challenge" id="ch-pick">Challenge: get all six right. Read the explanation when you miss one, then change your pick.</p>
+      <figcaption>There is no single winner. RAG is for <strong>knowledge</strong> that is large, changing or private. Fine-tuning is for <strong>behaviour</strong>: style, format, a narrow skill. Pasting into a long context is fine for one or two documents you need right now.</figcaption>
+    </figure>
+
+    <!-- 4. Steps -->
+    <h2>How it works, step by step</h2>
+    <p>First, the three problems RAG solves.</p>
+    <ul>
+      <li><strong>Old knowledge.</strong> A model learns from text collected up to a date, its <span class="term" data-def="The date after which a model saw no training data. It knows nothing that happened later unless you put it in the prompt.">knowledge cutoff</span>. Fee rules changed last month? It can't know.</li>
+      <li><strong>Private knowledge.</strong> Your university handbook, your bank's internal FAQ or a ministry circular was never on the public web, so it was never in training.</li>
+      <li><strong>Making things up.</strong> When a model doesn't know, it may still produce a fluent, confident answer. This is called <span class="term" data-def="When a language model states something false or unsupported as if it were true. It happens because the model generates likely-sounding text, not checked facts.">hallucination</span>.</li>
+    </ul>
+    <p>RAG fixes all three with the same move. It runs in two phases.</p>
+    <ol class="steps">
+      <li><strong>Load (once, ahead of time).</strong> Read your documents: PDFs, web pages, Word files, a database export. Keep track of where each piece came from. This whole first phase is called <span class="term" data-def="The offline part of RAG: load documents, split them into chunks, embed each chunk and store the vectors with their metadata.">ingestion</span>.</li>
+      <li><strong>Chunk.</strong> Cut each document into passages of a few sentences to a few paragraphs. Each piece is a <span class="term" data-def="A small passage cut from a larger document, usually a few sentences to a few paragraphs. Chunks are what RAG stores, searches and pastes into the prompt.">chunk</span>. (Lesson 3.)</li>
+      <li><strong>Embed.</strong> Turn each chunk into an <span class="term" data-def="A list of numbers (a vector) that represents the meaning of a piece of text. Texts with similar meaning get vectors that point in similar directions.">embedding</span>: a list of numbers that captures its meaning. (Lesson 2.)</li>
+      <li><strong>Store.</strong> Save the vectors, the chunk text and its source (page, section, date) in a <span class="term" data-def="A database built to store vectors with their metadata and quickly find the vectors closest to a query vector.">vector database</span>. (Lesson 4.)</li>
+      <li><strong>Embed the question (every time someone asks).</strong> Use the <em>same</em> embedding model on the user's question.</li>
+      <li><strong>Search.</strong> Find the chunks whose vectors are closest to the question's vector. This is the <span class="term" data-def="The 'R' in RAG: finding the passages most likely to contain the answer to a question.">retrieval</span> step. (Lesson 5.)</li>
+      <li><strong>Augment.</strong> Paste those chunks into the prompt, with instructions like "answer only from these sources and cite them". This is the <span class="term" data-def="The prompt you send to the model after adding retrieved passages, their source labels and grounding instructions to the user's question.">augmented prompt</span>.</li>
+      <li><strong>Generate.</strong> The LLM writes an answer that is <span class="term" data-def="An answer whose claims are all supported by the provided sources, rather than by the model's memory or guesses.">grounded</span> in those sources, with a <span class="term" data-def="A marker such as [1] that points from a claim in the answer to the source passage that supports it, so a reader can check it.">citation</span> for each claim. If nothing relevant was found, it should say so.</li>
+    </ol>
+    <p>Notice what does <strong>not</strong> happen: the model's weights never change. The model is the same one everyone else uses. Only the prompt is different. That's why you can update the handbook this afternoon and get new answers this evening.</p>
+
+    <!-- 5. Worked example -->
+    <div class="example">
+      <h3>✍️ Worked example: why not paste the whole handbook?</h3>
+      <p>Modern models have big context windows, so why not paste everything, every time? Let's count. Say the real handbook has <strong>400 pages</strong> at roughly <strong>500 tokens per page</strong>, and the price is an <em>example</em> <strong>$3 per million input tokens</strong>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Paste everything</th><th>RAG (top 3 chunks)</th></tr></thead>
+        <tbody>
+          <tr><td>Tokens per question</td><td>400 × 500 = <strong>200,000</strong></td><td>3 × 120 + 100 (instructions + question) = <strong>460</strong></td></tr>
+          <tr><td>Cost per question</td><td>200,000 × $3 ÷ 1,000,000 = <strong>$0.60</strong></td><td>460 × $3 ÷ 1,000,000 ≈ <strong>$0.0014</strong></td></tr>
+          <tr><td>1,000 student questions a day</td><td><strong>$600 a day</strong></td><td><strong>about $1.40 a day</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>RAG uses about <strong>435× fewer tokens</strong> here (200,000 ÷ 460). It is also faster, because the model reads less, and models tend to use a short, focused prompt more reliably than a huge one. (Prices are illustrative. Real ones vary by model, and features like prompt caching change the maths for pasted documents.)</p>
+    </div>
+
+    <!-- 6. Myth, deep, real -->
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"RAG teaches the model my documents."</strong> It doesn't. Nothing is learned or saved inside the model. The documents are looked up fresh for each question and placed in the prompt, like handing Mitu the rule book again for every exam. If you want to change how a model <em>behaves</em> (its tone, its format, a special skill), that's <span class="term" data-def="Continuing to train an existing model on your own examples so its weights change. Good for style, format and narrow skills; poor for facts that change often.">fine-tuning</span>, a different tool.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>RAG, fine-tuning and long context, side by side</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>RAG</th><th>Fine-tuning</th><th>Long context (paste it)</th></tr></thead>
+        <tbody>
+          <tr><td>Changes the weights?</td><td>No</td><td>Yes</td><td>No</td></tr>
+          <tr><td>Update knowledge</td><td>Re-index the changed files, minutes</td><td>Retrain, hours to days</td><td>Paste the new file</td></tr>
+          <tr><td>Size of knowledge</td><td>Millions of pages</td><td>Not a reliable way to add facts</td><td>Up to the context window</td></tr>
+          <tr><td>Can cite sources?</td><td>Yes, naturally</td><td>No</td><td>Yes, if asked</td></tr>
+          <tr><td>Cost per question</td><td>Low (small prompt)</td><td>Low at run time, high to train</td><td>High for big documents</td></tr>
+          <tr><td>Main failure</td><td>Retrieval misses the right chunk</td><td>Confidently outdated</td><td>Slow, costly; details in the middle can be missed</td></tr>
+        </tbody>
+      </table></div>
+      <p>They combine well. A common setup is a model fine-tuned (or just prompted) for your answer format, fed by RAG, with long context used to fit more and bigger chunks. The original RAG paper is Lewis et al. (2020), "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks". It trained the retriever and generator together; today "RAG" usually means the simpler recipe on this page, built from an off-the-shelf embedding model, a vector store and a chat model.</p>
+      <p><strong>Where errors come from.</strong> A RAG answer can go wrong in two separate places: <em>retrieval</em> (the right chunk was never found) or <em>generation</em> (the chunk was there, but the model ignored or twisted it). Always check both. Lesson 5 shows how to measure the first, and the <a href="../evals/why-evals.html">Evals module</a> covers the second.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>A bank's help chatbot that answers "what is the daily bKash transfer limit for my account type?" from the bank's own policy pages. A ministry assistant that searches decades of government circulars in Bangla and English. Customer support bots, internal "ask the wiki" tools, legal and medical search assistants, and the "search the web, then answer" mode of AI chat apps are all RAG systems.</p>
+    </div>
+
+    <!-- 7. Code -->
+    <details class="code"><summary>For coders: a complete (tiny) RAG pipeline in Python</summary>
+<pre><code># pip install sentence-transformers numpy anthropic
+import numpy as np
+import anthropic
+from sentence_transformers import SentenceTransformer
+
+# ---------- INGEST (once): load -> chunk -> embed -> store ----------
+chunks = [  # already chunked; in real life you load and split files (lesson 3)
+    {"text": "The central library is open from 8:00 am to 10:00 pm. "
+             "During final exam weeks it stays open 24 hours.", "source": "Handbook p.24"},
+    {"text": "If you pay after the deadline, a late fine of Tk 500 is added "
+             "for each week of delay.", "source": "Handbook p.12"},
+    {"text": "Hostel gates close at 10:30 pm.", "source": "Handbook p.30"},
+]
+# A multilingual model, so Bangla questions can match English text (lesson 2)
+embedder = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+store = embedder.encode([c["text"] for c in chunks], normalize_embeddings=True)  # our "vector DB"
+
+# ---------- QUERY (every question): embed -> search -> augment -> generate ----------
+question = "When does the library close during exams?"
+q = embedder.encode([question], normalize_embeddings=True)[0]
+scores = store @ q                       # cosine similarity, since vectors are unit length
+top = np.argsort(-scores)[:2]            # the 2 best chunks
+
+sources = "\n".join(f"[{n}] ({chunks[i]['source']}) {chunks[i]['text']}"
+                    for n, i in enumerate(top, start=1))
+prompt = f"""Answer using ONLY the sources below and cite them like [1].
+If the sources don't contain the answer, say you don't know.
+
+Sources:
+{sources}
+
+Question: {question}"""
+
+client = anthropic.Anthropic()           # reads ANTHROPIC_API_KEY from the environment
+response = client.beta.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=16000,
+    betas=["server-side-fallback-2026-07-01"],
+    fallbacks="default",                 # if this model declines, the API retries on a fallback model
+    messages=[{"role": "user", "content": prompt}],
+)
+if response.stop_reason == "refusal":
+    print("The model declined to answer.")
+else:
+    print("".join(b.text for b in response.content if b.type == "text"))
+</code></pre>
+    </details>
+
+    <!-- 8. Quiz -->
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A chatbot gives a wrong answer about this semester's fee deadline, which changed last week. Which problem is this mainly?</p>
+        <div class="opts">
+          <button class="opt">The tokenizer split the word "deadline" badly.</button>
+          <button class="opt">The temperature was set too low.</button>
+          <button class="opt">Knowledge cutoff: the new rule wasn't in its training data.</button>
+          <button class="opt">The model is too small to do arithmetic.</button>
+        </div>
+        <p class="explain">The model learned from text collected before the change. No setting can make it know a rule it never saw. RAG fixes this by fetching the current rule and putting it in the prompt.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Which steps happen <em>once, ahead of time</em> rather than for every question?</p>
+        <div class="opts">
+          <button class="opt">Load, chunk, embed the chunks, store them.</button>
+          <button class="opt">Embed the question, search, augment the prompt.</button>
+          <button class="opt">Generate the answer and add citations.</button>
+          <button class="opt">All of them run for every question.</button>
+        </div>
+        <p class="explain">Ingestion (load → chunk → embed → store) is done in advance and redone only when documents change. Each question then needs only: embed the question, search, augment, generate.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>After you add a new circular to a RAG system, what happens to the LLM's weights?</p>
+        <div class="opts">
+          <button class="opt">They are retrained on the new circular overnight.</button>
+          <button class="opt">They are slightly nudged towards the new text.</button>
+          <button class="opt">The new text is added as an extra layer.</button>
+          <button class="opt">Nothing. The circular is only stored and retrieved into prompts.</button>
+        </div>
+        <p class="explain">RAG never changes the model. The new circular is chunked, embedded and stored. When a question matches it, the text is pasted into the prompt. That's why updates are fast and cheap.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You want a model to always answer in your company's formal Bangla style and a fixed JSON layout. Which tool fits best?</p>
+        <div class="opts">
+          <button class="opt">RAG over your style guide.</button>
+          <button class="opt">Fine-tuning (or careful prompting with examples).</button>
+          <button class="opt">A bigger vector database.</button>
+          <button class="opt">Raising the knowledge cutoff.</button>
+        </div>
+        <p class="explain">Style and format are <em>behaviour</em>, which is what fine-tuning (and good prompting) shapes. RAG supplies <em>knowledge</em>. Many products use both.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>The handbook says nothing about pets. A good RAG system asked "Can I keep a cat in the hostel?" should…</p>
+        <div class="opts">
+          <button class="opt">Answer "yes" because most hostels allow small pets.</button>
+          <button class="opt">Return the closest chunk word for word, whatever it says.</button>
+          <button class="opt">Say the handbook doesn't cover it and suggest who to ask.</button>
+          <button class="opt">Refuse all questions about the hostel.</button>
+        </div>
+        <p class="explain">A grounded answer only claims what the sources support. "The sources don't say" is a correct, useful answer, and much better than a confident guess.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Plain LLMs have a <strong>knowledge cutoff</strong>, never saw your <strong>private documents</strong>, and may <strong>hallucinate</strong> when unsure.</li>
+        <li>RAG is an open-book exam: <strong>retrieve</strong> the right passages, put them <strong>in the prompt</strong>, then <strong>generate</strong> a cited answer.</li>
+        <li>Ingest once: <strong>load → chunk → embed → store</strong>. Per question: <strong>embed → search → augment → generate</strong>.</li>
+        <li>RAG changes the prompt, not the model. Use it for knowledge; use fine-tuning for behaviour.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

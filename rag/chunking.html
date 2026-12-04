@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chunking · RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="Why RAG systems cut documents into chunks, and how: fixed-size, sentence, paragraph, recursive and semantic chunking, chunk size and overlap trade-offs, metadata, tables and headings. Cut a real handbook page yourself.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✂️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/rag-data.js" defer></script>
+  <script src="js/chunking.js" defer></script>
+</head>
+<body data-course="rag" data-page="lesson" data-lesson="chunking">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Chunking</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Before you embed a document, you cut it into chunks small enough to be specific but big enough to hold a whole answer, and you label each chunk with where it came from.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain why RAG searches chunks instead of whole documents.</li>
+        <li>Compare fixed-size, sentence, paragraph, recursive and semantic chunking.</li>
+        <li>Pick a chunk size and overlap, and explain what you give up either way.</li>
+        <li>Keep headings, tables and metadata (source, page, section) attached to the right chunks.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="embeddings.html">Embeddings</a> you turned a sentence into one vector. A 400-page handbook can't sensibly become <em>one</em> vector: it would be an average of fees, exams, buses and hostels, close to everything and specific about nothing. So we cut first, then embed each piece.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Your cousin is preparing for the HSC exam and making revision flashcards from a thick physics guidebook. If she copies <strong>whole chapters</strong> onto cards, each card is too big to find anything quickly. If she cuts the book <strong>every 20 words</strong>, a formula ends up on one card and its meaning on the next, so neither card makes sense alone.</p>
+      <p>The good cards hold <strong>one complete idea</strong> each, with the chapter name written in the corner. Sometimes she repeats the last line of one card at the top of the next so nothing falls through the gap. That's chunking: complete ideas, labelled, with a little overlap.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-chunk">
+      <div class="viz-head"><h3>Cut a real handbook page into chunks</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">Strategy</span>
+          <select id="ck-strat" aria-label="Chunking strategy">
+            <option value="fixed" selected>Fixed size (every N characters)</option>
+            <option value="sentence">Sentences, packed up to N</option>
+            <option value="paragraph">Paragraphs, packed up to N</option>
+            <option value="recursive">Recursive (paragraph → line → sentence → word)</option>
+            <option value="semantic">Semantic (split where the topic changes)</option>
+          </select></label>
+        <label class="control"><span class="row">Chunk size <output data-suffix=" chars"></output></span>
+          <input type="range" id="ck-size" min="80" max="800" step="20" value="200" aria-label="Chunk size in characters"></label>
+        <label class="control"><span class="row">Overlap <output data-suffix=" chars"></output></span>
+          <input type="range" id="ck-ov" min="0" max="200" step="10" value="0" aria-label="Overlap in characters"></label>
+      </div>
+      <div class="doc-view" id="ck-doc" aria-label="The handbook text, with each chunk shown in its own colour. Striped parts belong to two chunks (overlap). Small numbered tags mark where each chunk starts." tabindex="0"></div>
+      <div class="readout">
+        <span class="stat">Chunks <b id="ck-n">–</b></span>
+        <span class="stat">Average size <b id="ck-avg">–</b></span>
+        <span class="stat">Repeated by overlap <b id="ck-ovc">–</b></span>
+        <span class="stat" id="ck-ok-stat">Answers that survive <b id="ck-ok">–</b></span>
+      </div>
+      <div class="split-2">
+        <div class="rag-panel">
+          <h4>Does each answer survive in one chunk?</h4>
+          <div class="q-checks" id="ck-qs"></div>
+        </div>
+        <div class="rag-panel">
+          <h4>Chunks with metadata <span class="muted" style="text-transform:none;letter-spacing:0">(tap to highlight)</span></h4>
+          <div class="chunk-list" id="ck-list"></div>
+        </div>
+      </div>
+      <p class="challenge" id="ch-chunk">Challenge: make <strong>all three answers survive</strong> in a single chunk each, with a chunk size of <strong>300 characters or less</strong>. There's more than one way. Try a smarter strategy, or try overlap.</p>
+      <figcaption>The chunkers are real code running on this page. "Fixed size" cuts blindly, even mid-word. The others cut only at paragraph, line or sentence boundaries, so a chunk can end up a bit shorter than the limit (or longer, if one paragraph alone is bigger). "Semantic" uses this module's toy embedding to start a new chunk when a sentence's topic differs from the chunk so far. Stripes show text that sits in two chunks because of overlap.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-sweep">
+      <div class="viz-head"><h3>The chunk-size trade-off, measured</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage short">
+        <canvas id="ck-canvas" aria-label="Line chart. Along the bottom: chunk size from 80 to 800 characters. Green line: share of the three answers that survive inside one chunk. Blue dashed line: focus, the share of the answer chunk that is the answer itself. A dotted line marks the chunk size you chose above."></canvas>
+      </div>
+      <div class="readout">
+        <span class="stat">At your size: answers survive <b id="ck2-surv">–</b></span>
+        <span class="stat">focus <b id="ck2-foc">–</b></span>
+        <span class="stat">chunks <b id="ck2-n">–</b></span>
+      </div>
+      <p class="challenge" id="ch-sweep">Challenge: using the controls above, find a setting where <strong>100% of answers survive</strong> and <strong>focus is at least 60%</strong>.</p>
+      <figcaption>This chart re-chunks the page at every size from 80 to 800 characters, using the strategy and overlap you picked above. <strong>Survive</strong>: is the whole answer inside one chunk? <strong>Focus</strong>: how much of that chunk is the answer itself (the rest is noise the model must read past, and noise that blurs the chunk's embedding). Bigger chunks help the first and hurt the second.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Why chunk at all?</strong> Three reasons. An embedding of a long text is a blurry average, so search gets less precise. Embedding models have an input limit and silently cut off the rest. And you only want to paste the <em>relevant</em> part into the prompt, not 400 pages.</li>
+      <li><strong>Fixed-size chunking.</strong> Cut every N characters (or tokens). <span class="term" data-def="Cutting text every N characters or tokens, ignoring sentences and paragraphs. Simple and predictable, but it can split a fact in half.">Fixed-size chunking</span> is simple and fast, but it slices through sentences, numbers and table rows.</li>
+      <li><strong>Respect the structure.</strong> Cut only at sentence or paragraph boundaries, then pack neighbouring pieces together until you reach the size limit. <span class="term" data-def="Splitting text at the biggest natural boundary first (paragraphs), and only falling back to smaller ones (lines, sentences, words) for pieces that are still too big.">Recursive splitting</span> tries paragraphs first, and only breaks a too-big paragraph into lines, then sentences, then words. It's the common default in RAG libraries.</li>
+      <li><strong>Semantic chunking.</strong> Embed each sentence and start a new chunk where the topic shifts. <span class="term" data-def="Splitting a document where the meaning changes: embed each sentence and cut where neighbouring sentences are no longer similar.">Semantic chunking</span> follows meaning, not length, but costs an embedding per sentence and needs a similarity threshold to tune.</li>
+      <li><strong>Choose a size.</strong> <span class="term" data-def="The maximum length of one chunk, in characters or tokens. Smaller chunks are more precise; bigger ones are more likely to contain a whole answer.">Chunk size</span> is a trade-off. Small chunks are precise but may cut an answer in half. Big chunks keep answers whole but bring noise and cost more prompt tokens. A few hundred tokens is a common starting point; then measure.</li>
+      <li><strong>Add overlap.</strong> <span class="term" data-def="Repeating the end of one chunk at the start of the next, so a fact that sits on a boundary appears whole in at least one chunk.">Overlap</span> repeats the end of one chunk at the start of the next, so a fact sitting on a cut line appears whole somewhere. It costs extra storage and can return near-duplicate results.</li>
+      <li><strong>Keep the labels.</strong> Store <span class="term" data-def="Extra information stored with each chunk, such as source file, page, section heading, language and date. Used for citations and for filtering searches.">metadata</span> with every chunk: file, page, section, language, date. You need it for citations ("Handbook, p. 12"), and for filters like "only this year's circulars".</li>
+      <li><strong>Handle headings and tables.</strong> A chunk that says "The fine is Tk 500" is better as "Fees and payments › The fine is Tk 500". Adding the heading path to each chunk is called a <span class="term" data-def="The document title and section headings prepended to a chunk's text before embedding, so the chunk still makes sense on its own.">contextual header</span>. Keep a table's header row with its rows, or a row like "| CSE | Tk 5,200 | Tk 3,000 |" loses its meaning.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: counting chunks and overlap</h3>
+      <p>A circular is <strong>1,000 characters</strong> long. Fixed-size chunks of <strong>300</strong> with <strong>50</strong> characters of overlap. Each new chunk starts 300 − 50 = <strong>250</strong> characters after the previous one:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Chunk</th><th>Starts at</th><th>Ends at</th><th>Shares with the previous</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>0</td><td>300</td><td>–</td></tr>
+          <tr><td>2</td><td>250</td><td>550</td><td>250–300 (50 chars)</td></tr>
+          <tr><td>3</td><td>500</td><td>800</td><td>500–550 (50 chars)</td></tr>
+          <tr><td>4</td><td>750</td><td>1,000</td><td>750–800 (50 chars)</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>4 chunks</strong> and <strong>1,150 characters stored</strong> (300 + 300 + 300 + 250) for a 1,000-character document: 15% extra. A fact that sat across the cut at character 300, say characters 280 to 320, is now whole inside chunk 2 (250 to 550). Without overlap it would have been split between chunks 1 and 2.</p>
+      <p>Rule of thumb for the count: about (length − overlap) ÷ (size − overlap) = (1,000 − 50) ÷ 250 = 3.8, rounded up to <strong>4</strong>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"Smaller chunks are always more accurate."</strong> Smaller chunks give sharper embeddings, but an answer cut in half can't be retrieved whole by <em>either</em> half. You saw it above: at a small fixed size, "When is the third instalment due?" fails because "three instalments" and "week 11" land in different chunks. There is no universal best size. Measure it on your own questions (lesson 5).</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Tokens, tricks and edge cases</h3>
+      <p><strong>Characters or tokens?</strong> The playground counts characters so you can see them. Production systems often count <a href="../llm/tokens.html">tokens</a>, since that's what limits the embedding model and costs money. English averages roughly 4 characters per token; Bangla usually needs more tokens for the same text, so a "500-token" Bangla chunk holds fewer words.</p>
+      <p><strong>Small-to-big (parent–child) retrieval.</strong> Embed small chunks for precise search, but when one matches, paste its bigger parent (the whole paragraph or section) into the prompt. You get sharp search <em>and</em> complete context.</p>
+      <p><strong>Tables.</strong> Either keep a whole small table as one chunk, or turn each row into a sentence with its headers: "CSE: fee per credit Tk 5,200, lab fee Tk 3,000". Big spreadsheets often belong in a real database queried with SQL instead.</p>
+      <p><strong>Messy sources.</strong> PDFs bring page headers, footers, hyphenated line breaks and two-column layouts that read in the wrong order. Scanned Bangla circulars need OCR first. Clean text matters more than a clever chunker: look at your chunks before you embed them.</p>
+      <p><strong>Deduplication and IDs.</strong> Give every chunk a stable ID such as <code>handbook-2026.pdf#p12-c3</code>. When a document changes, delete its old chunks by source and re-add the new ones, so stale rules never come back.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Every document-chat tool chunks behind the scenes. A bank indexing its FAQ might chunk one question-and-answer pair per chunk (the natural unit). A law firm chunks by clause. A ministry digitising old circulars chunks by paragraph and stores the circular number, date and department as metadata, so a search can be filtered to "circulars from 2024 by the Ministry of Education".</p>
+    </div>
+
+    <details class="code"><summary>For coders: a small recursive chunker with metadata</summary>
+<pre><code>import re
+
+def split_recursive(text: str, size: int) -> list[str]:
+    """Split at paragraphs, then lines, then sentences, then words, only where needed."""
+    seps = [r"\n\s*\n", r"\n", r"(?<=[.!?।])\s+", r"\s+"]
+    def rec(piece: str, level: int) -> list[str]:
+        if len(piece) <= size or level == len(seps):
+            return [piece]
+        return [p for part in re.split(seps[level], piece) if part.strip()
+                  for p in rec(part.strip(), level + 1)]
+    return rec(text, 0)
+
+def pack(pieces: list[str], size: int, overlap: int) -> list[str]:
+    """Join neighbouring pieces up to `size` chars; carry ~`overlap` chars into the next chunk."""
+    chunks, cur = [], []
+    for p in pieces:
+        if cur and len(" ".join(cur + [p])) > size:
+            chunks.append(" ".join(cur))
+            tail = []                                  # last pieces that fit in the overlap budget
+            for q in reversed(cur):
+                if len(" ".join([q] + tail)) > overlap:
+                    break
+                tail.insert(0, q)
+            cur = tail
+        cur.append(p)
+    if cur:
+        chunks.append(" ".join(cur))
+    return chunks
+
+page_text = open("handbook_p12.txt", encoding="utf-8").read()
+chunks = [
+    {"id": f"handbook-2026#p12-c{i}", "text": c,
+     "meta": {"source": "handbook-2026.pdf", "page": 12, "section": "Fees and payments", "lang": "en"}}
+    for i, c in enumerate(pack(split_recursive(page_text, 300), 300, 60))
+]
+for c in chunks:
+    print(c["id"], len(c["text"]), c["text"][:60])
+</code></pre>
+    <p style="margin:0 12px 12px;font-size:.88rem">Libraries such as LangChain's <code>RecursiveCharacterTextSplitter</code> or LlamaIndex's node parsers do the same job with more options. Whatever you use, print a few chunks and read them.</p>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="3">
+        <p>Why not embed a whole 400-page handbook as one vector?</p>
+        <div class="opts">
+          <button class="opt">Vectors can't hold more than 100 numbers.</button>
+          <button class="opt">It would be illegal to copy the handbook.</button>
+          <button class="opt">The LLM would refuse to read it.</button>
+          <button class="opt">One vector would be a blurry average of every topic, and it wouldn't fit the embedding model's input limit.</button>
+        </div>
+        <p class="explain">An embedding summarises meaning in a fixed-size vector. Fees, exams and hostels averaged together are specific about nothing, and most embedding models cut off long inputs anyway. Chunks give each idea its own vector.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Your chunks are 100 characters with no overlap, and answers keep getting cut in half. What's the most direct fix?</p>
+        <div class="opts">
+          <button class="opt">Use a bigger LLM.</button>
+          <button class="opt">Use bigger chunks, add overlap, or split at sentence/paragraph boundaries.</button>
+          <button class="opt">Lower the temperature.</button>
+          <button class="opt">Use more embedding dimensions.</button>
+        </div>
+        <p class="explain">The answer never exists whole in any one chunk, so no retriever or LLM can fix it later. Change how you cut: larger chunks, some overlap, or boundaries that respect sentences and paragraphs.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Fixed-size chunks of 500 characters with 100 characters of overlap. How far apart do consecutive chunks start?</p>
+        <div class="opts">
+          <button class="opt">400 characters</button>
+          <button class="opt">500 characters</button>
+          <button class="opt">600 characters</button>
+          <button class="opt">100 characters</button>
+        </div>
+        <p class="explain">Each chunk starts size − overlap = 500 − 100 = 400 characters after the previous one, so the last 100 characters of one chunk are the first 100 of the next.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Why store "page 12, section: Fees" as metadata with each chunk?</p>
+        <div class="opts">
+          <button class="opt">It makes the embedding more accurate by itself.</button>
+          <button class="opt">The vector database requires exactly these two fields.</button>
+          <button class="opt">So answers can cite their source, and searches can be filtered (by document, date, language…).</button>
+          <button class="opt">It reduces the number of chunks.</button>
+        </div>
+        <p class="explain">Metadata travels with the chunk. It lets the answer say "Handbook, p. 12" and lets you search only where it makes sense, such as this year's handbook or Bangla circulars only.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>A table row "| CSE | Tk 5,200 | Tk 3,000 |" ended up in a chunk without the header row. What's the problem?</p>
+        <div class="opts">
+          <button class="opt">None; numbers are self-explanatory.</button>
+          <button class="opt">Nobody (and no model) can tell which number is the per-credit fee and which is the lab fee.</button>
+          <button class="opt">Tables can't be embedded at all.</button>
+          <button class="opt">The row is too long to embed.</button>
+        </div>
+        <p class="explain">The header gives the numbers their meaning. Keep header and rows together, or rewrite each row as a sentence that includes the column names.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Chunk so each piece holds <strong>one complete idea</strong>: specific enough to embed sharply, whole enough to answer.</li>
+        <li><strong>Recursive</strong> splitting (paragraph → line → sentence → word) is a strong default; fixed-size is simplest but cuts facts in half.</li>
+        <li><strong>Size</strong> trades precision against completeness; <strong>overlap</strong> rescues facts on the cut line at a small storage cost.</li>
+        <li>Keep <strong>metadata</strong> (source, page, section) and <strong>headings/table headers</strong> with every chunk.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

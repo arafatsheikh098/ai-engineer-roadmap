@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Embeddings · RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="How text becomes a vector, why similar meaning lands nearby, and how cosine similarity compares two embeddings. Place your own question on a meaning map of English and Bangla sentences.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/rag-data.js" defer></script>
+  <script src="js/embeddings.js" defer></script>
+</head>
+<body data-course="rag" data-page="lesson" data-lesson="embeddings">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Embeddings</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>An embedding model turns a piece of text into a list of numbers (a vector) so that texts with similar <em>meaning</em> get vectors pointing in similar directions, which lets a computer search by meaning instead of by exact words.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain what an embedding is and why "close together" means "similar meaning".</li>
+        <li>Compute cosine similarity for two small vectors by hand.</li>
+        <li>Explain why the question and the documents must use the <strong>same</strong> embedding model.</li>
+        <li>Say what a multilingual embedding model buys you for Bangla and English text.</li>
+      </ul>
+    </div>
+
+    <p>You met word embeddings inside an LLM in the <a href="../llm/tokens.html">Tokens lesson</a>. For RAG we embed <em>whole sentences and passages</em>, and we use the vectors for one job: finding the passages whose meaning is closest to a question. The measuring stick is the dot product from the <a href="../maths/dot-product.html">Maths module</a>.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Picture a big market like Khatunganj in Chattogram. Nobody sorts the shops alphabetically. Rice sellers sit together, spice sellers sit together, and the dried-fish lane is nearby but not mixed in. If you know where the spice shops are, you know where to look for cardamom, even if you've never heard the shop's name.</p>
+      <p>An embedding gives every sentence an <strong>address</strong> in a "market of meaning". "When does the library open?" and "লাইব্রেরি কখন খোলে?" get almost the same address, though they share no letters. "Who hit a six?" lands in a different lane entirely. To answer a question, you walk to its address and look at the closest shops.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-map">
+      <div class="viz-head"><h3>A meaning map of 31 sentences</h3><span class="badge">Teaching simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control wide"><span class="row">Your query <span class="muted">English, Bangla or both</span></span>
+          <input class="rag-input" id="em-q" type="text" maxlength="100" value="When does the library open?" aria-label="Query to place on the map"></label>
+        <div class="chip-row" id="em-presets" aria-label="Example queries">
+          <button class="chip-btn" type="button">When does the library open?</button>
+          <button class="chip-btn" type="button">How do I pay my fees?</button>
+          <button class="chip-btn" type="button" lang="bn">বাস কখন ছাড়ে?</button>
+          <button class="chip-btn" type="button">Is it going to rain?</button>
+          <button class="chip-btn" type="button">Who hit a six?</button>
+          <button class="chip-btn" type="button">best pizza recipe</button>
+        </div>
+      </div>
+      <div class="viz-stage tall">
+        <canvas id="em-canvas" aria-label="A 2D map of 31 short sentences in English and Bangla, grouped into clusters: fees, exams, library, hostel, transport, scholarships, attendance, cricket and weather. Your query appears as a star, with lines to its three most similar sentences."></canvas>
+        <span class="viz-hint">Tap a dot to use that sentence as the query</span>
+      </div>
+      <div class="rag-panel">
+        <h4>Nearest neighbours (cosine similarity)</h4>
+        <div class="nn-list" id="em-nn"></div>
+      </div>
+      <div class="rag-panel">
+        <h4>What the toy model "noticed" in your query</h4>
+        <div class="chip-row" id="em-concepts"></div>
+        <p class="vec-row" id="em-vec" style="margin:8px 0 0"></p>
+      </div>
+      <p class="challenge" id="ch-map">Challenge: find a query whose <strong>top match shares no words with it</strong>, with similarity of at least <strong>0.75</strong>. (Hint: a different language is one way. Synonyms are another.)</p>
+      <figcaption><strong>This is a teaching simulation.</strong> Real embedding models learn hundreds of dimensions from billions of sentences. Ours is hand-built and deterministic: it spots topic words in English and Bangla (59 numbers per sentence) so you can see <em>why</em> things land where they do. Scores are computed on the full 59-number vectors; the map is a flattened 2D view, so on-screen distance is only roughly the same as similarity.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-cos">
+      <div class="viz-head"><h3>Cosine similarity: it's the angle that counts</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="cos-canvas" aria-label="Two arrows, A and B, starting at the centre of a grid. Drag their tips. The angle between them and their cosine similarity are shown."></canvas>
+        <span class="viz-hint">Drag the tips of A and B</span>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn ghost" type="button" data-cos="same">Same direction</button>
+          <button class="btn ghost" type="button" data-cos="perp">At right angles</button>
+          <button class="btn ghost" type="button" data-cos="opp">Opposite</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">A·B <b id="cos-dot">–</b></span>
+        <span class="stat">|A| <b id="cos-na">–</b></span>
+        <span class="stat">|B| <b id="cos-nb">–</b></span>
+        <span class="stat">angle <b id="cos-ang">–</b></span>
+        <span class="stat good">cosine <b id="cos-val">–</b></span>
+      </div>
+      <p class="challenge" id="ch-cos">Challenge: make the cosine at least <strong>0.95</strong> while one arrow is at least <strong>3 times longer</strong> than the other. Length doesn't change meaning; direction does.</p>
+      <figcaption>Cosine similarity = A·B ÷ (|A| × |B|). It ignores how long the arrows are and measures only the angle between them: 1 means same direction, 0 means unrelated (at right angles), −1 means opposite.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Text goes in.</strong> A sentence, a paragraph or a whole chunk is fed to an <span class="term" data-def="A neural network trained to turn text into a fixed-length vector so that similar meanings get similar vectors. Examples: MiniLM, BGE, E5, and embedding models offered by AI companies through an API.">embedding model</span>, a neural network trained for exactly this job.</li>
+      <li><strong>A vector comes out.</strong> The output is a fixed-length list of numbers, for example 384 or 1,024 of them, whatever the text's length. Each position is a <span class="term" data-def="One position in a vector. An embedding with 384 dimensions is a list of 384 numbers.">dimension</span>. No single dimension means "library"; meaning is spread across all of them.</li>
+      <li><strong>Training makes similar meanings point the same way.</strong> The model is trained on huge numbers of pairs that mean the same thing (a question and its answer, a sentence and its translation) so their vectors are pulled together, while unrelated pairs are pushed apart.</li>
+      <li><strong>Compare with cosine similarity.</strong> To see how close two texts are, measure the angle between their vectors with <span class="term" data-def="A score from −1 to 1: the dot product of two vectors divided by both their lengths. 1 means same direction (very similar meaning), 0 means unrelated.">cosine similarity</span>. Many models output <span class="term" data-def="Scaling a vector so its length is exactly 1. After normalising, the dot product of two vectors equals their cosine similarity.">normalised</span> vectors (length 1), so the plain dot product gives the same number.</li>
+      <li><strong>Search = find the nearest neighbours.</strong> Embed the question, compare it with every stored chunk vector, and keep the closest few: the question's <span class="term" data-def="The stored items whose vectors are closest to a query vector. k nearest neighbours (kNN) means the k closest.">nearest neighbours</span>. This is called <span class="term" data-def="Searching by meaning rather than exact words: embed the query and find the stored texts with the most similar vectors.">semantic search</span>.</li>
+      <li><strong>Same model on both sides.</strong> Questions and documents must be embedded by the same model. Vectors from two different models live in different "maps", so comparing them is meaningless.</li>
+      <li><strong>Many languages, one map.</strong> A <span class="term" data-def="An embedding model trained on many languages so that a sentence and its translation get nearly the same vector, letting a Bangla question find an English passage.">multilingual embedding</span> model puts "library" and "লাইব্রেরি" in the same place. A Bangla question can then find an English passage, and the other way round.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: cosine similarity by hand</h3>
+      <p>Pretend an embedding has just three dimensions: <strong>[library, time, money]</strong>. Count the ideas in each text:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Text</th><th>Vector</th><th>Length</th></tr></thead>
+        <tbody>
+          <tr><td>Q: "When does the library close?"</td><td class="mono">[1, 1, 0]</td><td>√(1+1+0) = 1.414</td></tr>
+          <tr><td>A: "Library hours: 8 am to 10 pm"</td><td class="mono">[1, 2, 0]</td><td>√(1+4+0) = 2.236</td></tr>
+          <tr><td>B: "Late fine: Tk 500 per week"</td><td class="mono">[0, 1, 2]</td><td>√(0+1+4) = 2.236</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Q vs A:</strong> dot product = 1×1 + 1×2 + 0×0 = <strong>3</strong>. Cosine = 3 ÷ (1.414 × 2.236) = 3 ÷ 3.162 = <strong>0.95</strong>. Very similar.</p>
+      <p><strong>Q vs B:</strong> dot product = 1×0 + 1×1 + 0×2 = <strong>1</strong>. Cosine = 1 ÷ 3.162 = <strong>0.32</strong>. They only share the "time" idea.</p>
+      <p>So the search returns passage A first. Real models do exactly this sum, just with hundreds of dimensions that were learned rather than hand-picked.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"A higher similarity score means the passage contains the answer."</strong> Not necessarily. Embeddings measure <em>topic and meaning closeness</em>. "Who won the cricket match?" sits close to "The cricket club recruits new members", but that passage doesn't answer the question. Also, scores aren't comparable across models: 0.6 may be high for one model and low for another. Lesson 5 shows how reranking and thresholds deal with this.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths and the practical details</h3>
+      <div class="formula">cos(<var>a</var>, <var>b</var>) = <var>a</var>·<var>b</var> ÷ (‖<var>a</var>‖ ‖<var>b</var>‖) = Σ<sub><var>i</var></sub> <var>a<sub>i</sub></var><var>b<sub>i</sub></var> ÷ (√Σ<var>a<sub>i</sub></var>² · √Σ<var>b<sub>i</sub></var>²)</div>
+      <p><strong>Three ways to measure closeness.</strong> Vector stores usually offer cosine, dot product and Euclidean (L2) distance. For unit-length vectors they agree on the ranking, because ‖<var>a</var> − <var>b</var>‖² = 2 − 2·cos(<var>a</var>, <var>b</var>). If your vectors aren't normalised, dot product also rewards length, which some models use on purpose.</p>
+      <p><strong>Sizes.</strong> Popular open models include all-MiniLM-L6-v2 (384 dimensions, English) and multilingual models such as paraphrase-multilingual-MiniLM-L12-v2 (384), multilingual E5 and BGE-M3 (1,024). Hosted APIs offer models with 1,024 to 3,072 dimensions. More dimensions can hold finer distinctions but cost more memory: 1 million chunks × 1,024 dims × 4 bytes ≈ 4 GB of floats.</p>
+      <p><strong>How they're trained.</strong> Most sentence embedding models are trained with a <em>contrastive</em> loss: in a batch of (question, matching passage) pairs, each question's vector is pulled toward its own passage and pushed away from all the others. Some models expect prefixes, such as <code>"query: "</code> and <code>"passage: "</code> for the E5 family. Read the model card and follow it, or quality drops quietly.</p>
+      <p><strong>Limits.</strong> Most models have a maximum input length (often 256 to 8,192 tokens) and silently cut off the rest, which is one more reason to chunk. Embeddings are also weak at exact strings like "Form R-12" or a phone number; keyword search handles those better (lesson 5). For Bangla, check that your model was actually trained on Bangla text: a model trained only on English will produce vectors, but they won't mean much.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>"Search by meaning" in documentation sites and help centres, "similar products" on an online shop like Daraz, duplicate-question detection on forums, grouping customer complaints by topic, and every RAG chatbot. Embeddings also power recommendations: songs, news stories and job posts can all be placed on a meaning map.</p>
+    </div>
+
+    <details class="code"><summary>For coders: embed English and Bangla, then compare</summary>
+<pre><code># pip install sentence-transformers numpy
+import numpy as np
+from sentence_transformers import SentenceTransformer
+
+# Multilingual model: English and Bangla land in the same space (384 dimensions)
+model = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+docs = [
+    "The central library is open from 8 am to 10 pm.",
+    "A late fine of Tk 500 is added for each week of delay.",
+    "University buses leave GEC Circle at 7 am.",
+    "Bangladesh won the cricket match by five wickets.",
+]
+query = "লাইব্রেরি কখন খোলে?"          # "When does the library open?"
+
+D = model.encode(docs, normalize_embeddings=True)       # shape (4, 384), each row length 1
+q = model.encode(query, normalize_embeddings=True)      # shape (384,)
+print(D.shape, np.linalg.norm(D[0]))                    # (4, 384) 1.0
+
+scores = D @ q                                          # dot product = cosine for unit vectors
+for i in np.argsort(-scores):
+    print(f"{scores[i]:.2f}  {docs[i]}")                # the library sentence should come first
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>Two sentences have embeddings that point in almost the same direction. What does that tell you?</p>
+        <div class="opts">
+          <button class="opt">They have the same number of words.</button>
+          <button class="opt">They probably have similar meaning.</button>
+          <button class="opt">They are in the same language.</button>
+          <button class="opt">One of them contains the answer to the other.</button>
+        </div>
+        <p class="explain">Embedding models are trained so that similar meaning gives a similar direction. It says nothing about length, and a good multilingual model puts a Bangla sentence and its English translation together. Closeness is not proof of an answer, though.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Vector Q = [2, 0] and vector D = [3, 0]. What is their cosine similarity?</p>
+        <div class="opts">
+          <button class="opt">6</button>
+          <button class="opt">0</button>
+          <button class="opt">0.67</button>
+          <button class="opt">1</button>
+        </div>
+        <p class="explain">The dot product is 6, and the lengths are 2 and 3, so cosine = 6 ÷ (2 × 3) = 1. They point in exactly the same direction; only their lengths differ, and cosine ignores length.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You embedded your handbook with model A. A new teammate embeds user questions with model B. What happens?</p>
+        <div class="opts">
+          <button class="opt">Search results become nonsense, because the two models' vectors live in different spaces.</button>
+          <button class="opt">It works, as long as both vectors have the same number of dimensions.</button>
+          <button class="opt">It works, but a bit slower.</button>
+          <button class="opt">The vector database converts between them automatically.</button>
+        </div>
+        <p class="explain">Each model learns its own map. Even with the same dimension count, position 17 in model A means something unrelated to position 17 in model B. Queries and documents must use the same model, and changing models means re-embedding everything.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Why is a multilingual embedding model useful for a Bangladeshi government chatbot?</p>
+        <div class="opts">
+          <button class="opt">It translates every answer into Bangla.</button>
+          <button class="opt">It makes vectors shorter.</button>
+          <button class="opt">A Bangla question can match an English circular (and the other way round) because both land in the same place.</button>
+          <button class="opt">It stops the model from hallucinating.</button>
+        </div>
+        <p class="explain">Multilingual models put translations near each other, so search works across languages. Translation of the answer, if needed, is the LLM's job, not the embedding model's.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Which search is an embedding model <em>weakest</em> at?</p>
+        <div class="opts">
+          <button class="opt">"How do I pay my semester fees?" matching "Tuition can be paid through bKash".</button>
+          <button class="opt">Finding the passage that mentions the exact code "Form R-12".</button>
+          <button class="opt">Matching a Bangla question to an English passage.</button>
+          <button class="opt">Matching a question to a paraphrased answer.</button>
+        </div>
+        <p class="explain">Codes, IDs and rare names carry little "meaning" for an embedding model, so it may rank them poorly. Keyword search (BM25) finds exact strings easily. That's why real systems often combine both, as you'll see in lesson 5.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>An <strong>embedding</strong> is a fixed-length vector for a piece of text; similar meaning → similar direction.</li>
+        <li><strong>Cosine similarity</strong> = dot product ÷ lengths. It measures the angle and ignores length. For unit vectors it's just the dot product.</li>
+        <li>Embed questions and documents with the <strong>same model</strong>; switching models means re-embedding everything.</li>
+        <li><strong>Multilingual</strong> models let Bangla and English find each other. Exact codes and names are a weak spot.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
