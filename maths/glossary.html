@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 49 maths terms for AI, from attention to weights, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="maths" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Maths glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>49 terms from the module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “gradient” or “softmax”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-I">I</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-U">U</a> · <a href="#letter-V">V</a> · <a href="#letter-W">W</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>Attention</dt>
+        <dd>The mechanism in transformers where each token scores every other token with a dot product (query · key) and mixes in information from the high scorers. <a href="dot-product.html">→ Lesson 2: Dot Product &amp; Similarity</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>Backpropagation</dt>
+        <dd>The algorithm that computes the gradient of the loss for every weight in a network by applying the chain rule backwards, from the output to the input. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Base rate</dt>
+        <dd>How common something is before you look at any evidence, like the share of all payments that are fraud. Also called the prior. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Basis vectors</dt>
+        <dd>The simplest arrows along each axis: [1, 0] and [0, 1] in 2D. Every other vector is a mix of them. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+        <dt>Bayes&#x27; rule</dt>
+        <dd>A rule for updating a probability with new evidence: P(A | B) = P(B | A) × P(A) ÷ P(B). <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Bias (in a layer)</dt>
+        <dd>An extra learned number added to each output of a layer (the b in y = Wx + b). It shifts the result up or down. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Chain rule</dt>
+        <dd>The rule for the slope of a function inside a function: multiply the slopes of each link. dy/dx = dy/du × du/dx. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Component</dt>
+        <dd>One number inside a vector. In [3, 4], the first component is 3 and the second is 4. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Conditional probability</dt>
+        <dd>The probability of A when you already know B happened, written P(A | B). It only counts the cases where B is true. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Cosine similarity</dt>
+        <dd>The dot product divided by both lengths: (a · b) ÷ (|a| |b|). It equals the cosine of the angle, from −1 (opposite) through 0 (unrelated) to 1 (same direction). <a href="dot-product.html">→ Lesson 2: Dot Product &amp; Similarity</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>Derivative</dt>
+        <dd>The slope of a function at a point: how much the output changes per tiny nudge of the input. Written f′(x) or df/dx. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Determinant</dt>
+        <dd>A single number from a square matrix that tells how much it scales area (in 2D) or volume. Zero means it squashes space flat; negative means it flips it. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+        <dt>Dimension</dt>
+        <dd>How many numbers a vector has. [3, 4] is 2-dimensional; a flat described by 3 features is 3-dimensional. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Diverge</dt>
+        <dd>When training gets worse and worse instead of settling, usually because the learning rate is too big. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Dot product</dt>
+        <dd>Multiply two vectors position by position and add the results. a · b = a₁b₁ + a₂b₂ + … It gives one number, not a vector. <a href="dot-product.html">→ Lesson 2: Dot Product &amp; Similarity</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Embedding</dt>
+        <dd>A vector (often hundreds of numbers long) that a model learns to represent a word, sentence, image or product, so that similar things get nearby vectors. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Expected value</dt>
+        <dd>The long-run average of a random quantity: each outcome times its probability, all added up. For a fair die it is 3.5. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>Feature (feature vector)</dt>
+        <dd>One measurable property of an example, like a flat's size or a mango's weight. A list of features is a feature vector. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Gradient</dt>
+        <dd>The vector of all partial derivatives. It points in the direction where the function goes up fastest; its length says how steep that is. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Gradient descent</dt>
+        <dd>The training loop: compute the gradient of the loss, move every weight a small step in the opposite direction, and repeat. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Identity matrix</dt>
+        <dd>A square matrix with 1s on the diagonal and 0s elsewhere. Multiplying by it changes nothing, like multiplying a number by 1. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Law of large numbers</dt>
+        <dd>The idea that the average of many independent repeats gets closer and closer to the expected value as the number of repeats grows. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Learning rate</dt>
+        <dd>The step-size multiplier in gradient descent. Too small and training crawls; too big and it overshoots, zigzags or blows up. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Linear transformation</dt>
+        <dd>A transformation that keeps grid lines straight, evenly spaced and the origin fixed. Every matrix does one; every one can be written as a matrix. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+        <dt>Local minimum</dt>
+        <dd>A low point that is lower than everything nearby but not the lowest point overall. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Logit</dt>
+        <dd>The raw scores a model gives each option before softmax. They can be any number, positive or negative. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Loss</dt>
+        <dd>One number that measures how wrong a model is on its training data. Training tries to make it small. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>Matrix</dt>
+        <dd>A rectangular grid of numbers arranged in rows and columns. Its shape is written rows × columns. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Norm (length, magnitude)</dt>
+        <dd>The length of a vector: the square root of the sum of its squared components. Written |v| or ‖v‖. Also called the magnitude. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Normal distribution</dt>
+        <dd>The bell-curve distribution: most values near the average, fewer and fewer further out. Sums of many small random effects tend to follow it. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Normalising</dt>
+        <dd>Dividing a vector by its own length so the new vector has length 1 but the same direction. <a href="dot-product.html">→ Lesson 2: Dot Product &amp; Similarity</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Origin</dt>
+        <dd>The point where every axis is zero, written [0, 0] in 2D. Vectors are drawn starting here. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Orthogonal</dt>
+        <dd>At right angles (90°) to each other. Two vectors are orthogonal when their dot product is zero. <a href="dot-product.html">→ Lesson 2: Dot Product &amp; Similarity</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Partial derivative</dt>
+        <dd>The derivative with respect to one input while all the other inputs are held still. Written ∂L/∂w. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Probability</dt>
+        <dd>A number from 0 (never) to 1 (certain) for how likely something is. Read it as the share of times it would happen over many repeats. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Probability distribution</dt>
+        <dd>The full list of possible outcomes and the probability of each. The probabilities add up to 1. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Scalar</dt>
+        <dd>A single ordinary number (not a list). Multiplying a vector by a scalar stretches or shrinks it. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Semantic search</dt>
+        <dd>Finding items by meaning rather than exact words: embed the query, then return the stored items whose embeddings are most similar. <a href="dot-product.html">→ Lesson 2: Dot Product &amp; Similarity</a></dd>
+        <dt>Shape</dt>
+        <dd>The size of a matrix or array, written rows × columns (for example 2 × 3). In NumPy, .shape. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+        <dt>Slope</dt>
+        <dd>How steep a line is: how much it goes up for each 1 step to the right (rise ÷ run). Negative means it goes down. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Softmax</dt>
+        <dd>A function that turns a list of scores into probabilities: raise e to each score, then divide by the total so they add to 1. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Tangent</dt>
+        <dd>The straight line that just touches a curve at one point and has the same steepness there. <a href="gradients.html">→ Lesson 5: Gradients</a></dd>
+        <dt>Temperature</dt>
+        <dd>A setting that divides the logits before softmax. Below 1 makes the top choice more certain; above 1 spreads probability out more evenly. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Tip to tail</dt>
+        <dd>Drawing vector addition by placing the start (tail) of the second arrow at the end (tip) of the first. The sum goes from the first tail to the last tip. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+        <dt>Transpose</dt>
+        <dd>Flipping a matrix over its diagonal so rows become columns. A 2 × 3 matrix becomes 3 × 2. Written Aᵀ. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-U">U</h2>
+      <dl>
+        <dt>Uniform distribution</dt>
+        <dd>A distribution where every outcome is equally likely, like a fair die: each face has probability 1/6. <a href="probability.html">→ Lesson 4: Probability</a></dd>
+        <dt>Unit vector</dt>
+        <dd>A vector of length exactly 1. You get one by dividing a vector by its own length (normalising). <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Vector</dt>
+        <dd>An ordered list of numbers. You can also draw it as an arrow from the origin to the point those numbers describe. <a href="vectors.html">→ Lesson 1: Vectors</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-W">W</h2>
+      <dl>
+        <dt>Weights</dt>
+        <dd>The numbers a model learns. In a layer y = Wx + b, the matrix W holds the weights: how much each input feeds each output. <a href="matrices.html">→ Lesson 3: Matrices</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>

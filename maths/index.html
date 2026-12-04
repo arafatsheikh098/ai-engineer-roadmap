@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 2 of the AI Engineer Roadmap: just enough maths for AI. Vectors, dot products, matrices, probability and gradients, each shown as a picture you can drag before any formula.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="maths" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson maths-home">
+    <section class="hero">
+      <p style="margin:0;color:var(--accent);font-weight:700">🧮 Step 2 of 10 · 5 lessons · about 1 hour</p>
+      <h1>Maths, just enough</h1>
+      <p class="lead">You don't need a maths degree to build with AI. You need four ideas, really understood: <strong>vectors</strong> (lists of numbers), <strong>matrices</strong> (machines that transform those lists), <strong>probability</strong> (how models express how sure they are) and <strong>gradients</strong> (how models learn). Each lesson starts with a picture you can drag, and only then shows the formula.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone with school maths, from about age 15 up, and career-switchers who "were never a maths person". If you can add, multiply and use a calculator, you're ready. Switch on <kbd>🔬 Detailed</kbd> mode for the formulas and proofs, and open the "For coders" boxes for NumPy versions of every idea.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Describe anything (a flat, a word, a photo) as a vector, and measure lengths and distances.</li>
+        <li>Compute a dot product and cosine similarity, and explain how embeddings search works.</li>
+        <li>Multiply matrices row by column and read a neural-network layer, y = Wx + b.</li>
+        <li>Use expected value, Bayes' rule and softmax, and avoid the base-rate trap.</li>
+        <li>Explain derivatives, gradients and gradient descent, and pick a sensible learning rate.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before:</strong> in <a href="../python/index.html">Step 1, Python</a>, you met NumPy arrays. Here you learn what those arrays <em>mean</em>: a 1-D array is a vector, a 2-D array is a matrix, and <code>@</code> is the multiply that runs all of AI.</p>
+      <p><strong>After:</strong> <a href="../ml/index.html">Step 3, Machine Learning</a>, puts these ideas to work: regression is a dot product plus a bias, classification ends in probabilities, and every model is trained by gradient descent. Later, <a href="../dl/index.html">Deep Learning</a> stacks matrix layers, <a href="../llm/index.html">LLMs</a> sample from a softmax, and <a href="../rag/index.html">RAG</a> ranks embeddings by cosine similarity.</p>
+      <p>Hover or tap any <span class="term" data-def="Like this! Hover or tap to see a one-line meaning. They're all collected in the glossary too.">dotted word</span> for a quick definition; the <a href="glossary.html">glossary</a> collects them all.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this module → Machine Learning</span>
+      <p>With vectors, matrices, probability and gradients in your pocket, machine learning stops being magic. A model is a function with adjustable numbers, a loss says how wrong it is, and gradient descent nudges the numbers downhill. <a href="../ml/index.html">Continue to Step 3: Machine Learning →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>
