@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APIs with FastAPI · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="HTTP methods, paths, status codes and JSON, then FastAPI routes, path and query parameters, Pydantic request bodies and automatic docs, with a request simulator you can send requests through.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pyviz.js" defer></script>
+  <script src="js/fastapi.js" defer></script>
+</head>
+<body data-course="python" data-page="lesson" data-lesson="fastapi">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>APIs with FastAPI</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>FastAPI turns ordinary type-hinted Python functions into a web API: it routes each HTTP request to the right function, checks the inputs with Pydantic, and sends the return value back as JSON.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Read an HTTP request and response: method, path, query, body, status code and JSON.</li>
+        <li>Write FastAPI routes with path parameters, query parameters and a Pydantic request body.</li>
+        <li>Predict when FastAPI answers 200, 201, 404, 405 or 422, and find the free docs at <code>/docs</code>.</li>
+        <li>Run the app with uvicorn and call it with curl or httpx.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of a busy tea stall with a counter boy. Customers shout orders in a fixed style: <strong>"GET the menu"</strong>, <strong>"POST an order: 2 singara"</strong>. The counter boy (the <em>router</em>) knows which shouted phrase goes to which person in the back. Before passing an order on, he checks it (the <em>validation</em>): "2 singara" is fine, "minus 3 singara" or "a bucket of tea" gets an immediate "sorry, can't do that".</p>
+      <p>The cook (your <em>handler</em> function) makes the order, and the counter boy hands it back with a short status: "here you go" (200), "order placed" (201), "we don't sell that" (404). FastAPI is that counter boy, and it never gets tired or rude.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-req">
+      <div class="viz-head"><h3>Send a request through a FastAPI app</h3><span class="badge">Simulation</span></div>
+      <details class="code" style="margin:10px 12px" open><summary>The app (main.py)</summary><div class="code-wrap" id="rq-code" data-nohl></div></details>
+      <div class="controls" style="border-bottom:1px solid var(--line)">
+        <div class="req-form">
+          <select id="rq-method" aria-label="HTTP method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+          <input type="text" class="py-input" id="rq-path" value="/menu/2" spellcheck="false" autocomplete="off" aria-label="Path and query string">
+          <button class="btn" id="rq-send">Send ▶</button>
+        </div>
+        <label class="control" id="rq-body-wrap" style="min-width:100%"><span class="row">JSON body (POST only)</span>
+          <textarea class="py-input" id="rq-body" rows="3" spellcheck="false" style="min-height:70px">{"item_id": 2, "qty": 3}</textarea></label>
+        <div class="chip-row" id="rq-presets" aria-label="Example requests"></div>
+      </div>
+      <div class="pipeline" id="rq-pipe">
+        <div class="stage" id="st-0"><b>1 · Request</b><span class="st-note">–</span></div>
+        <div class="stage" id="st-1"><b>2 · Router</b><span class="st-note">–</span></div>
+        <div class="stage" id="st-2"><b>3 · Validation</b><span class="st-note">–</span></div>
+        <div class="stage" id="st-3"><b>4 · Handler</b><span class="st-note">–</span></div>
+        <div class="stage" id="st-4"><b>5 · Response</b><span class="st-note">–</span></div>
+      </div>
+      <div class="http-pair">
+        <div><p class="pane-title">HTTP request</p><pre class="py-out" id="rq-raw" style="border-top:0;margin:8px 0 0"></pre></div>
+        <div><p class="pane-title">HTTP response <span id="rq-status"></span></p><pre class="py-out" id="rq-resp" style="border-top:0;margin:8px 0 0" aria-live="polite"></pre></div>
+      </div>
+      <div class="readout"><span class="stat">Status codes seen <b id="rq-seen">none yet</b></span></div>
+      <p class="challenge" id="ch-req">Challenge: make the app answer with each of <strong>200</strong>, <strong>201</strong>, <strong>404</strong> and <strong>422</strong> at least once. Bonus: find a <strong>405</strong>.</p>
+      <figcaption>A simulation of what FastAPI does with each request, run in your browser. The highlighted lines in the app are the route that matched. Notice that a 422 never reaches your function: bad input is turned away at the validation step.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-docs">
+      <div class="viz-head"><h3>What <code>/docs</code> gives you for free</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control" style="min-width:240px"><span class="row text">Type hint on <code>get_item(item_id: …)</code></span>
+          <select id="dc-hint" aria-label="Type hint for item_id"><option value="int">int (as written)</option><option value="str">str</option></select></label>
+      </div>
+      <div class="docs-ui" id="dc-list"></div>
+      <p class="challenge" id="ch-docs">Challenge: switch the hint to <code>str</code>, then use <strong>Try it out</strong> to fetch item 2. Why does an item that exists now give 404?</p>
+      <figcaption>A mock of the Swagger UI page that FastAPI generates from your type hints and Pydantic models. Change one hint and the docs, the validation and the behaviour all change with it. "Try it out" sends the request through the simulator above.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>HTTP is a request and a response.</strong> A client sends a <span class="term" data-def="HTTP method (verb): what the request wants to do. GET reads, POST creates, PUT replaces, DELETE removes.">method</span> (GET to read, POST to create) and a <span class="term" data-def="Path: the part of a URL after the host, like /menu/2. It names the resource you want.">path</span> like <code>/menu/2</code>, sometimes with a <span class="term" data-def="Query string: key=value pairs after a ? in a URL, like ?max_price=6. Used for optional filters and settings.">query string</span> and a body. The server answers with a <span class="term" data-def="Status code: a 3-digit number in every HTTP response. 2xx means success, 4xx means the client's request was wrong, 5xx means the server failed.">status code</span> and usually a <span class="term" data-def="JSON (JavaScript Object Notation): a text format for data made of objects {…}, lists […], strings, numbers, true/false and null. The common language of web APIs.">JSON</span> body. That pair of request and response is the whole job of an <span class="term" data-def="API (application programming interface): a set of agreed requests a program accepts and responses it gives, so other programs can use it.">API</span>.</li>
+      <li><strong>A route is a decorated function.</strong> <code>@app.get("/menu")</code> above <code>async def list_menu()</code> registers a <span class="term" data-def="Route (endpoint): one method + path combination your API answers, like GET /menu, connected to one handler function.">route</span>. When a GET for <code>/menu</code> arrives, FastAPI calls that function (the <span class="term" data-def="Handler: the Python function FastAPI calls for a matched route. Its return value becomes the response body.">handler</span>) and turns its return value into JSON.</li>
+      <li><strong>Path and query parameters come from the signature.</strong> In <code>@app.get("/menu/{item_id}")</code> with <code>def get_item(item_id: int)</code>, <code>item_id</code> is a <span class="term" data-def="Path parameter: a variable part of the path, like {item_id} in /menu/{item_id}. FastAPI passes it to your function, converted to the hinted type.">path parameter</span>. Any other function parameter becomes a <span class="term" data-def="Query parameter: a function parameter that isn't in the path. FastAPI reads it from the query string, e.g. ?max_price=6, and converts it to the hinted type.">query parameter</span>, like <code>?max_price=6</code>. FastAPI converts <code>"2"</code> from the URL to the int 2 because of the hint.</li>
+      <li><strong>A Pydantic model is the request body.</strong> A parameter typed as a <code>BaseModel</code> (<code>order: OrderIn</code>) tells FastAPI to read the JSON <span class="term" data-def="Request body: data sent with a request (usually JSON in a POST), such as a new order. In FastAPI you describe it with a Pydantic model.">request body</span> and validate it. If anything is wrong, FastAPI replies <strong>422</strong> with a list of errors and your function never runs.</li>
+      <li><strong>Errors are status codes.</strong> No route for the path → 404. Right path, wrong method → 405. Your own "not found" check raises <code>HTTPException(status_code=404, detail=...)</code>. Set the success code with <code>status_code=201</code> for creates.</li>
+      <li><strong>Docs are generated for you.</strong> From your routes, hints and models FastAPI builds an <span class="term" data-def="OpenAPI: a standard JSON description of an API's routes, parameters and schemas. FastAPI serves it at /openapi.json and draws /docs from it.">OpenAPI</span> schema, served as interactive docs at <code>/docs</code> (Swagger UI) and <code>/redoc</code>.</li>
+      <li><strong>Run it with uvicorn.</strong> <span class="term" data-def="uvicorn: an ASGI web server that runs FastAPI apps. uvicorn main:app --reload runs the app object in main.py and restarts on code changes.">uvicorn</span> is the server that listens on a port and passes requests to your app: <code>uvicorn main:app --reload</code> (or <code>fastapi dev main.py</code>). Because handlers are <code>async def</code>, one process can serve many users who are all waiting on slow LLM calls, using the event loop from the last lesson.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: five requests, five answers</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Request</th><th>Status</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /menu?max_price=6</code></td><td>200</td><td>singara (5) and puri (4) are ≤ 6</td></tr>
+          <tr><td><code>POST /orders</code> <code>{"item_id": 2, "qty": 3}</code></td><td>201</td><td>total = 5 × 3 = 15</td></tr>
+          <tr><td><code>GET /menu/9</code></td><td>404</td><td>route matched, but your code raised HTTPException</td></tr>
+          <tr><td><code>GET /menu/tea</code></td><td>422</td><td>"tea" can't become an int, so get_item never runs</td></tr>
+          <tr><td><code>DELETE /menu/2</code></td><td>405</td><td>the path exists, but only for GET</td></tr>
+        </tbody>
+      </table></div>
+      <p>The 422 body for the fourth request is <code>{"detail": [{"type": "int_parsing", "loc": ["path", "item_id"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "tea"}]}</code>. The <code>loc</code> tells the caller exactly which input was wrong. Menu prices are example numbers.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"404 and 422 are the same kind of failure." They're not. <strong>404</strong> means "that thing doesn't exist" (no such route, or your code said so). <strong>422</strong> means "I understood where you wanted to go, but your input has the wrong shape", and FastAPI produces it before your function runs. When you debug, a 422 means look at the request; a 500 means look at your own code.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Under the hood</h3>
+      <p>FastAPI is built on Starlette (the web toolkit: routing, requests, responses) and Pydantic (validation and serialisation). It speaks <strong>ASGI</strong>, the async successor to WSGI, which is why it needs an ASGI server like uvicorn. If you write a plain <code>def</code> handler, FastAPI runs it in a thread pool so it doesn't block the event loop; if you write <code>async def</code>, you must only <code>await</code> non-blocking calls inside it.</p>
+      <p>Add <code>response_model=</code> (or a return type hint) to filter and validate what you send back, which stops you leaking fields like passwords. <code>Depends()</code> gives you dependency injection for shared things like a database session or an API-key check. Trailing slashes matter: by default <code>/menu/</code> is redirected to <code>/menu</code> with a 307. Status code families: 2xx success, 3xx redirect, 4xx client mistake, 5xx server failure.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Most AI products put the model behind an API like this: a <code>POST /chat</code> that takes the user's message, calls an LLM, and returns the reply as JSON, or a <code>POST /predict</code> that runs a trained model. Many LLM tools, including several popular model servers, are FastAPI apps, and the same Pydantic model can describe both your request body and the structured output you ask the LLM for.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code># main.py   (pip install "fastapi[standard]")
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI(title="Tea Stall API")
+
+MENU = {
+    1: {"id": 1, "item": "tea", "price": 10},
+    2: {"id": 2, "item": "singara", "price": 5},
+    3: {"id": 3, "item": "puri", "price": 4},
+    4: {"id": 4, "item": "lassi", "price": 40},
+}
+
+class OrderIn(BaseModel):
+    item_id: int
+    qty: int = Field(gt=0, le=20)
+
+@app.get("/menu")
+async def list_menu(max_price: int | None = None) -&gt; list[dict]:
+    items = list(MENU.values())
+    if max_price is not None:
+        items = [m for m in items if m["price"] &lt;= max_price]
+    return items
+
+@app.get("/menu/{item_id}")
+async def get_item(item_id: int) -&gt; dict:
+    if item_id not in MENU:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return MENU[item_id]
+
+@app.post("/orders", status_code=201)
+async def create_order(order: OrderIn) -&gt; dict:
+    if order.item_id not in MENU:
+        raise HTTPException(status_code=404, detail="Item not found")
+    item = MENU[order.item_id]
+    return {"item": item["item"], "qty": order.qty, "total": item["price"] * order.qty}
+
+# Run:   uvicorn main:app --reload        (or: fastapi dev main.py)
+# Docs:  http://127.0.0.1:8000/docs
+# Call:  curl -X POST http://127.0.0.1:8000/orders -H "Content-Type: application/json" -d '{"item_id": 2, "qty": 3}'
+#
+# From Python:
+# import httpx
+# r = httpx.post("http://127.0.0.1:8000/orders", json={"item_id": 2, "qty": 3})
+# print(r.status_code, r.json())   # 201 {'item': 'singara', 'qty': 3, 'total': 15}
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>For <code>@app.get("/menu/{item_id}")</code> with <code>item_id: int</code>, what does <code>GET /menu/abc</code> return?</p>
+        <div class="opts">
+          <button class="opt">200 with an empty item</button>
+          <button class="opt">404 Not Found</button>
+          <button class="opt">422, because "abc" can't be converted to an int</button>
+          <button class="opt">500 Internal Server Error</button>
+        </div>
+        <p class="explain">The route matches, but validation of the path parameter fails, so FastAPI replies 422 and your function never runs.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>In <code>async def list_menu(max_price: int | None = None)</code> on route <code>/menu</code>, where does <code>max_price</code> come from?</p>
+        <div class="opts">
+          <button class="opt">The query string, like <code>/menu?max_price=6</code></button>
+          <button class="opt">The JSON body</button>
+          <button class="opt">The path, like <code>/menu/6</code></button>
+        </div>
+        <p class="explain">Parameters that aren't in the path and aren't Pydantic models are query parameters. The default <code>None</code> makes it optional.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>How do you tell FastAPI to expect a JSON body with <code>item_id</code> and <code>qty</code>?</p>
+        <div class="opts">
+          <button class="opt">Parse <code>request.body</code> by hand with <code>json.loads</code>.</button>
+          <button class="opt">Make a Pydantic <code>BaseModel</code> with those fields and use it as a parameter type.</button>
+          <button class="opt">Add them to the path as <code>/orders/{item_id}/{qty}</code>.</button>
+        </div>
+        <p class="explain">A parameter typed as a BaseModel is read from the body and validated, and it appears in /docs automatically.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Your path <code>/menu/2</code> exists for GET, but someone sends <code>DELETE /menu/2</code>. What do they get?</p>
+        <div class="opts">
+          <button class="opt">200</button>
+          <button class="opt">404</button>
+          <button class="opt">422</button>
+          <button class="opt">405 Method Not Allowed</button>
+        </div>
+        <p class="explain">The path matches a route, but not for that method, so the router answers 405.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>What command runs the app object <code>app</code> in <code>main.py</code> and reloads on code changes?</p>
+        <div class="opts">
+          <button class="opt"><code>python app.main</code></button>
+          <button class="opt"><code>uvicorn main:app --reload</code></button>
+          <button class="opt"><code>pip run fastapi</code></button>
+        </div>
+        <p class="explain">uvicorn takes <code>module:variable</code>. <code>fastapi dev main.py</code> does the same in recent FastAPI versions.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>An HTTP request has a <strong>method, path, query and body</strong>; a response has a <strong>status code and JSON</strong>.</li>
+        <li>In FastAPI a route is a decorated function: <code>@app.get("/path")</code>.</li>
+        <li>Type hints decide path, query and body parameters, and Pydantic validates them (422 on failure).</li>
+        <li>404 = not found, 405 = wrong method, 422 = bad input, 201 = created.</li>
+        <li>Run with <code>uvicorn main:app --reload</code> and read your free docs at <code>/docs</code>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

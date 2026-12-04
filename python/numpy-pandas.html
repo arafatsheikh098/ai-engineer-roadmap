@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NumPy &amp; pandas · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="NumPy arrays, vectorised maths, shapes and broadcasting, then pandas DataFrames: filter, sort and group a table of online-shop orders.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pyviz.js" defer></script>
+  <script src="js/numpy-pandas.js" defer></script>
+</head>
+<body data-course="python" data-page="lesson" data-lesson="numpy-pandas">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>NumPy &amp; pandas</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>NumPy does maths on whole arrays of numbers at once, far faster than a Python loop, and pandas builds on it to give you labelled tables you can filter, sort and summarise in one line each.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain why vectorised NumPy code beats a Python loop, and when it doesn't.</li>
+        <li>Read an array's shape and predict whether two shapes broadcast together.</li>
+        <li>Load a CSV into a pandas DataFrame, then filter rows, add a column, sort and group by.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A shopkeeper has to add 15% VAT to 10,000 price tags. A Python loop is a clerk who picks up one tag, reads it, works it out, writes it down, then picks up the next, ten thousand times. NumPy is a machine that takes the whole stack of tags and stamps the new prices on all of them in one pass.</p>
+      <p>pandas is the shop's ledger book with named columns (city, item, price, status). Instead of flipping pages, you say "show me delivered orders from Sylhet, sorted by price" or "total sales per city", and the ledger answers at once.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-speed">
+      <div class="viz-head"><h3>Loop vs vectorised: <code>prices * 1.15</code></h3><span class="badge">Illustrative</span></div>
+      <div class="viz-stage short">
+        <canvas id="sp-canvas" aria-label="Two progress lanes. The Python loop lane fills one cell at a time; the NumPy lane fills many cells per step after a small start-up cost. Bars below compare estimated run times."></canvas>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Array size <output id="sp-n-out" data-manual>1,000,000</output></span>
+          <input type="range" id="sp-n" min="0" max="7" step="0.5" value="6" aria-label="Array size, as a power of ten"></label>
+        <div class="btn-row"><button class="btn" id="sp-go">Race ▶</button></div>
+      </div>
+      <div class="readout">
+        <span class="stat">Python loop <b id="sp-loop">–</b></span>
+        <span class="stat">NumPy <b id="sp-np">–</b></span>
+        <span class="stat" id="sp-ratio-stat">NumPy is <b id="sp-ratio">–</b></span>
+      </div>
+      <p class="challenge" id="ch-speed">Challenge: find an array size where the plain Python loop actually <strong>wins</strong>.</p>
+      <figcaption>Illustrative timings from a simple model: about 50 ns per element for a Python loop, and about 1 µs of start-up plus 0.5 ns per element for NumPy. Real numbers depend on your machine, but the shape of the story holds: NumPy has a small fixed cost, then flies.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-bcast">
+      <div class="viz-head"><h3>Broadcasting: how shapes stretch to fit</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">A rows</span><select id="bc-ar" aria-label="A rows"><option value="0">1-D</option><option>1</option><option>2</option><option selected>3</option></select></label>
+        <label class="control narrow"><span class="row">A cols</span><select id="bc-ac" aria-label="A columns"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+        <label class="control narrow"><span class="row">B rows</span><select id="bc-br" aria-label="B rows"><option value="0" selected>1-D</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label class="control narrow"><span class="row">B cols</span><select id="bc-bc" aria-label="B columns"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+      </div>
+      <p class="py-line" id="bc-code" style="margin:12px 12px 0"></p>
+      <div class="bc-row" id="bc-row" aria-live="polite"></div>
+      <div class="table-wrap" style="padding:0 12px"><table class="bc-rule" id="bc-rule"></table></div>
+      <p class="challenge" id="ch-bcast">Challenge: find two shapes where <strong>both</strong> A and B get stretched to make the result.</p>
+      <figcaption>Faded, dashed cells are copies NumPy pretends are there; it never actually copies the data. Shapes are compared from the right: each pair of sizes must be equal, or one of them must be 1.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-df">
+      <div class="viz-head"><h3>A pandas DataFrame of online-shop orders</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">city ==</span><select id="df-city" aria-label="Filter by city"><option value="">(any)</option><option>Dhaka</option><option>Chattogram</option><option>Sylhet</option><option>Khulna</option></select></label>
+        <label class="control narrow"><span class="row">status ==</span><select id="df-status" aria-label="Filter by status"><option value="">(any)</option><option>delivered</option><option>returned</option><option>cancelled</option></select></label>
+        <label class="control narrow"><span class="row">price ≥</span><select id="df-min" aria-label="Minimum price"><option value="0">(any)</option><option>500</option><option>1000</option><option>2000</option></select></label>
+        <label class="control narrow"><span class="row">sort by</span><select id="df-sort" aria-label="Sort by"><option value="">(file order)</option><option value="price">price ↓</option><option value="qty">qty ↓</option><option value="revenue">revenue ↓</option></select></label>
+        <label class="control narrow"><span class="row">group by</span><select id="df-group" aria-label="Group by"><option value="">(none)</option><option>city</option><option>category</option><option>status</option></select></label>
+        <label class="control narrow"><span class="row">and take</span><select id="df-agg" aria-label="Aggregation"><option value="rev-sum">revenue sum</option><option value="price-mean">price mean</option><option value="size">row count</option></select></label>
+        <div class="btn-row"><button class="btn ghost" id="df-add" aria-pressed="false">+ add revenue column</button></div>
+      </div>
+      <div class="code-wrap" id="df-code" aria-live="polite"></div>
+      <div class="table-wrap"><table class="df-table" id="df-table"></table></div>
+      <div class="readout"><span class="stat">Rows <b id="df-rows">–</b></span><span class="stat" id="df-msg-stat">Note <b id="df-msg">–</b></span></div>
+      <p class="challenge" id="ch-df">Challenge: which <strong>city</strong> earns the most <strong>revenue from delivered orders</strong>? Build the query that answers it.</p>
+      <figcaption>Fourteen made-up orders, loaded as if from <code>orders.csv</code>. The code above the table is the pandas you'd write for your current settings. Revenue is not in the file: you have to compute it as a new column first.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>An array holds many numbers of one type.</strong> <code>np.array([120, 450, 80])</code> makes a NumPy <span class="term" data-def="ndarray (NumPy array): a grid of numbers that all share one type (like float64), stored in one block of memory so maths on it is fast.">ndarray</span>. Unlike a list, every item has the same <span class="term" data-def="dtype: the data type of every element in a NumPy array, such as int64, float32 or float64.">dtype</span> and they sit side by side in memory.</li>
+      <li><strong>Maths applies to the whole array.</strong> <code>prices * 1.15</code> multiplies every element, with the loop running in fast compiled C code instead of Python. That's <span class="term" data-def="Vectorisation: writing maths on whole arrays (prices * 1.15) instead of looping over elements in Python, so the work runs in fast compiled code.">vectorisation</span>. Comparisons work too: <code>prices > 100</code> gives an array of True/False.</li>
+      <li><strong>Every array has a shape.</strong> A list of 4 numbers has <span class="term" data-def="Shape: the size of an array along each dimension, as a tuple. (3, 4) means 3 rows and 4 columns; (4,) is a 1-D array of 4.">shape</span> <code>(4,)</code>; a table of 3 rows and 4 columns has shape <code>(3, 4)</code>. In AI you'll check shapes constantly: a batch of 32 embeddings of size 768 is <code>(32, 768)</code>.</li>
+      <li><strong>Broadcasting stretches size-1 dimensions.</strong> Adding a <code>(3, 4)</code> table and a <code>(4,)</code> row works: NumPy lines the shapes up from the right and repeats the row for each of the 3 rows. That rule is <span class="term" data-def="Broadcasting: NumPy's rule for doing maths on arrays of different shapes. Compare shapes from the right; sizes must match or be 1, and size-1 dimensions are stretched.">broadcasting</span>. Mismatched shapes like <code>(3, 4)</code> and <code>(3,)</code> raise an error.</li>
+      <li><strong>A DataFrame is a table of named columns.</strong> <code>pd.read_csv("orders.csv")</code> loads a <span class="term" data-def="DataFrame: pandas' table type: rows with an index and named columns, where each column is a Series.">DataFrame</span>. Each column is a <span class="term" data-def="Series: one labelled column of a pandas DataFrame, backed by a NumPy array.">Series</span>, really a NumPy array with labels, so <code>df["price"] * df["qty"]</code> is vectorised too.</li>
+      <li><strong>Filter with a mask.</strong> <code>df[df["status"] == "delivered"]</code> keeps the rows where the condition is True. The True/False column is a <span class="term" data-def="Boolean mask: an array or Series of True/False values used to pick rows, like df[df[&quot;price&quot;] > 500]. Combine masks with &amp; (and) and | (or), each in brackets.">boolean mask</span>. Combine conditions with <code>&amp;</code> and <code>|</code>, each in brackets.</li>
+      <li><strong>Group, then summarise.</strong> <code>df.groupby("city")["revenue"].sum()</code> splits rows into groups by city, sums each group's revenue, and combines the results. This split-apply-combine pattern, <span class="term" data-def="groupby: pandas' split-apply-combine operation. Split rows into groups by a column, apply a summary (sum, mean, count) to each group, combine into a result.">groupby</span>, answers most "per X" questions.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: broadcasting by hand</h3>
+      <p>Three shops' prices for 2 items, plus a delivery charge per item (example numbers):</p>
+      <div class="formula">[[100, 200], [150, 250], [120, 220]] + [30, 50] = [[130, 250], [180, 300], [150, 270]]</div>
+      <p>Shapes: <code>(3, 2)</code> + <code>(2,)</code>. Line them up from the right: 2 matches 2 ✓; the missing dimension on the left counts as 1 and stretches to 3 ✓. Result <code>(3, 2)</code>. If the charge were per <em>shop</em> instead, <code>[30, 40, 50]</code> with shape <code>(3,)</code> would fail (2 vs 3). Reshape it to a column, <code>(3, 1)</code>, and it works: each shop's row gets its own charge.</p>
+      <p>And a groupby by hand: delivered orders from Sylhet of ৳1,200 × 1 and ৳450 × 2 give revenue 1,200 + 900 = <strong>৳2,100</strong> for Sylhet.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Vectorised just means shorter code." It's mostly about <em>where the loop runs</em>. A Python loop pays Python's overhead (type checks, object boxes) for every single element; NumPy pays it once per call and loops in C. That's why a <code>for</code> loop over a DataFrame's rows with <code>iterrows()</code> is usually the slowest way to do anything in pandas.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Strides, views and the broadcasting rule</h3>
+      <p>An ndarray is a pointer to one block of memory plus a shape and <em>strides</em> (how many bytes to jump to reach the next element along each axis). Slicing returns a <em>view</em> on the same memory, not a copy, which is fast but means writing to <code>a[0:2]</code> changes <code>a</code>. Broadcasting works by giving a stretched dimension a stride of 0, so the same value is read again; nothing is copied.</p>
+      <p>The rule in full: pad the shorter shape with 1s on the left, then for each axis the sizes must be equal or one of them 1; the result takes the larger size. <code>(32, 1, 768)</code> with <code>(10, 768)</code> gives <code>(32, 10, 768)</code>. In pandas, the <code>SettingWithCopyWarning</code> comes from this view-or-copy question; use <code>df.loc[mask, "col"] = value</code> to assign safely. pandas 2.x can also store columns as Apache Arrow types, and Polars is a fast newer alternative with a similar feel.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Embeddings are NumPy arrays, and cosine similarity over a whole collection is one vectorised line. PyTorch tensors follow the same shapes and broadcasting rules. Before training any model you'll load data with pandas, drop bad rows, add feature columns and check group averages, and when you evaluate an LLM app you'll put the results in a DataFrame and group by prompt version.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>import numpy as np
+import pandas as pd
+
+prices = np.array([120.0, 450.0, 80.0, 1200.0])
+print(prices * 1.15)                 # vectorised: 138, 517.5, 92, 1380 (as floats)
+print(prices[prices &gt; 100])          # boolean mask keeps 120, 450 and 1200
+print(prices.shape, prices.dtype)    # (4,) float64
+
+table = np.array([[100, 200], [150, 250], [120, 220]])   # shape (3, 2)
+print(table + np.array([30, 50]))                        # (2,) broadcasts across rows
+print(table + np.array([30, 40, 50]).reshape(3, 1))      # (3, 1) broadcasts across columns
+
+# pandas: load, add a column, filter, sort, group
+df = pd.read_csv("orders.csv")       # columns: order_id, city, category, price, qty, status
+df["revenue"] = df["price"] * df["qty"]
+delivered = df[df["status"] == "delivered"]
+print(delivered.sort_values("revenue", ascending=False).head(3))
+print(delivered.groupby("city")["revenue"].sum().sort_values(ascending=False))
+print(df.groupby("category").agg(orders=("order_id", "count"), avg_price=("price", "mean")))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="3">
+        <p>What does <code>np.array([1, 2, 3]) * 2</code> give?</p>
+        <div class="opts">
+          <button class="opt">[1, 2, 3, 1, 2, 3]</button>
+          <button class="opt">An error</button>
+          <button class="opt">12</button>
+          <button class="opt">array([2, 4, 6])</button>
+        </div>
+        <p class="explain">NumPy applies the maths to every element. (With a plain Python list, <code>[1, 2, 3] * 2</code> repeats the list instead.)</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Which pair of shapes can NOT be added together?</p>
+        <div class="opts">
+          <button class="opt">(3, 4) and (4,)</button>
+          <button class="opt">(3, 4) and (3,)</button>
+          <button class="opt">(3, 1) and (1, 4)</button>
+          <button class="opt">(3, 4) and (3, 1)</button>
+        </div>
+        <p class="explain">Compared from the right, (3, 4) and (3,) pair 4 with 3: not equal and neither is 1. Reshape the second to (3, 1) to add it per row.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>How do you keep only orders over ৳1,000 from Dhaka?</p>
+        <div class="opts">
+          <button class="opt"><code>df[(df["price"] &gt; 1000) &amp; (df["city"] == "Dhaka")]</code></button>
+          <button class="opt"><code>df[df["price"] &gt; 1000 and df["city"] == "Dhaka"]</code></button>
+          <button class="opt"><code>for row in df: if row.price &gt; 1000 …</code></button>
+        </div>
+        <p class="explain">Masks combine with <code>&amp;</code>, each condition in brackets. Python's <code>and</code> doesn't work on whole columns and raises an error.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p><code>df.groupby("city")["revenue"].sum()</code> returns…</p>
+        <div class="opts">
+          <button class="opt">One number: total revenue.</button>
+          <button class="opt">The DataFrame sorted by city.</button>
+          <button class="opt">One total per city.</button>
+        </div>
+        <p class="explain">groupby splits by city, sums each group's revenue, and returns a Series indexed by city.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>When can a plain Python loop beat NumPy?</p>
+        <div class="opts">
+          <button class="opt">Never.</button>
+          <button class="opt">On very small arrays, where NumPy's fixed start-up cost dominates.</button>
+          <button class="opt">On very large arrays.</button>
+        </div>
+        <p class="explain">Each NumPy call has a small overhead. For a handful of numbers it can cost more than just looping, which you found in the challenge.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>NumPy arrays hold one type of number, and maths on them runs in fast compiled code.</li>
+        <li>Always know your <strong>shape</strong>; broadcasting stretches size-1 dimensions, compared from the right.</li>
+        <li>A pandas <strong>DataFrame</strong> is a table of named columns; each column is a NumPy-backed Series.</li>
+        <li>Filter with masks, add columns with vectorised maths, summarise with <code>groupby</code>.</li>
+        <li>Avoid looping over rows; let the library do the loop.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

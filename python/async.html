@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Async Python · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="Blocking vs non-blocking code, async/await, asyncio.gather, the event loop and Semaphore rate limits, shown with a race of slow LLM API calls.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pyviz.js" defer></script>
+  <script src="js/async.js" defer></script>
+</head>
+<body data-course="python" data-page="lesson" data-lesson="async">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Async Python</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Async code lets one Python program start many slow waits (like LLM API calls) at once and handle each reply as it arrives, instead of standing idle through every wait one after another.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain the difference between blocking and non-blocking waits, and why it matters for API calls.</li>
+        <li>Read and write <code>async def</code>, <code>await</code> and <code>asyncio.gather</code>.</li>
+        <li>Describe what the event loop does, and cap how many calls run at once with <code>asyncio.Semaphore</code>.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Rahim runs his tea stall alone. A slow way to work: put the kettle on for customer 1, stare at it until it boils, serve, then start customer 2's kettle. Three customers, three full waits.</p>
+      <p>What he really does: put kettle 1 on, and <em>while it heats</em>, take the next order and put kettle 2 on, then kettle 3. Whichever boils first, he pours. He's still one person doing one thing at a time, but he never stands idle while water heats. That's async: <strong>one worker, many waits overlapping</strong>. Rahim's habit of checking "what's ready now?" is the <em>event loop</em>.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-race">
+      <div class="viz-head"><h3>Race: 1-by-1 calls vs async calls to an LLM API</h3><span class="badge">Simulation</span></div>
+      <div class="viz-stage tall">
+        <canvas id="race-canvas" aria-label="Two timelines. The top one shows API calls made one after another. The bottom one shows the same calls made with asyncio.gather and a semaphore, overlapping in time. Red marks are 429 rate-limit errors."></canvas>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Number of calls <output></output></span>
+          <input type="range" id="race-n" min="1" max="12" step="1" value="6"></label>
+        <label class="control"><span class="row">Average latency per call <output data-digits="1" data-suffix=" s"></output></span>
+          <input type="range" id="race-lat" min="0.5" max="3" step="0.1" value="1.5" data-digits="1"></label>
+        <label class="control"><span class="row">Semaphore (max at once) <output></output></span>
+          <input type="range" id="race-sem" min="1" max="12" step="1" value="3"></label>
+        <div class="btn-row"><button class="btn" id="race-go">Race ▶</button></div>
+      </div>
+      <div class="readout">
+        <span class="stat">1-by-1 total <b id="race-sync">–</b></span>
+        <span class="stat">Async total <b id="race-async">–</b></span>
+        <span class="stat" id="race-speed-stat">Speed-up <b id="race-speed">–</b></span>
+        <span class="stat" id="race-err-stat">429 errors <b id="race-err">–</b></span>
+        <span class="stat">API limit <b>5 at once</b></span>
+      </div>
+      <p class="challenge" id="ch-race">Challenge: the API allows 5 calls at once. Run <strong>10 calls</strong> with <strong>zero 429 errors</strong> and at least <strong>4× faster</strong> than 1-by-1.</p>
+      <figcaption>A simulation with made-up latencies (each call varies a little around the average). If more than 5 calls are in flight, the pretend API answers <em>429 Too Many Requests</em> and the call waits 1 s before retrying (grey). Every call still does the same amount of waiting; async just overlaps the waits.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-loop">
+      <div class="viz-head"><h3>Inside the event loop</h3><span class="badge">Step through</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">A waits</span><select id="el-a" aria-label="Seconds A waits"><option>1</option><option selected>2</option><option>3</option></select></label>
+        <label class="control narrow"><span class="row">B waits</span><select id="el-b" aria-label="Seconds B waits"><option selected>1</option><option>2</option><option>3</option></select></label>
+        <label class="control narrow"><span class="row">C waits</span><select id="el-c" aria-label="Seconds C waits"><option>1</option><option>2</option><option selected>3</option></select></label>
+        <label class="control" style="min-width:230px"><span class="row text">🎯 Predict: what order does <code>results</code> come back in?</span>
+          <select id="el-guess" aria-label="Your prediction"><option value="">(pick one)</option><option value="passed">In the order I passed them to gather</option><option value="finished">In the order they finished</option><option value="random">It changes every run</option></select></label>
+      </div>
+      <div class="stepper">
+        <div><p class="pane-title">The program</p><div class="code-wrap" id="el-code"></div></div>
+        <div>
+          <p class="pane-title">Event loop · clock <span class="clock" id="el-clock">0 s</span></p>
+          <div class="loop-board" id="el-board">
+            <div class="lane running"><h4>Running now</h4><div id="el-run"></div></div>
+            <div class="lane"><h4>Ready queue</h4><div id="el-ready"></div></div>
+            <div class="lane"><h4>Waiting</h4><div id="el-wait"></div></div>
+            <div class="lane"><h4>Done</h4><div id="el-done"></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="step-note" id="el-note"></p>
+      <pre class="py-out" id="el-out" aria-label="Program output"></pre>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn ghost" id="el-back">◀ Back</button>
+          <button class="btn" id="el-step">Step ▶</button>
+          <button class="btn ghost" id="el-reset">Reset</button>
+        </div>
+        <div class="readout" style="border:0;padding:0"><span class="stat">Step <b id="el-count">0</b></span></div>
+      </div>
+      <p class="challenge" id="ch-loop">Challenge: make your prediction above, then step to the end and see if <code>print(results)</code> agrees.</p>
+      <figcaption>Only one coroutine runs at any moment. At each <code>await</code> it hands control back to the loop, which runs whatever is ready. When nothing is ready, the loop sleeps until the next timer or network reply.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Most AI code waits on the network.</strong> An LLM call might take a second or more, and almost all of that is your program waiting for the reply. That's <span class="term" data-def="I/O-bound: work that spends most of its time waiting for input/output (network, disk, database), not using the CPU. Async helps here.">I/O-bound</span> work. A normal call is <span class="term" data-def="Blocking: a call that makes the whole program stop and wait until it finishes, like time.sleep(2) or requests.get(url).">blocking</span>: the program stops dead until the answer comes.</li>
+      <li><strong><code>async def</code> makes a pausable function.</strong> Calling an <code>async def</code> function doesn't run it straight away; it creates a <span class="term" data-def="Coroutine: what an async def function returns when called. It's a paused piece of work that runs when awaited or scheduled on the event loop.">coroutine</span>, a piece of work that can pause and resume.</li>
+      <li><strong><code>await</code> means "pause me here, run something else".</strong> At <code>await client.chat(...)</code> or <code>await asyncio.sleep(1)</code>, the coroutine gives control back. The wait itself is <span class="term" data-def="Non-blocking: a wait that lets the program do other work meanwhile. In asyncio you get one by awaiting an async function.">non-blocking</span>: other coroutines run while this one's reply is on its way.</li>
+      <li><strong>The event loop is the scheduler.</strong> The <span class="term" data-def="Event loop: asyncio's scheduler. It runs one ready coroutine until it awaits, then picks the next ready one, and wakes waiting ones when their timer or network reply arrives.">event loop</span> keeps a queue of ready work. It runs one coroutine until its next <code>await</code>, then picks the next. <code>asyncio.run(main())</code> starts the loop and runs until <code>main</code> finishes.</li>
+      <li><strong><code>gather</code> runs many at once.</strong> <code>await asyncio.gather(a(), b(), c())</code> schedules all three as <span class="term" data-def="Task: a coroutine scheduled on the event loop to run in the background, made with asyncio.create_task or by gather.">tasks</span> and waits for all of them. Total time is about the slowest call, not the sum. Results come back in the order you passed them, whatever order they finish in.</li>
+      <li><strong>Respect rate limits with a semaphore.</strong> APIs cap how many requests you can make; go over and you get <span class="term" data-def="HTTP 429 Too Many Requests: the status an API returns when you exceed its rate limit. Clients should wait and retry.">HTTP 429</span> errors. An <span class="term" data-def="Semaphore: a counter that lets at most N coroutines into a block at once. async with sem: waits for a free slot.">asyncio.Semaphore</span>(5) is a bouncer with 5 passes: <code>async with sem:</code> waits for a free pass before calling the API, so at most 5 calls are ever in flight. That's <span class="term" data-def="Concurrency: making progress on several tasks in overlapping time, by switching between them while each waits. Not the same as doing them at the very same instant (parallelism).">concurrency</span> under control.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: 6 calls of 2 seconds each</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Approach</th><th>How the waits line up</th><th>Total time</th></tr></thead>
+        <tbody>
+          <tr><td>One by one</td><td>2 + 2 + 2 + 2 + 2 + 2</td><td>12 s</td></tr>
+          <tr><td><code>gather</code>, no limit</td><td>all 6 waits overlap</td><td>≈ 2 s</td></tr>
+          <tr><td><code>gather</code> + <code>Semaphore(3)</code></td><td>two rounds of 3</td><td>≈ 4 s</td></tr>
+          <tr><td><code>gather</code> + <code>Semaphore(2)</code></td><td>three rounds of 2</td><td>≈ 6 s</td></tr>
+        </tbody>
+      </table></div>
+      <p>The rule of thumb: with equal calls, time ≈ ⌈calls ÷ limit⌉ × latency. 6 calls with a limit of 4 need ⌈1.5⌉ = 2 rounds, so ≈ 4 s, the same as a limit of 3. In practice latencies vary, so the total is set by the unluckiest slot.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Async makes my code run faster." It only helps when your code is <em>waiting</em>. Each LLM call takes just as long as before; you simply wait for many at once. For heavy number-crunching (CPU-bound work) async gives no speed-up, and a blocking call like <code>time.sleep()</code> or <code>requests.get()</code> inside an <code>async def</code> freezes the whole loop. Use <code>await asyncio.sleep()</code> and an async client such as <code>httpx.AsyncClient</code>.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Concurrency, parallelism and the details</h3>
+      <p>asyncio runs on a single thread: only one coroutine executes Python code at a time, switching only at <code>await</code> points. That makes it <em>concurrent</em> but not <em>parallel</em>. For CPU-heavy work use processes (<code>concurrent.futures.ProcessPoolExecutor</code>), and to call blocking library code from async code without freezing the loop, use <code>await asyncio.to_thread(func, ...)</code>.</p>
+      <p>Since Python 3.11, <code>asyncio.TaskGroup</code> is the structured alternative to <code>gather</code>: if one task fails, the others are cancelled and the errors are raised together. <code>gather(..., return_exceptions=True)</code> instead returns exceptions in the results list, so one failed call doesn't lose the other answers. Wrap calls with <code>asyncio.timeout(10)</code> (3.11+) so a hung request can't stall you forever. Real rate limits are often "requests per minute" and "tokens per minute"; a semaphore caps concurrency, and you add retry with exponential backoff for the 429s that still happen.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Scoring 1,000 product reviews with an LLM, embedding a few thousand document chunks for RAG, or an agent calling three tools at once: all are I/O-bound jobs where async turns hours into minutes. FastAPI (next lesson) is async too, so one server can handle many users whose requests are waiting on an LLM at the same time.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>import asyncio
+import time
+
+async def ask_llm(question: str, sem: asyncio.Semaphore) -&gt; str:
+    async with sem:                      # at most N calls in flight
+        await asyncio.sleep(1.5)         # stands in for: await client.chat(...)
+        return f"answer to {question!r}"
+
+async def main() -&gt; None:
+    sem = asyncio.Semaphore(5)           # the API allows 5 at once
+    questions = [f"review {i}" for i in range(10)]
+    t0 = time.perf_counter()
+    answers = await asyncio.gather(*(ask_llm(q, sem) for q in questions))
+    print(len(answers), "answers in", round(time.perf_counter() - t0, 1), "s")   # 10 answers in 3.0 s
+    print(answers[0])                    # results keep the order you passed: answer to 'review 0'
+
+asyncio.run(main())
+
+# With a real async HTTP client (pip install httpx):
+# async with httpx.AsyncClient(timeout=30) as client:
+#     r = await client.get("https://example.com/api")
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>You make 8 API calls that each take 2 s, using <code>gather</code> with no limit. Roughly how long does it take?</p>
+        <div class="opts">
+          <button class="opt">16 s</button>
+          <button class="opt">About 2 s</button>
+          <button class="opt">8 s</button>
+          <button class="opt">0.25 s</button>
+        </div>
+        <p class="explain">All eight waits overlap, so the total is about one call's latency (a little more for the slowest one).</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>What does <code>await</code> do?</p>
+        <div class="opts">
+          <button class="opt">Starts a new thread.</button>
+          <button class="opt">Makes the call itself faster.</button>
+          <button class="opt">Blocks the whole program until the result comes.</button>
+          <button class="opt">Pauses this coroutine and lets the event loop run other ready work until the result arrives.</button>
+        </div>
+        <p class="explain">Await is a polite pause: "wake me when this is ready". The loop runs others in the meantime.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>The API allows 5 requests at once and you need 20 calls. What should you use?</p>
+        <div class="opts">
+          <button class="opt"><code>asyncio.Semaphore(5)</code> around each call, plus <code>gather</code>.</button>
+          <button class="opt">A plain for-loop with no await.</button>
+          <button class="opt"><code>gather</code> all 20 with no limit, and ignore the 429s.</button>
+        </div>
+        <p class="explain">The semaphore keeps at most 5 in flight, so you go as fast as the limit allows without errors.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Inside an <code>async def</code> you call <code>time.sleep(3)</code>. What happens?</p>
+        <div class="opts">
+          <button class="opt">Other coroutines run during those 3 s.</button>
+          <button class="opt">Python turns it into <code>asyncio.sleep</code> automatically.</button>
+          <button class="opt">The whole event loop freezes for 3 s.</button>
+        </div>
+        <p class="explain"><code>time.sleep</code> is blocking and doesn't hand control back. Use <code>await asyncio.sleep(3)</code>.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p><code>results = await asyncio.gather(slow(), fast())</code>. <code>fast</code> finishes first. What is <code>results[0]</code>?</p>
+        <div class="opts">
+          <button class="opt">fast's result</button>
+          <button class="opt">slow's result</button>
+          <button class="opt">It depends on timing.</button>
+        </div>
+        <p class="explain">gather returns results in the order you passed the awaitables, not the order they finished.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Async helps when your program is <strong>waiting</strong> (network, disk), not when it's calculating.</li>
+        <li><code>async def</code> makes a coroutine; <code>await</code> pauses it and lets others run.</li>
+        <li><code>asyncio.gather</code> overlaps many waits; results keep the order you passed.</li>
+        <li>Use <code>asyncio.Semaphore(n)</code> to stay under an API's rate limit.</li>
+        <li>Never call blocking functions like <code>time.sleep</code> inside async code.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
