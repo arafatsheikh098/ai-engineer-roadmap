@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 6 of the AI Engineer Roadmap: retrieval-augmented generation. Embeddings, chunking, vector databases, hybrid search, reranking and cited, grounded answers.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="rag" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">📚 Step 6 of 10 · 5 lessons · about 1 hour</p>
+      <h1>RAG</h1>
+      <p class="lead">Ask a chatbot about your company's leave policy or this month's bKash fees and it will guess, confidently and often wrongly. Retrieval-augmented generation turns the test into an open-book exam: find the right pages from your own documents first, then let the model answer from them and show its sources.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone who wants an LLM to answer from their own documents: policies, manuals, notes, product catalogues. You need the LLM basics from Step 5 and a little Python. Switch on <kbd>🔬 Detailed</kbd> mode for the maths and edge cases, and open the "For coders" boxes for runnable code.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Explain when RAG beats fine-tuning or a longer prompt, and what it can't fix.</li>
+        <li>Turn text into embeddings and compare them with cosine similarity.</li>
+        <li>Choose a chunk size and overlap, and see how bad chunking breaks answers.</li>
+        <li>Store and search vectors in a vector database, and know why approximate search is fast.</li>
+        <li>Combine keyword and vector search, rerank the results, and write prompts that make the model cite its sources.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before this:</strong> in <a href="../llm/index.html">LLMs</a> you learned about tokens, context windows and prompting. RAG is a smart way to fill that context window. The <a href="../maths/dot-product.html">dot product</a> from Step 2 is how we measure similarity between meanings.</p>
+      <p><strong>This step</strong> is the most common pattern in real AI products: the chatbot on a bank's website, a search box over company files, a study helper over your lecture notes.</p>
+      <p><strong>Next:</strong> <a href="../agents/index.html">Agents</a>, where the model stops just answering and starts taking actions with tools. Retrieval becomes one of those tools.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this module → Agents</span>
+      <p>RAG answers questions from documents. Agents go further: they call tools, remember things and work through multi-step tasks. <a href="../agents/index.html">Continue to Step 7: Agents →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

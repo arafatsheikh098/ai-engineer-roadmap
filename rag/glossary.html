@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 41 retrieval-augmented generation terms, from ANN to vector database, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="rag" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>RAG glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>41 terms from the RAG module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “chunk” or “rerank”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-I">I</a> · <a href="#letter-K">K</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-Q">Q</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-V">V</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>ANN (approximate nearest neighbour)</dt>
+        <dd>Index tricks that find the nearest vectors, or nearly nearest, while checking only a small fraction of them. Much faster than brute force, with a small chance of a near miss. <a href="vector-databases.html">→ Lesson 4: Vector Databases</a></dd>
+        <dt>Augmented prompt</dt>
+        <dd>The prompt sent to the model after adding the retrieved chunks, their source labels and grounding instructions to the user's question. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>BM25</dt>
+        <dd>A classic keyword-search scoring formula. It rewards chunks containing the query's words, especially rare ones, with a small correction for chunk length. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Chunk</dt>
+        <dd>A small passage cut from a larger document, usually a few sentences to a few paragraphs. Chunks are what RAG stores, searches and pastes into the prompt. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>Chunk size</dt>
+        <dd>The maximum length of one chunk, in characters or tokens. Smaller chunks are more precise; bigger ones are more likely to hold a whole answer. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+        <dt>Citation</dt>
+        <dd>A marker such as [1] that points from a claim in the answer to the source passage that supports it, so a reader can check it. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>Contextual header</dt>
+        <dd>The document title and section headings added to a chunk's text before embedding, so the chunk still makes sense on its own. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+        <dt>Cosine similarity</dt>
+        <dd>A score from −1 to 1: the dot product of two vectors divided by both their lengths. It measures the angle between them; 1 means same direction (very similar meaning). <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>Dimension</dt>
+        <dd>One position in a vector. An embedding with 384 dimensions is a list of 384 numbers. <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Embedding</dt>
+        <dd>A list of numbers (a vector) that represents the meaning of a piece of text. Texts with similar meaning get vectors pointing in similar directions. See also Lesson 2. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>Embedding model</dt>
+        <dd>A neural network trained to turn text into a fixed-length vector so that similar meanings get similar vectors. <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>Fine-tuning</dt>
+        <dd>Continuing to train an existing model on your own examples so its weights change. Good for style, format and narrow skills; poor for facts that change often. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>Fixed-size chunking</dt>
+        <dd>Cutting text every N characters or tokens, ignoring sentences and paragraphs. Simple and predictable, but it can split a fact in half. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Grounded answer</dt>
+        <dd>An answer whose claims are all supported by the provided sources, rather than by the model's memory or guesses. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Hallucination</dt>
+        <dd>When a language model states something false or unsupported as if it were true. It happens because the model generates likely-sounding text, not checked facts. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>HNSW index</dt>
+        <dd>Hierarchical Navigable Small World: a layered graph where each vector links to its near neighbours. Search starts on a sparse top layer and walks greedily toward the query. <a href="vector-databases.html">→ Lesson 4: Vector Databases</a></dd>
+        <dt>Hybrid search</dt>
+        <dd>Running keyword search and vector search, then merging their result lists into one ranking, usually with reciprocal rank fusion. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Ingestion</dt>
+        <dd>The offline part of RAG: load documents, split them into chunks, embed each chunk and store the vectors with their metadata. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>IVF index</dt>
+        <dd>Inverted file index: vectors are grouped into clusters (cells) with k-means, and a search scans only the few cells whose centres are nearest the query. <a href="vector-databases.html">→ Lesson 4: Vector Databases</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-K">K</h2>
+      <dl>
+        <dt>kNN (k nearest neighbours)</dt>
+        <dd>The k stored vectors closest to a query. Exact kNN, or brute force, compares the query with every stored vector. <a href="vector-databases.html">→ Lesson 4: Vector Databases</a></dd>
+        <dt>Knowledge cutoff</dt>
+        <dd>The date after which a model saw no training data. It knows nothing that happened later unless you put it in the prompt. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>Metadata</dt>
+        <dd>Extra information stored with each chunk, such as source file, page, section, language and date. Used for citations and for filtering searches. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+        <dt>Metadata filter</dt>
+        <dd>Restricting a vector search to records whose metadata matches a condition, such as language = 'bn' or year ≥ 2024. <a href="vector-databases.html">→ Lesson 4: Vector Databases</a></dd>
+        <dt>Multilingual embedding</dt>
+        <dd>An embedding model trained on many languages, so a sentence and its translation get nearly the same vector and a Bangla question can find an English passage. <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Nearest neighbours</dt>
+        <dd>The stored items whose vectors are closest to a query vector. <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+        <dt>Normalised vector</dt>
+        <dd>A vector scaled so its length is exactly 1. For normalised vectors the dot product equals cosine similarity. <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Overlap</dt>
+        <dd>Repeating the end of one chunk at the start of the next, so a fact sitting on a boundary appears whole in at least one chunk. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Precision@k</dt>
+        <dd>Of the k chunks returned, the share that are actually relevant to the question. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-Q">Q</h2>
+      <dl>
+        <dt>Query rewriting</dt>
+        <dd>Turning the user's message into a better search query, for example making a follow-up question self-contained or adding synonyms, often with an LLM. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>RAG (retrieval-augmented generation)</dt>
+        <dd>A pattern where relevant passages are retrieved from your documents and placed in the prompt, so the model answers from them and can cite them. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+        <dt>Recall (of an ANN index)</dt>
+        <dd>The share of queries, or of the true top-k results, that an approximate search returns compared with exact brute force. <a href="vector-databases.html">→ Lesson 4: Vector Databases</a></dd>
+        <dt>Recall@k</dt>
+        <dd>Of all the chunks that truly answer a question, the share that appear in the top k results. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+        <dt>Reciprocal rank fusion (RRF)</dt>
+        <dd>A way to merge ranked lists: each item scores the sum of 1 ÷ (60 + its rank) over the lists it appears in. It uses only ranks, so different score scales don't matter. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+        <dt>Recursive splitting</dt>
+        <dd>Splitting text at the biggest natural boundary first (paragraphs), and only falling back to lines, sentences and words for pieces that are still too big. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+        <dt>Reranker</dt>
+        <dd>A second-stage model, usually a cross-encoder, that reads the query and each candidate chunk together and scores how well the chunk answers it. Accurate but too slow for the whole collection. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+        <dt>Retrieval</dt>
+        <dd>The 'R' in RAG: finding the passages most likely to contain the answer to a question. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Semantic chunking</dt>
+        <dd>Splitting a document where the meaning changes: embed each sentence and cut where neighbouring sentences stop being similar. <a href="chunking.html">→ Lesson 3: Chunking</a></dd>
+        <dt>Semantic search</dt>
+        <dd>Searching by meaning rather than exact words: embed the query and find the stored texts with the most similar vectors. <a href="embeddings.html">→ Lesson 2: Embeddings</a></dd>
+        <dt>Similarity threshold</dt>
+        <dd>A minimum relevance score. Chunks scoring below it are dropped even if they are in the top-k, so off-topic questions can retrieve nothing. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Top-k</dt>
+        <dd>The number of best-scoring chunks kept from a search and pasted into the prompt. <a href="retrieval.html">→ Lesson 5: Retrieval &amp; Grounded Answers</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Vector database</dt>
+        <dd>A database built to store vectors with their text and metadata and quickly find the vectors closest to a query. See Lesson 4. <a href="why-rag.html">→ Lesson 1: Why RAG?</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
