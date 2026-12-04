@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 7 of the AI Engineer Roadmap: AI agents. The think-act-observe loop, tool calling, memory, multi-step workflows and the Model Context Protocol (MCP).">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="agents.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="agents" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">🤖 Step 7 of 10 · 5 lessons · about 1 hour</p>
+      <h1>Agents</h1>
+      <p class="lead">A chatbot answers. An agent gets things done: it checks a train timetable, books the ticket, and messages you the PNR. This module shows how a model becomes an agent by looping through think, act and observe, calling tools, remembering what matters, and following multi-step plans without wandering off.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone who has called an LLM API and wants it to take actions, not just write text. You need prompting and model APIs from Step 5; RAG from Step 6 helps. Switch on <kbd>🔬 Detailed</kbd> mode for the edge cases, and open the "For coders" boxes for runnable code.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Explain the think → act → observe loop and when an agent is the wrong tool.</li>
+        <li>Describe tools with JSON schemas, handle tool calls in code, and feed results back to the model.</li>
+        <li>Give an agent short-term, long-term and summarised memory without blowing the context window.</li>
+        <li>Choose between chains, routers, parallel steps and orchestrators for a multi-step task.</li>
+        <li>Connect tools and data through MCP servers instead of writing one-off glue code.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before this:</strong> you learned to call <a href="../llm/index.html">LLMs</a> and to ground them in your documents with <a href="../rag/index.html">RAG</a>. Here, retrieval becomes just one tool the agent can choose to use.</p>
+      <p><strong>This step</strong> adds actions, which makes AI far more useful and far riskier. A wrong answer is annoying; a wrong action can send money to the wrong person.</p>
+      <p><strong>Next:</strong> <a href="../evals/index.html">Evals &amp; Guardrails</a>, where you measure whether your agent really works and stop it from doing harm.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this module → Evals &amp; Guardrails</span>
+      <p>Agents that act need checks: test sets, judges, guardrails and defences against prompt injection. <a href="../evals/index.html">Continue to Step 8: Evals &amp; Guardrails →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

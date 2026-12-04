@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Agents · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 36 AI agent terms, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="agents.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="agents" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Agents glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>36 terms from the Agents module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “agent”, “agent loop”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-C">C</a> · <a href="#letter-E">E</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-J">J</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-V">V</a> · <a href="#letter-W">W</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>Agent</dt>
+        <dd>An LLM that runs in a loop, choosing its own next action (usually a tool call) based on what it has seen so far, until it finishes or is stopped. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>Agent loop</dt>
+        <dd>The repeating cycle at the heart of every agent: the model thinks, calls a tool, reads the result, and goes round again until it answers or a stop rule fires. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>Autonomy</dt>
+        <dd>How much of the decision-making you hand to the model. More autonomy means more flexibility but less predictability and more risk. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Context window</dt>
+        <dd>The maximum amount of text (counted in tokens) a model can read in one call, including your prompt, the conversation and its reply. <a href="memory.html">→ Lesson 3: Memory</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Evaluator–optimizer</dt>
+        <dd>A loop where one LLM call produces a draft and another grades it against criteria and gives feedback, repeating until it passes or a round limit is hit. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Gate</dt>
+        <dd>A check in your code between steps of a workflow, such as 'is the outline 3 points long?'. If it fails, stop or retry before wasting more calls. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Host</dt>
+        <dd>In MCP, the AI application the user works in (a chat app, an IDE, an agent). It runs the model, creates MCP clients, and decides what the model may use. <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+        <dt>Human-in-the-loop</dt>
+        <dd>A design where the system pauses at important points so a person can check, approve, edit or reject what the AI is about to do. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-J">J</h2>
+      <dl>
+        <dt>JSON Schema</dt>
+        <dd>A standard way to describe the shape of JSON data: which fields exist, their types (string, number…), which are required, and allowed values. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Long-term memory</dt>
+        <dd>Facts saved outside the model (in a database or file) so they survive after the conversation ends, and are fetched back into the prompt when relevant. <a href="memory.html">→ Lesson 3: Memory</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>MCP client</dt>
+        <dd>In MCP, the connector inside the host that keeps one connection to one server: it does the handshake, lists what the server offers, and passes calls back and forth. <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+        <dt>MCP server</dt>
+        <dd>A program that offers tools, resources and prompts over MCP, for example a bus-times server or a files server. Any MCP host can connect to it. <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Observation</dt>
+        <dd>The result of a tool call, sent back to the model so it can decide the next step. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>Orchestrator</dt>
+        <dd>A pattern where one LLM (the orchestrator) decides at run time which subtasks are needed, hands them to worker LLM calls, and combines their results. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Parallel tool calls</dt>
+        <dd>When the model asks for two or more tools in a single reply, because they don't depend on each other. Your code can run them at the same time. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+        <dt>Parallelisation</dt>
+        <dd>Running several independent LLM calls at the same time, then combining the results. Saves waiting time; costs the same number of calls. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+        <dt>Planner</dt>
+        <dd>An LLM call that writes a step-by-step plan (a checklist) before any action is taken. An executor then works through it, and can ask for a new plan if a step fails. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+        <dt>Prompts</dt>
+        <dd>MCP prompts are ready-made prompt templates a server offers, which the user picks (often as a slash command or menu item). <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>Resources</dt>
+        <dd>MCP resources are read-only data identified by a URI (like file:///trips/plan.md or fares://dhaka-coxsbazar) that the app can attach as context. <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+        <dt>Routing</dt>
+        <dd>A pattern where one LLM call classifies the input and your code sends it to a specialised prompt, model or tool set for that kind of input. <a href="workflows.html">→ Lesson 4: Multi-Step Workflows</a></dd>
+        <dt>Running summary</dt>
+        <dd>A short running summary of older conversation turns, kept in the prompt instead of the full messages. Keeps the gist, loses detail. <a href="memory.html">→ Lesson 3: Memory</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Scratchpad</dt>
+        <dd>Working notes or task state an agent keeps during a job (plan, finished steps, intermediate results), usually stored by your code and shown to the model each turn. <a href="memory.html">→ Lesson 3: Memory</a></dd>
+        <dt>Short-term memory</dt>
+        <dd>What the model can use right now: the messages and notes your code puts into the current prompt. It's lost when the conversation ends unless you save it somewhere. <a href="memory.html">→ Lesson 3: Memory</a></dd>
+        <dt>Stdio transport</dt>
+        <dd>An MCP transport where the host starts the server as a program on the same computer and they exchange JSON messages through its standard input and output. <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+        <dt>Step limit</dt>
+        <dd>The most common stop rule: the maximum number of model turns an agent may take before your code ends the loop. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>Stop rule</dt>
+        <dd>A rule in your code that ends the agent loop even if the model hasn't finished: a maximum number of steps, a time or money budget, or a repeated-action check. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>stop_reason</dt>
+        <dd>A field on every model reply saying why it stopped: tool_use (please run my tool), end_turn (finished), max_tokens (ran out of room) and a few others. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+        <dt>Streamable HTTP</dt>
+        <dd>An MCP transport where the server runs on the network and the client sends JSON-RPC messages to it over HTTP(S); the server can reply with plain JSON or stream events. <a href="mcp.html">→ Lesson 5: MCP: Model Context Protocol</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Tool call</dt>
+        <dd>A structured request from the model to run one of your tools with specific inputs, for example search_buses(from='Dhaka', to='Cox's Bazar'). <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>Tool definition</dt>
+        <dd>The description of one tool you send to the model: its name, a plain-English description and a JSON Schema for its inputs. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+        <dt>tool_result block</dt>
+        <dd>A content block you send back to the model with the output of a tool. Its tool_use_id must match the id of the tool_use block it answers. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+        <dt>tool_use block</dt>
+        <dd>A content block in the model's reply that says: run this tool, with these inputs. It has an id, the tool name and an input object. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+        <dt>Tools</dt>
+        <dd>A function your code offers to the model, such as search_buses or get_weather. The model can ask for it to be run; your code actually runs it. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+        <dt>Truncation</dt>
+        <dd>Cutting the oldest messages when the conversation no longer fits. Cheap and simple, but whatever was in them is forgotten. <a href="memory.html">→ Lesson 3: Memory</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Validate the arguments</dt>
+        <dd>Checking the model's tool inputs before running anything: right types, sensible values, allowed IDs. Never trust them blindly. <a href="tool-calling.html">→ Lesson 2: Tool Calling</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-W">W</h2>
+      <dl>
+        <dt>Workflow</dt>
+        <dd>A fixed sequence of LLM calls and code steps, where your code decides the order. Predictable and easy to test. <a href="what-is-an-agent.html">→ Lesson 1: What is an Agent?</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
