@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How LLMs Work · AI Engineer Roadmap</title>
+  <meta name="description" content="Play the next-word game with a tiny real language model, see how pre-training, instruction tuning and RLHF turn a text predictor into an assistant, and learn why LLMs hallucinate.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/tiny-lm.js" defer></script>
+  <script src="js/how-llms-work.js" defer></script>
+</head>
+<body data-course="llm" data-page="lesson" data-lesson="how-llms-work">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>How LLMs Work</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A large language model reads your text and guesses the next small piece of text, again and again, using probabilities it learned by reading a huge amount of writing, then a little extra training teaches it to act like a helpful assistant.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain next-token prediction and how a whole answer grows one token at a time.</li>
+        <li>Describe the three training stages: pre-training, instruction tuning and learning from human preferences (RLHF).</li>
+        <li>Say why LLMs hallucinate and why they don't know recent news.</li>
+        <li>Tell open-weight models from API models, and what "7B" in a model name means.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="../dl/transformers.html">Transformers &amp; Attention</a> you met the network inside every modern chatbot. This lesson zooms out: what is that network actually <em>trained to do</em>, and how does a "guess the next word" machine end up answering your questions?</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Your aunt has listened to the same cricket commentary on the radio for thirty years. Start a sentence like "and he hits it high into the…" and she'll finish it: "…stands, that's a six!" She isn't looking at the match. She has simply heard so many commentaries that she knows what usually comes next.</p>
+      <p>An LLM is that aunt, except it has "heard" a large share of the public internet, many books and lots of code. It finishes text extremely well. But if you ask her about a match she never heard, she may still finish your sentence confidently, and get the score wrong. Keep that picture in mind: it explains both why LLMs are so useful and why they sometimes make things up.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-next">
+      <div class="viz-head"><h3>The next-word game</h3><span class="badge">Real tiny model</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">Start the sentence with</span>
+          <select id="nw-start" aria-label="How the sentence starts">
+            <option value="the rain">the rain</option>
+            <option value="my uncle">my uncle</option>
+            <option value="the tea stall">the tea stall</option>
+            <option value="in the evening">in the evening</option>
+            <option value="">(nothing: let the model start)</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn" id="nw-sample" type="button">Sample a word ▸</button>
+          <button class="btn ghost" id="nw-top" type="button">Take the top word</button>
+          <button class="btn ghost" id="nw-finish" type="button">Finish the sentence</button>
+          <button class="btn ghost" id="nw-undo" type="button">Undo</button>
+          <button class="btn ghost" id="nw-reset" type="button">Restart</button>
+        </div>
+      </div>
+      <div class="sentence" id="nw-sentence" aria-live="polite"></div>
+      <p class="sub">What the model thinks comes next · click a word to choose it yourself</p>
+      <div class="pbars" id="nw-bars"></div>
+      <div class="readout">
+        <span class="stat">Words added <b id="nw-n">0</b></span>
+        <span class="stat">Chance of this exact path <b id="nw-path">–</b></span>
+        <span class="stat" id="nw-seen-stat">Sentence in the training text? <b id="nw-seen">not finished</b></span>
+      </div>
+      <p class="challenge" id="ch-next"><span>Challenge: finish a sentence (reach the <strong>.</strong> end mark) that <strong>never appears in the training text</strong>, with at least 3 words added by you or the model. Notice how fluent it still sounds.</span></p>
+      <figcaption>This is a real but very small language model that runs in your browser. It counted which words follow which pairs of words in about 240 sentences about rain, tea and cricket in Chattogram. A real LLM does the same job, "score every possible next token", with a Transformer and billions of numbers. Dashed chips were picked even though the model gave them under 3%.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-stages">
+      <div class="viz-head"><h3>From text predictor to assistant</h3><span class="badge">Simulation</span></div>
+      <div class="stages" role="group" aria-label="Training stage">
+        <button class="stage" type="button" data-stage="0" aria-pressed="true"><strong>1. Pre-trained</strong><small>predicts the next token of web text</small></button>
+        <button class="stage" type="button" data-stage="1" aria-pressed="false"><strong>2. Instruction-tuned</strong><small>+ examples of questions and good answers</small></button>
+        <button class="stage" type="button" data-stage="2" aria-pressed="false"><strong>3. Preference-tuned</strong><small>+ humans ranking answers (RLHF)</small></button>
+      </div>
+      <div class="controls" style="border-top:1px solid var(--line)">
+        <label class="control"><span class="row">Send this prompt</span>
+          <select id="st-prompt" aria-label="Prompt to send">
+            <option value="0">What is the capital of Bangladesh?</option>
+            <option value="1">Who won yesterday's cricket match?</option>
+            <option value="2">Explain photosynthesis to a 10-year-old.</option>
+          </select></label>
+      </div>
+      <div class="pad">
+        <div class="bubble user" style="margin-left:auto" id="st-q"></div>
+        <div class="bubble assistant" style="margin-top:8px" id="st-a" aria-live="polite"></div>
+        <p class="note" style="padding:8px 0 0" id="st-why"></p>
+      </div>
+      <p class="sub">Your turn: be the human rater</p>
+      <p class="note" id="rt-q"></p>
+      <div class="pair" id="rt-pair"></div>
+      <div class="readout">
+        <span class="stat">Pair <b id="rt-i">1 / 3</b></span>
+        <span class="stat">Agreed with careful raters <b id="rt-score">0</b></span>
+        <button class="btn small" id="rt-next" type="button" disabled>Next pair ▸</button>
+        <button class="btn ghost small" id="rt-reset" type="button">Start again</button>
+      </div>
+      <p class="note" id="rt-why" aria-live="polite"></p>
+      <p class="challenge" id="ch-rate"><span>Challenge: rate all 3 pairs the way a careful human rater would (helpful, honest, faithful). Thousands of choices like yours are what stage 3 learns from.</span></p>
+      <figcaption>The replies are written by hand to show typical behaviour at each stage; they are not outputs from a real model. The pattern is real: a base model continues documents, instruction tuning teaches it to answer, and preference tuning makes answers more helpful and more honest.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Text becomes tokens.</strong> Your message is chopped into <span class="term" data-def="A small piece of text the model reads as one unit: a word, part of a word, a punctuation mark or a byte.">tokens</span>, small pieces such as "tea", "stall" or "ing". The next lesson is all about them.</li>
+      <li><strong>Score every possible next token.</strong> The model reads all the tokens so far and gives every token in its vocabulary a probability of coming next. This is <span class="term" data-def="The single job an LLM is trained for: given the text so far, give every possible next token a probability.">next-token prediction</span>. "the tea" → "stall" 55%, "at" 10%, "was" 8%…</li>
+      <li><strong>Pick one, append it, repeat.</strong> One token is chosen (the top one, or a random draw weighted by the probabilities), stuck onto the end, and the whole thing goes back in. Building output from your own previous output like this is called <span class="term" data-def="Generating one token at a time, where each new token is predicted from everything before it, including the tokens the model just wrote.">autoregressive</span> generation. It stops at a special end token or a length limit.</li>
+      <li><strong>Pre-training gives it knowledge.</strong> In <span class="term" data-def="The first and biggest training stage: the model learns to predict the next token on a huge pile of text (web pages, books, code). It costs weeks of computing on thousands of chips.">pre-training</span> the model sees trillions of tokens of text and is nudged, by <a href="../dl/backprop.html">backpropagation</a>, to predict each next token better. To predict well it has to pick up grammar, facts, styles and some reasoning. The result is a <span class="term" data-def="A model straight out of pre-training. It continues text like a document instead of answering like an assistant.">base model</span>: brilliant at continuing documents, but not yet an assistant.</li>
+      <li><strong>Instruction tuning teaches it to answer.</strong> Next it trains on many thousands of example conversations, a question followed by a good answer. This <span class="term" data-def="Extra training on example conversations (instruction → good response), so a base model learns to answer requests instead of just continuing text. Also called supervised fine-tuning (SFT).">instruction tuning</span> changes the habit from "continue the page" to "reply to the person".</li>
+      <li><strong>Human preferences polish it.</strong> People compare two answers and pick the better one. The model is then trained to produce answers people prefer: more helpful, more honest, safer. This is <span class="term" data-def="Reinforcement learning from human feedback: people rank pairs of answers, a scoring model learns their taste, and the LLM is trained to get higher scores. Similar methods use AI feedback or direct preference training.">RLHF</span> (reinforcement learning from human feedback) and its newer cousins.</li>
+      <li><strong>Why it sometimes makes things up.</strong> The model is always producing the most <em>plausible</em> continuation, not checking a database. When it lacks the fact, a fluent guess can still score highly, so you get a confident wrong answer: a <span class="term" data-def="When an LLM states something false or invented as if it were true, because a plausible-sounding continuation is not the same as a checked fact.">hallucination</span>. You saw this in the game: new sentences that sound right but were never in the training text.</li>
+      <li><strong>It only knows the past.</strong> Training data is collected up to some date, the <span class="term" data-def="The date after which a model has seen no training data. It doesn't know about later events unless you give it that information in the prompt or through a tool.">knowledge cutoff</span>. Anything after that, like yesterday's match, it can't know unless you put it in the prompt or give it a search tool (that's what <a href="../rag/why-rag.html">RAG</a> and <a href="../agents/tool-calling.html">tool calling</a> are for).</li>
+    </ol>
+
+    <h3>Model sizes and families</h3>
+    <p>A model's size is its number of <span class="term" data-def="The learned numbers (weights) inside a neural network. An LLM's parameters are what training adjusts; '7B' means about 7 billion of them.">parameters</span>. "Llama 3 8B" has about 8 billion; the biggest models have hundreds of billions or more. Bigger usually means more knowledge and better reasoning, but also slower and more expensive to run. Models come in two families of access:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th>Open-weight models</th><th>API models</th></tr></thead>
+      <tbody>
+        <tr><td>Examples</td><td>Llama, Mistral, Qwen, Gemma, DeepSeek</td><td>Claude, GPT, Gemini</td></tr>
+        <tr><td>How you use it</td><td>Download the <span class="term" data-def="An open-weight model is one whose trained parameters you can download and run on your own computer or server.">open weights</span> and run them on your own machine or server</td><td>Send text over the internet to the provider's <a href="model-apis.html">API</a>, pay per token</td></tr>
+        <tr><td>Good for</td><td>Privacy, offline use, full control, fine-tuning</td><td>Top quality, no hardware to manage, quick start</td></tr>
+        <tr><td>Watch out for</td><td>You need GPUs and the skill to run them</td><td>Your data leaves your computer; costs grow with use</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="example">
+      <h3>✍️ Worked example: the chance of one sentence</h3>
+      <p>The model in the game scores this path, starting from nothing. Each probability is "given everything before it":</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>So far</th><th>Next token</th><th>Probability</th></tr></thead>
+        <tbody>
+          <tr><td>(start)</td><td>the</td><td>0.513</td></tr>
+          <tr><td>the</td><td>tea</td><td>0.105</td></tr>
+          <tr><td>the tea</td><td>stall</td><td>0.555</td></tr>
+          <tr><td>the tea stall</td><td>. (end)</td><td>0.229</td></tr>
+        </tbody>
+      </table></div>
+      <p>The chance of the whole sentence is the product: 0.513 × 0.105 × 0.555 × 0.229 ≈ <strong>0.0068</strong>, or about 1 in 146. Long answers are made of hundreds of such choices, which is why two runs of the same prompt can drift apart. Lesson 4 shows how <a href="sampling.html">temperature</a> controls those choices.</p>
+      <p><strong>Size in memory.</strong> A 7-billion-parameter model stored with 2 bytes per parameter needs 7,000,000,000 × 2 = <strong>14 GB</strong> just to hold its weights. Squeezed to 4 bits (half a byte) each, it needs about <strong>3.5 GB</strong>, small enough for a good laptop. That squeezing is called <span class="term" data-def="Storing a model's numbers with fewer bits (for example 4 instead of 16) so it needs less memory and runs faster, at a small cost in quality.">quantisation</span>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"The model looks up answers in a database."</strong> It doesn't. Everything it "knows" is squeezed into its parameters as patterns, not stored as a list of facts it can check. That's why it can't tell you <em>where</em> a fact came from, and why it may invent a believable answer instead of saying "I don't know". If you need facts you can trust, give the model the source text (<a href="../rag/why-rag.html">RAG</a>) and ask it to quote from it.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <p>A language model defines the probability of a token sequence <var>x</var><sub>1</sub>…<var>x</var><sub><var>n</var></sub> with the chain rule of probability:</p>
+      <div class="formula"><var>P</var>(<var>x</var><sub>1</sub>, …, <var>x</var><sub><var>n</var></sub>) = ∏<sub><var>t</var>=1</sub><sup><var>n</var></sup> <var>P</var>(<var>x</var><sub><var>t</var></sub> | <var>x</var><sub>1</sub>, …, <var>x</var><sub><var>t</var>−1</sub>)</div>
+      <p>Pre-training minimises the average <strong>cross-entropy</strong>: −log <var>P</var>(true next token | context), over every position of every training document. A perfect guess costs 0, a 50% guess costs 0.69, a 1% guess costs 4.6. The Transformer computes all positions in parallel during training thanks to the causal mask, but must generate one token at a time at use time.</p>
+      <p><strong>Instruction tuning</strong> (supervised fine-tuning) uses the same loss, but only on the answer part of example conversations. <strong>RLHF</strong> trains a reward model <var>r</var>(prompt, answer) from human comparisons, then updates the LLM to raise expected reward while a penalty keeps it close to the instruction-tuned model, so it doesn't drift into odd text that merely games the reward. Newer recipes such as DPO (direct preference optimisation) skip the separate reward model, and some use AI-written feedback guided by written principles.</p>
+      <p><strong>Our tiny model</strong> is a trigram model: <var>P</var>(<var>w</var><sub><var>t</var></sub> | <var>w</var><sub><var>t</var>−2</sub>, <var>w</var><sub><var>t</var>−1</sub>) from counts, blended with bigram and single-word counts so unseen pairs still get a small chance. It only looks back two words. A Transformer looks back over the whole context window, which is the subject of <a href="context-windows.html">lesson 3</a>.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Every chatbot, from the one in your phone's keyboard suggesting the next word to ChatGPT, Claude and Gemini, runs this same predict-append-repeat loop. When a Daraz seller uses an AI tool to draft product descriptions, or a bank's help bot answers questions about bKash limits, the model is predicting likely text. That's why good products give the model the real facts (price lists, policies) in the prompt rather than trusting its memory.</p>
+    </div>
+
+    <details class="code"><summary>For coders: a next-word model in 20 lines of Python</summary>
+<pre><code>import random
+from collections import Counter, defaultdict
+
+text = """the rain fell on the roof . the tea was hot . the rain stopped .
+the tea stall was busy . my uncle drinks tea at the stall ."""
+words = text.split()
+
+# 1) "Pre-training": count which word follows which (a bigram model)
+follows: dict[str, Counter] = defaultdict(Counter)
+for a, b in zip(words, words[1:]):
+    follows[a][b] += 1
+
+def next_word_probs(word: str) -&gt; dict[str, float]:
+    counts = follows[word]
+    total = sum(counts.values())
+    return {w: n / total for w, n in counts.items()}
+
+print(next_word_probs("the"))   # rain 0.33, roof 0.17, tea 0.33, stall 0.17
+
+# 2) Autoregressive generation: pick a word, append it, repeat
+random.seed(7)
+sentence = ["the"]
+while sentence[-1] != "." and len(sentence) &lt; 15:
+    probs = next_word_probs(sentence[-1])
+    sentence.append(random.choices(list(probs), weights=list(probs.values()))[0])
+print(" ".join(sentence))      # the rain fell on the tea stall was busy .
+# ^ fluent-ish, never in the training text: a tiny "hallucination"
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What is an LLM actually trained to do during pre-training?</p>
+        <div class="opts">
+          <button class="opt">Look up facts in a database and copy them out.</button>
+          <button class="opt">Answer questions politely.</button>
+          <button class="opt">Predict the next token of real text, over and over.</button>
+          <button class="opt">Translate everything into English first.</button>
+        </div>
+        <p class="explain">Pre-training is pure next-token prediction on a huge amount of text. Answering politely comes later, from instruction tuning and preference tuning.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You ask a base model (pre-trained only) "What is the capital of Bangladesh?" What is it most likely to do?</p>
+        <div class="opts">
+          <button class="opt">Continue the text like a document, for example by writing more quiz questions.</button>
+          <button class="opt">Refuse to answer.</button>
+          <button class="opt">Search the web.</button>
+          <button class="opt">Reply "Dhaka" and stop, every time.</button>
+        </div>
+        <p class="explain">A base model has learned to continue documents. A question often appears in a list of questions on the web, so continuing the list is a very plausible next step. Instruction tuning fixes this habit.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Why do LLMs sometimes state false things confidently?</p>
+        <div class="opts">
+          <button class="opt">They were trained on mostly false text.</button>
+          <button class="opt">They lie on purpose to save tokens.</button>
+          <button class="opt">Their database is out of date.</button>
+          <button class="opt">They produce plausible continuations, and a fluent guess can look just like a fact.</button>
+        </div>
+        <p class="explain">There's no fact-checking step inside the model. It writes what is likely to come next. When it doesn't know, a believable guess is often still the likely text. That's a hallucination.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>A model has a knowledge cutoff of last year. A user asks about this morning's flood warning in Sylhet. What's the right fix?</p>
+        <div class="opts">
+          <button class="opt">Ask the model to try harder.</button>
+          <button class="opt">Put the current warning text in the prompt, or give the model a search tool.</button>
+          <button class="opt">Use a bigger model with more parameters.</button>
+          <button class="opt">Raise the temperature.</button>
+        </div>
+        <p class="explain">No amount of size or effort gives the model information it never saw. You have to supply fresh facts in the context, directly or through retrieval and tools.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Roughly how much memory do the weights of a 13-billion-parameter model need at 2 bytes per parameter?</p>
+        <div class="opts">
+          <button class="opt">13 MB</button>
+          <button class="opt">2 GB</button>
+          <button class="opt">26 GB</button>
+          <button class="opt">13 TB</button>
+        </div>
+        <p class="explain">13,000,000,000 × 2 bytes = 26,000,000,000 bytes ≈ 26 GB. At 4 bits per parameter it would be about 6.5 GB.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>An LLM does one thing: <strong>score every possible next token</strong>, pick one, append it, repeat.</li>
+        <li><strong>Pre-training</strong> on huge text gives knowledge; <strong>instruction tuning</strong> teaches it to answer; <strong>RLHF</strong> makes answers more helpful and honest.</li>
+        <li>It writes what's <strong>plausible</strong>, not what's checked, so it can <strong>hallucinate</strong>, and it knows nothing after its <strong>knowledge cutoff</strong>.</li>
+        <li><strong>Open-weight</strong> models run on your hardware; <strong>API</strong> models run on the provider's and you pay per token.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

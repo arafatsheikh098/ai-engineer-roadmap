@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Context Windows · AI Engineer Roadmap</title>
+  <meta name="description" content="Fill a model's context window message by message, choose what to drop or summarise when it overflows, see 'lost in the middle', and watch cost grow as chat history is re-sent.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪟</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/context-windows.js" defer></script>
+</head>
+<body data-course="llm" data-page="lesson" data-lesson="context-windows">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Context Windows</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>The context window is the most tokens a model can handle in one request, counting your instructions, the whole chat history, any documents and the reply it writes, so when a conversation grows you must decide what to keep, drop or summarise.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain the context window as the model's working memory, shared by input and output.</li>
+        <li>Choose a strategy for overflow: drop old turns, pin the system prompt, or summarise.</li>
+        <li>Explain "lost in the middle" and why long prompts cost more money and time.</li>
+        <li>Decide when a long-context model is enough and when you need RAG.</li>
+      </ul>
+    </div>
+
+    <p>You now know text is counted in <a href="tokens.html">tokens</a>. Here's the catch: an LLM has <strong>no memory between requests</strong>. A chat app only <em>looks</em> like it remembers you because it sends the whole conversation again with every new message. Everything the model can "see" has to fit in one window.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A sharp shopkeeper at a busy stall in New Market keeps a small notepad. Every time a customer speaks, he flips through the notepad from the top before answering. The notepad has a fixed number of pages. When it's full, he has to tear out pages. Tear out the first page, where the owner wrote "never give refunds after 3 days", and he'll start promising refunds. Tear out the page with your order number, and he'll guess it.</p>
+      <p>A smart shopkeeper keeps the owner's rules page clipped to the front, and when pages run out he writes a one-line summary of the old ones before tearing them out. That's the whole lesson.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-ctx">
+      <div class="viz-head"><h3>A chat filling the window</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">Window size</span>
+          <select id="cw-size" aria-label="Context window size in tokens">
+            <option value="800">800 tokens (roomy)</option>
+            <option value="500">500 tokens</option>
+            <option value="300">300 tokens (tight)</option>
+          </select></label>
+        <label class="control"><span class="row">When it overflows</span>
+          <select id="cw-strat" aria-label="Overflow strategy">
+            <option value="none">Send everything (no strategy)</option>
+            <option value="drop">Drop the oldest messages</option>
+            <option value="pin">Pin the system prompt, drop old turns</option>
+            <option value="sum">Pin the system prompt, summarise old turns</option>
+          </select></label>
+        <label class="control"><span class="row">Reserved for the reply (max_tokens) <output data-digits="0"></output></span>
+          <input type="range" id="cw-out" min="20" max="200" step="5" value="80" aria-label="Tokens reserved for the reply"></label>
+      </div>
+      <div class="ctx-wrap">
+        <div class="ctx-bar" id="cw-bar" role="img" aria-label="Context window usage bar: system prompt, summary, messages and the space reserved for the reply"></div>
+        <div class="ctx-legend"><span><i class="sys"></i>system prompt</span><span><i class="summary"></i>summary</span><span><i class="user"></i>user</span><span><i class="assistant"></i>assistant</span><span><i class="out"></i>reserved for the reply</span></div>
+      </div>
+      <div class="chat" id="cw-chat" aria-live="polite"></div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn" id="cw-next" type="button">Next message ▸</button>
+          <button class="btn ghost" id="cw-all" type="button">Jump to the last question</button>
+          <button class="btn ghost" id="cw-reset" type="button">Restart</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Exchange <b id="cw-turn">–</b></span>
+        <span class="stat">Window used <b id="cw-used">–</b></span>
+        <span class="stat">Dropped <b id="cw-dropped">–</b></span>
+      </div>
+      <p class="note" id="cw-verdict" aria-live="polite"></p>
+      <p class="challenge" id="ch-ctx"><span>Challenge: with the <strong>300-token</strong> window, reach the last question and get a reply that <strong>knows the order number</strong>, <strong>keeps the shop's rules</strong> and <strong>isn't cut off</strong>.</span></p>
+      <figcaption>A simulation with tiny, made-up window sizes so you can see every message. Token counts are estimates (about 4 characters per token, plus a few for formatting). Real windows hold from tens of thousands to over a million tokens, but they fill up in exactly the same way with long documents or long agent runs.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-long">
+      <div class="viz-head"><h3>Long prompts: lost in the middle, and the growing bill</h3><span class="badge">Interactive</span></div>
+      <div class="split">
+        <div>
+          <p class="sub">Lost in the middle (illustrative)</p>
+          <div class="viz-stage short"><canvas id="lm-canvas" aria-label="Line chart: the chance a model uses a key fact, by where the fact sits in a long prompt. High at the start and end, lower in the middle."></canvas></div>
+          <div class="controls">
+            <label class="control"><span class="row">Fact position <output data-digits="0" data-suffix="%"></output></span>
+              <input type="range" id="lm-pos" min="0" max="100" step="1" value="50" aria-label="Where the key fact sits in the prompt"></label>
+            <label class="control"><span class="row">Prompt length <output data-manual id="lm-len-out">long</output></span>
+              <input type="range" id="lm-len" min="0" max="1" step="0.1" value="0.7" aria-label="How long the prompt is"></label>
+          </div>
+          <div class="readout"><span class="stat">Chance the fact is used <b id="lm-val">–</b></span></div>
+        </div>
+        <div>
+          <p class="sub">Every turn re-sends the history</p>
+          <div class="viz-stage short"><canvas id="cg-canvas" aria-label="Bar chart: input tokens sent on each turn of a chat. Keeping everything grows every turn; keeping only recent turns levels off."></canvas></div>
+          <div class="controls">
+            <label class="control"><span class="row">Turns in the chat <output data-digits="0"></output></span>
+              <input type="range" id="cg-turns" min="5" max="50" step="1" value="20" aria-label="Number of turns"></label>
+            <label class="control"><span class="row">Tokens per message <output data-digits="0"></output></span>
+              <input type="range" id="cg-tok" min="50" max="500" step="10" value="100" aria-label="Tokens per message"></label>
+            <label class="control"><span class="row">Past turns kept <output data-manual id="cg-keep-out">all</output></span>
+              <input type="range" id="cg-keep" min="1" max="50" step="1" value="50" aria-label="How many past turns to keep (far right means all)"></label>
+          </div>
+          <div class="readout">
+            <span class="stat">Total input tokens <b id="cg-total">–</b></span>
+            <span class="stat">vs keep-everything <b id="cg-share">–</b></span>
+            <span class="stat">Cost at an example $3 / M <b id="cg-cost">–</b></span>
+          </div>
+        </div>
+      </div>
+      <p class="challenge" id="ch-cost"><span>Challenge: make a <strong>30-turn</strong> chat send <strong>at most 40%</strong> of the keep-everything tokens, while still keeping <strong>at least 4 past turns</strong>.</span></p>
+      <figcaption>Left: an illustrative curve with the shape reported in the "Lost in the Middle" study (Liu et al., 2023); exact numbers differ by model and task, and newer models handle long contexts much better, but putting key facts at the start or end is still a good habit. Right: real arithmetic with a 200-token system prompt; the price is an example price, not a real one.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>One window per request.</strong> The <span class="term" data-def="The maximum number of tokens a model can handle in one request: system prompt, chat history, documents, the new message and the reply, all together.">context window</span> is the model's working memory for a single call. Everything it should consider must be inside it: the <span class="term" data-def="Instructions sent with every request that set the model's role, rules and style, separate from the user's messages.">system prompt</span>, earlier messages, pasted documents, tool results and your new question.</li>
+      <li><strong>The reply shares the space.</strong> The answer the model writes also lives in the window. APIs make you set <span class="term" data-def="An API setting that caps how many tokens the model may write in its reply. If the reply hits the cap, it stops mid-way.">max_tokens</span>, the most it may write. Input + max_tokens must fit; and if the reply hits max_tokens it stops mid-sentence.</li>
+      <li><strong>The model is stateless.</strong> It remembers nothing between calls. Your app keeps the chat history and sends it again every turn. So a long chat sends more and more tokens each time.</li>
+      <li><strong>When it overflows, something must go.</strong> Send too much and the API rejects the request. Your options: <strong>drop</strong> the oldest messages (simple, but you lose facts), <strong>pin</strong> the system prompt so the rules never fall out, and <strong>summarise</strong> old turns into a short note (keeps the key facts for far fewer tokens). Many apps combine all three. Dropping things from the front is called <span class="term" data-def="Cutting text to fit a limit, usually by removing the oldest messages or the end of a document. Whatever is cut, the model can no longer see.">truncation</span>.</li>
+      <li><strong>Long isn't the same as well-read.</strong> Models tend to use facts at the start and end of a long prompt more reliably than facts buried in the middle. This is called <span class="term" data-def="The finding that LLMs use information at the start and end of a long prompt more reliably than information in the middle.">lost in the middle</span>. Put instructions and key facts near the top or the bottom, not lost in page 40.</li>
+      <li><strong>Longer costs more and is slower.</strong> You pay for every input token on every call, and the model must read them all before the first word of the reply appears. That first-word wait is the <span class="term" data-def="How long you wait for a response. For LLMs it grows with the number of input tokens to read and output tokens to write.">latency</span> users feel. Re-sending a growing history makes a long chat's total cost grow much faster than its length.</li>
+      <li><strong>Long-context model or RAG?</strong> Windows of hundreds of thousands of tokens can swallow a whole book. That's great for one-off reading. But if you have thousands of documents, or answer many questions, it's cheaper, faster and often more accurate to fetch only the relevant few pages for each question. That is <a href="../rag/why-rag.html">retrieval-augmented generation (RAG)</a>, the next module.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: will it fit?</h3>
+      <p>A study-helper app uses a model with an <strong>8,000-token</strong> window (small, to keep the numbers easy).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Part</th><th>Tokens</th></tr></thead>
+        <tbody>
+          <tr><td>System prompt (rules, tone)</td><td>500</td></tr>
+          <tr><td>Chat history so far</td><td>6,200</td></tr>
+          <tr><td>New question</td><td>300</td></tr>
+          <tr><td>max_tokens reserved for the reply</td><td>2,000</td></tr>
+          <tr><td><strong>Total</strong></td><td><strong>9,000</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>9,000 − 8,000 = <strong>1,000 tokens too many</strong>. Options: drop the oldest turns until at least 1,000 tokens are gone; or replace, say, 2,500 tokens of old turns with a 200-token summary, which frees 2,300 and keeps the key facts; or lower max_tokens to 1,000 if answers are always short. Keep the 500-token system prompt pinned in every option.</p>
+      <p><strong>Cost of a growing chat.</strong> With a 200-token system prompt and 100-token messages, turn <var>t</var> sends 200 + 200(<var>t</var> − 1) + 100 tokens. Over 30 turns that sums to 30 × 300 + 200 × (0 + 1 + … + 29) = 9,000 + 87,000 = <strong>96,000 tokens</strong>, though the chat itself is only 6,000 tokens long. Keeping just the last 4 turns brings it to <strong>31,000</strong>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"The chatbot remembers our conversation."</strong> The model doesn't. The app re-sends the conversation each time, and only what's inside the window counts. When an assistant seems to "remember" you across days, the app has stored notes somewhere and pasted them back into the prompt. That's <a href="../agents/memory.html">memory</a>, built by engineers on top of the window.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Why long contexts are expensive</h3>
+      <p>In a Transformer, every token attends to every earlier token, so the attention work for <var>n</var> tokens grows roughly like <var>n</var><sup>2</sup>. Engineering tricks (efficient attention kernels, caching the keys and values of earlier tokens, which is called the KV cache) keep this practical, but reading 200,000 tokens is still far more work than reading 2,000.</p>
+      <p><strong>Total tokens over a chat.</strong> With system prompt <var>S</var>, messages of <var>m</var> tokens and full history, turn <var>t</var> sends <var>S</var> + (2<var>t</var> − 1)<var>m</var>, so <var>T</var> turns send <var>TS</var> + <var>T</var><sup>2</sup><var>m</var> in total: quadratic in the number of turns. Keeping only the last <var>k</var> turns caps each request at <var>S</var> + (2<var>k</var> + 1)<var>m</var>, so the total becomes linear.</p>
+      <p><strong>Prompt caching.</strong> Because each turn re-sends the same prefix (system prompt + old turns), providers offer <em>prompt caching</em>: the processed prefix is kept for a few minutes and re-used at a discount and with less delay. It only works if the start of the prompt stays byte-for-byte identical, another reason to keep the system prompt fixed and pinned at the front. Some APIs can also compact (summarise) old context for you on the server.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Customer-support bots for shops and banks, study helpers that read a whole textbook chapter, coding assistants that load many files, and agents that run for hours all hit the window. Products handle it the same way you just did: pin the rules, summarise old turns, and fetch only the documents that matter (RAG). When a long ChatGPT or Claude chat starts "forgetting" early details, you're watching truncation or summarisation at work.</p>
+    </div>
+
+    <details class="code"><summary>For coders: keep a chat inside a token budget</summary>
+<pre><code>import anthropic
+
+client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY from the environment
+SYSTEM = "You are Mina, the helper for Rahim's Mango Shop. Refunds only within 3 days."
+BUDGET = 150_000                        # input tokens we allow ourselves per request
+
+def rough_tokens(text: str) -&gt; int:
+    return len(text) // 4 + 4           # quick estimate; use client.messages.count_tokens to be exact
+
+def trim(history: list[dict], budget: int) -&gt; list[dict]:
+    """Drop the oldest user+assistant pairs until the history fits. The system prompt is
+    sent separately, so it is always 'pinned'. The first message must stay a user turn."""
+    kept = list(history)
+    while sum(rough_tokens(m["content"]) for m in kept) + rough_tokens(SYSTEM) &gt; budget and len(kept) &gt; 1:
+        kept = kept[2:]                 # remove one exchange (user + assistant)
+    return kept
+
+history: list[dict] = []
+
+def chat(user_text: str) -&gt; str:
+    history.append({"role": "user", "content": user_text})
+    reply = client.messages.create(
+        model="claude-opus-5-5",
+        max_tokens=16000,               # room for the reply; it shares the window with the input
+        system=SYSTEM,
+        messages=trim(history, BUDGET),
+    )
+    text = "".join(b.text for b in reply.content if b.type == "text")
+    history.append({"role": "assistant", "content": text})
+    print(reply.usage.input_tokens, "tokens in,", reply.usage.output_tokens, "out")
+    return text
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A model has a 10,000-token window. Your input is 9,000 tokens and you set max_tokens to 2,000. What happens?</p>
+        <div class="opts">
+          <button class="opt">It works; only the input counts.</button>
+          <button class="opt">The model reads the first 10,000 characters.</button>
+          <button class="opt">It doesn't fit: input plus the reply budget is 11,000 tokens, so you must trim input or lower max_tokens.</button>
+          <button class="opt">The reply is automatically translated to save tokens.</button>
+        </div>
+        <p class="explain">Input and output share the window. 9,000 + 2,000 = 11,000 &gt; 10,000. Trim the input or reserve less for the reply.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Your bot drops the oldest messages when the window fills, and after a while it starts ignoring its rules. Why?</p>
+        <div class="opts">
+          <button class="opt">The system prompt was the oldest text, so it was dropped first. Pin it.</button>
+          <button class="opt">The model got tired.</button>
+          <button class="opt">The temperature drifted up.</button>
+          <button class="opt">The API forgot the API key.</button>
+        </div>
+        <p class="explain">Naive "drop from the front" removes the rules first. Keep the system prompt separate and always send it.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Where should you put the single most important instruction in a very long prompt?</p>
+        <div class="opts">
+          <button class="opt">Exactly in the middle, so it's surrounded by context.</button>
+          <button class="opt">It doesn't matter at all.</button>
+          <button class="opt">Hidden in a footnote.</button>
+          <button class="opt">Near the start or the end, where models use information most reliably.</button>
+        </div>
+        <p class="explain">The "lost in the middle" effect means facts buried in the middle of long prompts get used less reliably. Start and end are safer.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why does a 40-turn chat cost much more than 40 times a single message?</p>
+        <div class="opts">
+          <button class="opt">Providers charge a fee per turn.</button>
+          <button class="opt">Each turn re-sends the whole history, so later turns send far more input tokens.</button>
+          <button class="opt">Long chats use a more expensive model.</button>
+          <button class="opt">They don't; cost is per message.</button>
+        </div>
+        <p class="explain">Turn 40 sends turns 1 to 39 again. Summed over the chat, input grows roughly with the square of the number of turns, unless you trim or summarise.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A company has 20,000 policy documents and wants a bot that answers staff questions. Best approach?</p>
+        <div class="opts">
+          <button class="opt">Paste all 20,000 documents into every request.</button>
+          <button class="opt">Hope the model memorised them during pre-training.</button>
+          <button class="opt">Retrieve the few most relevant passages per question and put only those in the prompt (RAG).</button>
+          <button class="opt">Set max_tokens very high.</button>
+        </div>
+        <p class="explain">That much text won't fit, and even if it did it would be slow and costly. RAG sends just what each question needs.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>The <strong>context window</strong> is the model's working memory for one request. Input and output <strong>share</strong> it.</li>
+        <li>The model is <strong>stateless</strong>: your app re-sends the history, so long chats cost more and more.</li>
+        <li>On overflow: <strong>pin the system prompt</strong>, <strong>summarise</strong> old turns, drop what's left.</li>
+        <li>Key facts go at the <strong>start or end</strong>; for big document collections use <strong>RAG</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

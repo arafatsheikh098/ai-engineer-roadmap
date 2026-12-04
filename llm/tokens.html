@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tokens · AI Engineer Roadmap</title>
+  <meta name="description" content="Type into a live teaching tokenizer, watch text split into coloured tokens, see why Bangla and emoji cost more tokens than English, and predict byte-pair-encoding merges step by step.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/tiny-lm.js" defer></script>
+  <script src="js/tokens.js" defer></script>
+</head>
+<body data-course="llm" data-page="lesson" data-lesson="tokens">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Tokens</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Before an LLM reads anything, a tokenizer chops your text into tokens (common words, word pieces or raw bytes), and the number of tokens decides how much you pay, how long you wait and how much fits in the model's memory.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain what a token is and how tokens differ from words and characters.</li>
+        <li>Describe byte-pair encoding (BPE) in plain words, and do a few merges by hand.</li>
+        <li>Explain why Bangla, emoji and long numbers usually cost more tokens than plain English.</li>
+        <li>Estimate the token count and cost of a piece of text.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="how-llms-work.html">How LLMs Work</a> we said the model predicts the next <em>token</em>. Now we open that box. Everything about using LLMs in practice, from price to speed to "your message is too long", is counted in tokens.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of sending a telegram in the old days, when the post office charged per word. Now imagine a post office that charges per <em>chunk</em>, and has a chart of chunks it knows. Everyday English words like "tea" and "station" are one chunk each. A rare word like "Karnaphuli" is three or four chunks. And for a script the office rarely sees, like Bangla, it might have to spell out the letters piece by piece, sometimes even splitting one letter into smaller parts.</p>
+      <p>Same message, very different bill. That chunk chart is the tokenizer's vocabulary, and it's built from whatever text the tokenizer was trained on.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-tok">
+      <div class="viz-head"><h3>A live teaching tokenizer</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <div class="btn-row" id="tk-presets" aria-label="Example texts">
+          <button class="btn ghost small" type="button" data-p="en">English</button>
+          <button class="btn ghost small" type="button" data-p="bn">Bangla (same meaning)</button>
+          <button class="btn ghost small" type="button" data-p="code">Python code</button>
+          <button class="btn ghost small" type="button" data-p="num">Numbers</button>
+          <button class="btn ghost small" type="button" data-p="emoji">Emoji</button>
+        </div>
+        <label class="control"><span class="row">Merges learned (vocabulary = 256 bytes + merges) <output data-digits="0"></output></span>
+          <input type="range" id="tk-k" min="0" max="900" step="10" value="900" aria-label="Number of merges the tokenizer may use"></label>
+      </div>
+      <div class="pad">
+        <label for="tk-text" class="sub" style="padding:0 0 6px;display:block">Type anything</label>
+        <textarea id="tk-text" class="llm-text" rows="3" spellcheck="false">The tea stall near the station is busy when the rain stops.</textarea>
+        <div class="chips" id="tk-chips" style="margin-top:10px" aria-live="polite"></div>
+        <p class="tok-ids" id="tk-ids" style="margin:8px 0 0"></p>
+      </div>
+      <div class="readout">
+        <span class="stat">Characters <b id="tk-chars">–</b></span>
+        <span class="stat">Words <b id="tk-words">–</b></span>
+        <span class="stat">UTF-8 bytes <b id="tk-bytes">–</b></span>
+        <span class="stat good">Tokens <b id="tk-n">–</b></span>
+        <span class="stat">Characters per token <b id="tk-ratio">–</b></span>
+        <span class="stat">Vocabulary <b id="tk-vocab">–</b></span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Example price ($ per million input tokens) <output data-digits="1"></output></span>
+          <input type="range" id="tk-price" min="0.5" max="20" step="0.5" value="3" aria-label="Example price in dollars per million tokens"></label>
+        <span class="stat">10,000 messages like this would cost <b id="tk-cost">–</b> <small class="muted">(example price)</small></span>
+      </div>
+      <p class="challenge" id="ch-tok"><span>Challenge: type an English sentence of <strong>at least 6 words where every word is exactly one token</strong> (full vocabulary, letters and ordinary punctuation only). Hint: this tokenizer learned from sentences about tea, rain and cricket, and real sentences start with a capital letter.</span></p>
+      <figcaption><strong>This is a teaching tokenizer, not any provider's real one.</strong> It is a real byte-level BPE, trained in your browser on about 240 English sentences (repeated 3 times) plus 22 Bangla sentences, roughly the mix of a web crawl. <strong>␣</strong> marks a token that starts with a space. A dashed red chip with &lt;hex&gt; is raw bytes: part of a character the tokenizer never learned to merge. Drag the merges slider to 0 and every byte becomes its own token.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-merge">
+      <div class="viz-head"><h3>Be the BPE trainer: predict the next merge</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">Training corpus</span>
+          <select id="mg-corpus" aria-label="Training corpus">
+            <option value="tea">tea ×5, team ×2, ten ×3</option>
+            <option value="cha">cha ×5, chai ×4, chal ×3, chhata ×2</option>
+            <option value="bus">bus ×4, busy ×3, use ×3, user ×2</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn ghost" id="mg-auto" type="button">Let the machine merge ▸</button>
+          <button class="btn ghost" id="mg-reset" type="button">Reset</button>
+        </div>
+      </div>
+      <p class="sub">The corpus, split into the current tokens</p>
+      <div class="corpus-row" id="mg-words"></div>
+      <p class="sub">Neighbouring pairs (alphabetical) · counts hidden until you guess</p>
+      <div class="table-wrap"><table class="pairs-table" id="mg-pairs">
+        <thead><tr><th>Pair</th><th>Times it appears</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="note" id="mg-msg" aria-live="polite"></p>
+      <div class="readout">
+        <span class="stat">Merges done <b id="mg-step">0</b></span>
+        <span class="stat">Correct in a row <b id="mg-streak">0</b></span>
+        <span class="stat">Vocabulary <b id="mg-vocab">–</b></span>
+      </div>
+      <p class="challenge" id="ch-merge"><span>Challenge: predict <strong>3 merges in a row</strong> correctly. Count each pair across every word, and remember a word that appears 5 times counts 5 times.</span></p>
+      <figcaption>This is exactly the BPE training loop, at toy size. Real tokenizers repeat it tens of thousands of times on billions of words and stop at a chosen vocabulary size, for example around 50,000 to 200,000 tokens.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Computers store text as bytes.</strong> Every character is saved as 1 to 4 bytes in <span class="term" data-def="The standard way to store text as bytes. English letters take 1 byte each, Bangla letters 3 bytes, most emoji 4 bytes.">UTF-8</span>. An English letter is 1 byte, a Bangla letter is 3 bytes, an emoji is usually 4.</li>
+      <li><strong>Start with single bytes.</strong> A byte-level tokenizer begins with a <span class="term" data-def="The fixed list of all tokens a model knows. Each one has an ID number, its position in the list.">vocabulary</span> of the 256 possible bytes. So <em>any</em> text can be written down, even emoji it has never seen. It just costs many tokens.</li>
+      <li><strong>Merge the most common pair, again and again.</strong> Count every neighbouring pair in the training text, glue the most frequent pair into a new token, and repeat. This is <span class="term" data-def="Byte-pair encoding: build a vocabulary by repeatedly merging the most frequent neighbouring pair of pieces. Common words end up as one token, rare words as several.">byte-pair encoding (BPE)</span>. Pieces grow from bytes to letters to syllables to whole common words like " station".</li>
+      <li><strong>Encode new text with the same merges.</strong> To tokenize your message, the tokenizer applies its learned merges in the order it learned them. Each resulting <span class="term" data-def="A small piece of text the model reads as one unit: a word, part of a word, a punctuation mark or a byte.">token</span> is swapped for its <span class="term" data-def="The whole number that identifies a token: its position in the vocabulary. The model only ever sees these numbers.">token ID</span>, and those numbers are what the model actually receives.</li>
+      <li><strong>Tokens are not words.</strong> Common words are one token, often with their leading space (" tea"). Rare words, names and typos split into pieces. Numbers often split into single digits or small groups. As a rough rule for English, <strong>1 token ≈ 4 characters ≈ ¾ of a word</strong>.</li>
+      <li><strong>Other scripts pay more.</strong> Tokenizers are trained mostly on English, so they learn few shortcuts for Bangla, Hindi, Arabic and many other scripts. Each Bangla letter also starts as 3 bytes. Same meaning, often 2 to 3 times the tokens, sometimes more.</li>
+      <li><strong>Tokens drive cost and limits.</strong> APIs charge per token (input and output priced separately), measure speed in tokens per second, and cap how many tokens fit in the <a href="context-windows.html">context window</a>. Each model family has its own tokenizer, so the same text gives different counts on different models.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: counting and costing</h3>
+      <p><strong>Three merges by hand.</strong> Corpus: tea ×5, team ×2, ten ×3 (the first preset above).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Step</th><th>Pair counts</th><th>Merge</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>t·e 5+2+3 = 10, e·a 7, e·n 3, a·m 2</td><td><strong>t + e → te</strong></td></tr>
+          <tr><td>2</td><td>te·a 7, te·n 3, a·m 2</td><td><strong>te + a → tea</strong></td></tr>
+          <tr><td>3</td><td>te·n 3, tea·m 2</td><td><strong>te + n → ten</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Estimating a bill.</strong> A shop's product catalogue has 1,200 English words. Using the rule of thumb (¾ word per token): 1,200 ÷ 0.75 = <strong>1,600 tokens</strong>. At an <em>example price</em> of $3 per million input tokens, sending it once costs 1,600 × 3 ÷ 1,000,000 = <strong>$0.0048</strong>. Sending it with every one of 5,000 customer questions a day: 0.0048 × 5,000 = <strong>$24 a day</strong>. If the same catalogue were in Bangla and needed 2.5× the tokens, that becomes <strong>$60 a day</strong>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"A token is a word"</strong> or <strong>"a token is a character".</strong> It's neither. It's whatever chunk the tokenizer learned. "tea" is 1 token, "Karnaphuli" might be 3, "😄" might be 4 bytes-as-tokens, and a 10-digit phone number might be 10. This is also why LLMs are clumsy at spelling and counting letters: they don't see letters, they see token IDs.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Inside real tokenizers</h3>
+      <p><strong>Pre-tokenisation.</strong> Before BPE, text is split by a pattern so merges never cross certain boundaries: words keep their leading space, digits are grouped (often 1 to 3 at a time), punctuation is separate. Our teaching tokenizer uses the same idea.</p>
+      <p><strong>Encoding order.</strong> For each chunk, repeatedly find the adjacent pair whose merge was learned <em>earliest</em> (lowest rank) and merge it, until no learned pair remains. That's the GPT-2 style. SentencePiece (used by many open-weight models) can run BPE or a "unigram" model on raw text with spaces as "▁", plus byte fallback for unknown characters.</p>
+      <p><strong>The cost of a script.</strong> If a tokenizer averages <var>c</var> characters per token on a language, a text of <var>n</var> characters costs about <var>n</var>/<var>c</var> tokens. English often gets <var>c</var> ≈ 4; poorly covered scripts can drop to <var>c</var> ≈ 1 or below (more tokens than characters, since one letter may be split into bytes). Bigger, more multilingual vocabularies help, which is one reason newer tokenizers have larger vocabularies.</p>
+      <p><strong>Special tokens.</strong> Tokenizers also reserve IDs for markers the user never types, such as "start of a message", "end of text" or "this is the assistant's turn". Chat APIs add these for you.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Every LLM bill, rate limit and context-window size is in tokens. If you build a Bangla customer-support bot for a bKash agent network or a Daraz shop, budget for noticeably more tokens than the English version, and measure it rather than guessing. Providers give you a way to count: Anthropic's API has a token-counting endpoint, and open-weight models ship their tokenizer files so you can count locally.</p>
+    </div>
+
+    <details class="code"><summary>For coders: count real tokens with the Anthropic SDK</summary>
+<pre><code># pip install anthropic   ·   export ANTHROPIC_API_KEY=...   (never paste keys into code)
+import anthropic
+
+client = anthropic.Anthropic()  # reads the key from the environment
+
+texts = {
+    "English": "The tea stall near the station is busy when the rain stops.",
+    "Bangla": "বৃষ্টি থামলে স্টেশনের কাছে চায়ের দোকানে খুব ভিড় হয়।",
+}
+for name, text in texts.items():
+    count = client.messages.count_tokens(
+        model="claude-opus-5-5",
+        messages=[{"role": "user", "content": text}],
+    )
+    # input_tokens includes a few tokens of message formatting, so compare, don't read exact
+    print(f"{name:8} {len(text):3} chars -&gt; {count.input_tokens} tokens")
+</code></pre>
+      <p style="padding:0 16px 12px;margin:0;font-size:.88rem;color:var(--ink-2)">Each model family counts differently, so always count with the tokenizer of the model you'll actually call.</p>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>What does one step of BPE training do?</p>
+        <div class="opts">
+          <button class="opt">Deletes the rarest word in the corpus.</button>
+          <button class="opt">Glues the most frequent neighbouring pair of pieces into one new token.</button>
+          <button class="opt">Splits every word into single letters.</button>
+          <button class="opt">Translates the text into English.</button>
+        </div>
+        <p class="explain">Each merge counts neighbouring pairs across the whole corpus and turns the most frequent one into a new vocabulary entry. Splitting into bytes or letters is only the starting point.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Roughly how many tokens is a 300-word English email?</p>
+        <div class="opts">
+          <button class="opt">About 30</button>
+          <button class="opt">Exactly 300</button>
+          <button class="opt">About 1,500</button>
+          <button class="opt">About 400</button>
+        </div>
+        <p class="explain">Rule of thumb: 1 token ≈ ¾ of an English word, so 300 ÷ 0.75 = 400. Real counts vary with the tokenizer and the text.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why does a Bangla sentence usually need more tokens than the same sentence in English?</p>
+        <div class="opts">
+          <button class="opt">The tokenizer learned few Bangla merges, and each Bangla letter starts as 3 bytes.</button>
+          <button class="opt">Bangla sentences have more meaning.</button>
+          <button class="opt">LLMs translate Bangla to English first.</button>
+          <button class="opt">Bangla words are always longer.</button>
+        </div>
+        <p class="explain">Merges are learned from frequency, and tokenizers see much less Bangla than English. With few shortcuts, Bangla stays split into small pieces, sometimes raw bytes.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>You switch your app from one model family to another. What should you expect about token counts?</p>
+        <div class="opts">
+          <button class="opt">Identical, because tokens are a standard unit.</button>
+          <button class="opt">Always exactly double.</button>
+          <button class="opt">Different, because each family has its own tokenizer, so re-measure costs.</button>
+          <button class="opt">Zero, if you use the cheaper model.</button>
+        </div>
+        <p class="explain">There is no universal token. Each tokenizer has its own vocabulary, so the same text gives different counts. Measure with the new model's counter before trusting old cost estimates.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why are LLMs often bad at "How many r's are in strawberry?"</p>
+        <div class="opts">
+          <button class="opt">They were never shown the letter r.</button>
+          <button class="opt">They see token IDs for chunks like "straw" and "berry", not individual letters.</button>
+          <button class="opt">The question is too long for the context window.</button>
+          <button class="opt">Temperature is too high.</button>
+        </div>
+        <p class="explain">The model receives chunk IDs. The letters inside a chunk are not directly visible to it, so counting them is surprisingly hard.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A <strong>token</strong> is a chunk of text from the tokenizer's vocabulary, not a word or a letter.</li>
+        <li><strong>BPE</strong> builds that vocabulary by merging the most frequent neighbouring pair, over and over.</li>
+        <li>English: <strong>1 token ≈ 4 characters ≈ ¾ word</strong>. Bangla, emoji and numbers usually cost more.</li>
+        <li><strong>Tokens decide cost, speed and what fits</strong> in the context window, so count them with the real model's tokenizer.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
