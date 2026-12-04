@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Production · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 63 production terms for AI apps, from autoscaler to TTL, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="prod" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Production glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>63 terms from the module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “cache” or “latency”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-I">I</a> · <a href="#letter-K">K</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-U">U</a> · <a href="#letter-V">V</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>Alert threshold</dt>
+        <dd>The line a metric must cross to trigger an alert, such as p95 latency above 5 s. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Autoscaler</dt>
+        <dd>A rule that adds or removes instances automatically based on load, such as 'keep each instance about 60% busy'. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>Base image</dt>
+        <dd>The starting image your Dockerfile builds on, such as python:3.12-slim. It already holds an operating system and Python. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Batch API</dt>
+        <dd>An API mode where you submit many requests at once and get results later (within hours) at a discount. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+        <dt>Budget</dt>
+        <dd>The amount you plan to spend in a period, such as $3,000 a month, used to set alerts and limits. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+        <dt>Build cache</dt>
+        <dd>Docker's memory of earlier build steps. If a step and everything before it are unchanged, Docker reuses the saved layer instead of running the step again. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Build context</dt>
+        <dd>The folder you send to Docker when you build. COPY can only see files in it, and .dockerignore removes files from it. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Cache</dt>
+        <dd>A fast store of answers you've already computed, so repeat requests skip the slow, expensive work. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Cache hit</dt>
+        <dd>A request answered from the cache instead of calling the LLM. The opposite is a miss. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Cache invalidation</dt>
+        <dd>Deliberately deleting or bypassing cached answers because the facts behind them changed. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Cache key</dt>
+        <dd>The lookup name for a cached item. For LLM answers it should include the question and every setting that can change the answer. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>CI/CD</dt>
+        <dd>Continuous integration / continuous delivery: on every push, a robot runs tests, builds the image and deploys it, so releases are small, frequent and repeatable. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Cold start</dt>
+        <dd>The extra delay when a request has to wait for a new instance to boot (pull the image, start Python, load libraries) before it can be served. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Container</dt>
+        <dd>A running copy of an image, with its own processes and filesystem. You can start many containers from one image. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Container registry</dt>
+        <dd>A storage service for Docker images, such as Docker Hub, GitHub Container Registry, AWS ECR or Google Artifact Registry. Servers pull images from it. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Cosine similarity</dt>
+        <dd>A number for how alike two embeddings point, from −1 to 1. Near 1 means very similar meaning. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Cost per user</dt>
+        <dd>Your monthly AI bill divided by active users. Compare it with what a user pays you (or is worth to you). <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>Dashboard</dt>
+        <dd>A screen of charts showing your key metrics over time, so anyone can see the system's health at a glance. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Docker Compose</dt>
+        <dd>A tool that starts several containers together (your API, a vector database, Redis…) from one docker-compose.yml file. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Dockerfile</dt>
+        <dd>A text file of build instructions (FROM, COPY, RUN, CMD…) that Docker follows top to bottom to make an image. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>.dockerignore</dt>
+        <dd>A file listing paths Docker should leave out of the build context, like .git, .venv, data and .env. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Drift</dt>
+        <dd>A slow change over time in what users ask or how the system behaves, which can quietly make a once-good app worse. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Environment variable</dt>
+        <dd>Named settings passed to a program when it starts, like ANTHROPIC_API_KEY=…. Code reads them with os.environ. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Error rate</dt>
+        <dd>The share of requests that failed (timeouts, 5xx errors, 429 rate limits) in a period. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>False alarm</dt>
+        <dd>An alert that fires when nothing is really wrong. Too many of them and people start ignoring every alert. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>GPU</dt>
+        <dd>Graphics processing unit: a chip that does the huge matrix maths of neural networks quickly. Renting one costs far more per hour than a normal CPU server. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Hard cap</dt>
+        <dd>A hard limit that stops spending once reached. It protects your wallet but also blocks real users once it trips. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+        <dt>Hash</dt>
+        <dd>A short fixed-length fingerprint (like SHA-256) computed from some data. The same input always gives the same key; any change gives a different one. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Health check</dt>
+        <dd>A small endpoint like /health that the platform calls to ask 'are you able to serve?'. Failing instances get no traffic and may be restarted. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Horizontal scaling</dt>
+        <dd>Handling more traffic by running more copies of your app side by side (scaling out), rather than buying one bigger machine (scaling up). <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Image (Docker image)</dt>
+        <dd>A sealed, read-only package of your app plus everything it needs to run. You build it once and run it anywhere Docker runs. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Input tokens</dt>
+        <dd>Everything you send to the model: system prompt, retrieved documents, chat history and the question. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-K">K</h2>
+      <dl>
+        <dt>Kubernetes</dt>
+        <dd>An open-source system for running and managing many containers across many machines. Powerful, but a lot to learn and operate. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Layer</dt>
+        <dd>One saved slice of an image's filesystem, made by one build step. Layers stack, and unchanged ones are reused from the cache. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+        <dt>Load balancer</dt>
+        <dd>A front door that spreads incoming requests across all healthy copies of your app. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>Managed container platform</dt>
+        <dd>A service that runs your Docker image for you and adds or removes copies with traffic. Examples: Google Cloud Run, AWS App Runner or ECS, Azure Container Apps, Fly.io, Render. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>max_tokens limit</dt>
+        <dd>The max_tokens setting: a hard ceiling on how many output tokens one call may produce. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+        <dt>Model routing</dt>
+        <dd>Sending each request to a different model depending on how hard it looks: easy ones to a small cheap model, hard ones to a big one. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Non-root user</dt>
+        <dd>A normal user account inside the container. Running as non-root means a hacked app can do less damage. <a href="docker.html">→ Lesson 1: Docker</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Output tokens</dt>
+        <dd>Everything the model writes back, including any hidden reasoning ('thinking') tokens on models that use them. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>p95 latency (p50, p99)</dt>
+        <dd>The latency that 95% of requests beat. Only 1 in 20 requests is slower. p50 is the median; p99 is the slowest 1 in 100. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>PII (personal data)</dt>
+        <dd>Personally identifiable information: anything that can identify a person, such as name, phone number, address or national ID. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Prefix match</dt>
+        <dd>Matching only the very start of the text. One changed character anywhere in the prefix means everything after it is new. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Privacy leak</dt>
+        <dd>Showing one person's private information (orders, balance, address) to another person. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Prompt caching</dt>
+        <dd>A provider feature that stores the processed start of a prompt. Later requests that begin with exactly the same text are billed a much lower rate for that part and start faster. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>Region</dt>
+        <dd>A geographic location where a cloud provider has data centres, such as Mumbai, Singapore or Frankfurt. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Request id</dt>
+        <dd>A unique id given to each request and copied into every log line and span it creates, so you can follow one request through the whole system. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Rolling deploy</dt>
+        <dd>Replacing old instances with new ones a few at a time, so the service stays up during a release and can stop if something looks wrong. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Sampled evals</dt>
+        <dd>Grading a small random sample of real production conversations with your eval checks or an LLM judge, to track quality over time. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Scale to zero</dt>
+        <dd>Turning off every instance when there is no traffic, so you pay nothing while idle. The next request then has to wait for a cold start. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Secrets manager</dt>
+        <dd>A locked store for passwords and API keys (AWS Secrets Manager, Google Secret Manager, Azure Key Vault, or your platform's secrets settings). Apps receive them as environment variables at start-up. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Semantic cache</dt>
+        <dd>A cache that matches questions by meaning (embedding similarity) instead of exact text. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Serverless functions</dt>
+        <dd>You upload a function and the provider runs it per request, scaling from zero. You pay per request and per second of run time. Examples: AWS Lambda, Google Cloud Functions, Azure Functions, Cloudflare Workers. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+        <dt>Similarity threshold</dt>
+        <dd>The cut-off score above which a semantic cache treats two questions as 'the same'. Too low gives wrong answers; too high gives few hits. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+        <dt>Span</dt>
+        <dd>One timed step inside a trace, such as an LLM call, a database query or a tool call, with attributes like tokens or status. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Spend alert</dt>
+        <dd>An automatic message (email, Slack, phone) sent when a number crosses a line you chose, such as daily spend above twice normal. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+        <dt>Structured logging</dt>
+        <dd>Log lines written as key–value data (usually JSON) instead of free text, so tools can search, filter and add them up. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Time to first token</dt>
+        <dd>How long until the first word of a streamed reply appears. It's what makes a chat app feel fast or slow. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>Token</dt>
+        <dd>The chunks of text an LLM reads and writes, roughly ¾ of an English word each. Prices are quoted per million tokens. <a href="cost.html">→ Lesson 4: Cost Control</a></dd>
+        <dt>Trace</dt>
+        <dd>The full record of one request as a tree of timed steps (spans), showing what ran, in what order, and how long each took. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+        <dt>TTL (time to live)</dt>
+        <dd>Time to live: how long a cached item stays valid before it is thrown away and fetched fresh. <a href="caching.html">→ Lesson 3: Caching</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-U">U</h2>
+      <dl>
+        <dt>User feedback</dt>
+        <dd>Thumbs up / thumbs down (and optional comments) that users give on replies. A cheap, direct quality signal. <a href="monitoring.html">→ Lesson 5: Monitoring</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>VM (virtual machine)</dt>
+        <dd>Virtual machine: a rented computer in a data centre. You install and patch everything yourself and pay for every hour it runs, busy or idle. <a href="cloud.html">→ Lesson 2: Cloud Deployment</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>

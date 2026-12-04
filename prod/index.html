@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 9 of the AI Engineer Roadmap: take an AI app from your laptop to real users with Docker, cloud deployment, caching, cost control and monitoring. Five short lessons, each with hands-on simulations.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="prod" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">🚀 Step 9 of 10 · 5 lessons · about 1 hour</p>
+      <h1>Production</h1>
+      <p class="lead">An AI app on your laptop is a demo. An AI app that survives an Eid sale rush, doesn't leak API keys, doesn't bankrupt you, and tells you when it's sick, that's a product. This module is about the boring, essential work that turns the first into the second.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone who has built a small LLM app (like the FastAPI support bot from earlier steps) and wants real people to use it. No cloud or DevOps experience needed. Every lesson uses honest simulations, so you can crash servers and burn budgets without spending a single taka. Switch on <kbd>🔬 Detailed</kbd> mode for the maths and internals, and open the "For coders" boxes for real Dockerfiles and Python.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Package a FastAPI + LLM app in a small, safe Docker image and run it with a vector database using Docker Compose.</li>
+        <li>Choose between VMs, managed containers and serverless for a given traffic pattern, and ship releases safely with health checks.</li>
+        <li>Cut latency and cost with exact, semantic and prompt caching, without serving wrong or private answers.</li>
+        <li>Estimate a monthly LLM bill by hand and bring it under budget with routing, caching and limits.</li>
+        <li>Log, trace, chart and alert on an LLM app, and diagnose an incident from the dashboard.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p>So far you have learned how <a href="../llm/index.html">LLMs</a> work, given them knowledge with <a href="../rag/index.html">RAG</a>, let them act as <a href="../agents/index.html">agents</a>, and checked them with <a href="../evals/index.html">evals and guardrails</a>. Production is where all of that meets real users, real traffic and a real bill.</p>
+      <p>Each lesson follows <strong>BazaarBot</strong>, a support bot for an online shop, as it goes live: <strong>Docker</strong> (package it) → <strong>Cloud</strong> (run and scale it) → <strong>Caching</strong> (stop paying twice) → <strong>Cost</strong> (stay on budget) → <strong>Monitoring</strong> (know when it breaks). Next comes the final step: <strong>projects</strong> where you build and ship complete apps yourself. Underlined <span class="term" data-def="Like this! Hover or tap to see a one-line meaning. They're all collected in the glossary too.">dotted words</span> show a quick definition, and the <a href="glossary.html">glossary</a> collects them all.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this module → Projects</span>
+      <p>You now have every piece: models, retrieval, agents, evals and production skills. The last step puts them together in complete, portfolio-ready projects that you design, build, deploy and monitor end to end. <a href="../projects/index.html">Continue to Projects →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>
