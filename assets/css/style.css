@@ -115,7 +115,15 @@ kbd { font-family: var(--mono); font-size: .8em; border: 1px solid var(--line); 
 }
 .icon-btn:hover { border-color: var(--accent); }
 .icon-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.menu-btn { display: none; }
+.menu-btn { display: inline-block; }
+
+/* Wide screens: ☰ collapses the sidebar so the lesson gets the full width. */
+@media (min-width: 901px) {
+  .layout { transition: grid-template-columns .2s ease; }
+  body.nav-hidden .layout { grid-template-columns: 0 minmax(0, 1fr); }
+  body.nav-hidden .sidebar { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) { .layout { transition: none; } }
 
 /* ---------- layout ---------- */
 .layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: calc(100vh - 56px); }

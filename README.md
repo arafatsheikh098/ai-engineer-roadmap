@@ -68,6 +68,7 @@ pip install -r requirements.txt
 - **Hover definitions** on every dotted word, plus a searchable A–Z **glossary** for each step.
 - **Clickable roadmap**: the home page roadmap animates step by step, and every topic chip opens the lesson that teaches it.
 - **Progress tracking**: lessons get a ✓ when finished, saved in your browser (localStorage, nothing is sent anywhere).
+- **Hide the sidebar**: click ☰ at the top left to give the lesson the full width, and click again to bring the lesson list back. Your choice is remembered.
 - Dark mode, keyboard navigation (<kbd>←</kbd> <kbd>→</kbd>), mobile layout and reduced-motion support.
 
 ## Run locally

@@ -17,7 +17,7 @@
 
   const script = document.currentScript;
   const ROOT = new URL("../../", script.src);           // site root (folder that holds index.html)
-  const KEY = { progress: "aieng:progress", theme: "aieng:theme", mode: "aieng:mode" };
+  const KEY = { progress: "aieng:progress", theme: "aieng:theme", mode: "aieng:mode", nav: "aieng:nav" };
   // Course path, in the order a learner should take them.
   const ORDER = [
     { id: "python", title: "Python", emoji: "🐍" },
@@ -243,11 +243,27 @@
   }
 
   // ---------- page chrome ----------
+  // Sidebar toggle: on wide screens ☰ hides/shows the sidebar (remembered); on phones it opens the drawer.
+  const wide = () => window.matchMedia("(min-width: 901px)").matches;
+  function syncNavBtn() {
+    const b = $(".menu-btn");
+    if (!b) return;
+    const open = wide() ? !document.body.classList.contains("nav-hidden") : document.body.classList.contains("nav-open");
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.setAttribute("aria-label", open ? "Hide lesson list" : "Show lesson list");
+    b.title = (open ? "Hide" : "Show") + " the lesson list";
+  }
+  function toggleNav() {
+    if (wide()) store.set(KEY.nav, document.body.classList.toggle("nav-hidden") ? "hidden" : "shown");
+    else document.body.classList.toggle("nav-open");
+    syncNavBtn();
+  }
+
   function buildTopbar(course) {
     const c = course && window.COURSES && window.COURSES[course];
     const mode = store.get(KEY.mode, "simple");
     const bar = h("header", { class: "topbar" },
-      c ? h("button", { class: "icon-btn menu-btn", "aria-label": "Open lesson list", onclick: () => document.body.classList.toggle("nav-open") }, "☰") : null,
+      c ? h("button", { class: "icon-btn menu-btn", "aria-controls": "sidebar", onclick: toggleNav }, "☰") : null,
       h("a", { class: "brand", href: url("index.html") }, "AI ", h("span", {}, "Engineer")),
       c ? h("a", { class: "crumb", href: url(`${course}/index.html`), style: "text-decoration:none" }, "/ " + c.title) : null,
       h("div", { class: "spacer" }),
@@ -268,6 +284,9 @@
       }, "◐"),
     );
     document.body.prepend(bar);
+    if (c && store.get(KEY.nav, "shown") === "hidden") document.body.classList.add("nav-hidden");
+    syncNavBtn();
+    window.matchMedia("(min-width: 901px)").addEventListener("change", syncNavBtn);
     setMode(mode);
   }
 
@@ -307,7 +326,7 @@
     // close mobile drawer when a link is chosen (bind once; the sidebar re-renders on progress changes)
     if (!side.dataset.wired) {
       side.dataset.wired = "1";
-      side.addEventListener("click", (e) => { if (e.target.closest("a")) document.body.classList.remove("nav-open"); });
+      side.addEventListener("click", (e) => { if (e.target.closest("a")) { document.body.classList.remove("nav-open"); syncNavBtn(); } });
     }
   }
 
@@ -477,7 +496,7 @@
     wireQuizzes();
     wireTerms();
     wireRanges();
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.body.classList.remove("nav-open"); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { document.body.classList.remove("nav-open"); syncNavBtn(); } });
   }
 
   window.LearnAI = {
