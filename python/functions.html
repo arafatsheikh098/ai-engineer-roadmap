@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Functions · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="Parameters, return values, defaults, keyword arguments, type hints and the call stack, shown with a rickshaw-fare function machine you can feed and step through.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pyviz.js" defer></script>
+  <script src="js/functions.js" defer></script>
+</head>
+<body data-course="python" data-page="lesson" data-lesson="functions">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Functions</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A function is a named, reusable recipe: you hand it some inputs, it runs its steps, and it hands back one result with <code>return</code>.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write a function with parameters, default values and type hints, and call it with positional and keyword arguments.</li>
+        <li>Tell the difference between <em>returning</em> a value and <em>printing</em> it, and between pure functions and ones with side effects.</li>
+        <li>Follow the call stack when one function calls another.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Every rickshaw-wala in Dhaka carries the same fare rule in his head: <strong>a starting amount, plus so much per km, and a bit extra when it's raining</strong>. You don't re-teach him the rule for every ride. You just say "Dhanmondi to Farmgate, 3 km" and he gives you a number.</p>
+      <p>A function is that rule, written down once and given a name: <code>fare(km)</code>. The km is the input, the rule inside is the body, and the taka he quotes is the return value. If it's raining you add one more input: <code>fare(3, surge=1.5)</code>. Everything else stays at its usual value.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-machine">
+      <div class="viz-head"><h3>The fare function machine</h3><span class="badge">Interactive</span></div>
+      <div class="code-wrap" id="fm-code"></div>
+      <div class="controls" style="border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">km (positional) <output data-digits="1"></output></span>
+          <input type="range" id="fm-km" min="0.5" max="10" step="0.5" value="3" data-digits="1"></label>
+        <div class="control narrow"><label class="row" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="fm-base-on"> pass <code>base=</code></label>
+          <select id="fm-base" aria-label="base value"><option>20</option><option selected>40</option><option>50</option></select></div>
+        <div class="control narrow"><label class="row" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="fm-per-on"> pass <code>per_km=</code></label>
+          <select id="fm-per" aria-label="per_km value"><option>15</option><option selected>25</option><option>30</option></select></div>
+        <div class="control narrow"><label class="row" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="fm-surge-on" checked> pass <code>surge=</code></label>
+          <select id="fm-surge" aria-label="surge value"><option>1.25</option><option selected>1.5</option><option>2.0</option></select></div>
+      </div>
+      <p class="py-line" id="fm-call" style="margin:12px 12px 0" aria-live="polite"></p>
+      <div class="machine" id="fm-machine">
+        <div class="part" id="fm-in"><h4>1 · Inputs → parameters</h4><div id="fm-params"></div></div>
+        <div class="arrow" aria-hidden="true">➜</div>
+        <div class="part" id="fm-body"><h4>2 · Body runs</h4><div class="body-lines" id="fm-lines"></div></div>
+        <div class="arrow" aria-hidden="true">➜</div>
+        <div class="part" id="fm-outp"><h4>3 · return</h4><div class="outv" id="fm-out">–</div></div>
+      </div>
+      <p class="challenge" id="ch-machine">Challenge: make the function return exactly <strong>৳120</strong> on a rainy day, meaning you must pass <code>surge</code> as a keyword with a value above 1.</p>
+      <figcaption>Every parameter you <em>don't</em> pass falls back to its default (shown grey). Keyword arguments are matched by name, so their order doesn't matter. Python's <code>round()</code> sends exact halves to the even neighbour: <code>round(42.5)</code> is 42.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-stack">
+      <div class="viz-head"><h3>Call stack: functions calling functions</h3><span class="badge">Step through</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">km</span>
+          <select id="cs-km" aria-label="km"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label class="control narrow"><span class="row">surge</span>
+          <select id="cs-surge" aria-label="surge"><option>1.0</option><option selected>1.5</option><option>2.0</option></select></label>
+        <label class="control" style="min-width:220px"><span class="row text">🎯 Predict: which function <em>returns</em> first?</span>
+          <select id="cs-guess" aria-label="Your prediction"><option value="">(pick one before stepping)</option><option value="fare">fare</option><option value="subtotal">subtotal</option><option value="per_km">per_km</option></select></label>
+      </div>
+      <div class="stepper">
+        <div><p class="pane-title">The program</p><div class="code-wrap" id="cs-code"></div></div>
+        <div><p class="pane-title">Call stack (newest on top)</p><div class="stack" id="cs-stack" aria-live="polite"></div></div>
+      </div>
+      <p class="step-note" id="cs-note"></p>
+      <pre class="py-out" id="cs-out" aria-label="Program output"></pre>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn ghost" id="cs-back">◀ Back</button>
+          <button class="btn" id="cs-step">Step ▶</button>
+          <button class="btn ghost" id="cs-reset">Reset</button>
+        </div>
+        <div class="readout" style="border:0;padding:0"><span class="stat">Step <b id="cs-count">0</b></span><span class="stat">Stack depth <b id="cs-depth">1</b></span></div>
+      </div>
+      <p class="challenge" id="ch-stack">Challenge: pick your prediction above, then step until that function hands back its value. You solve it when you predicted right.</p>
+      <figcaption>Each call puts a new <strong>frame</strong> (that call's own local variables) on top of the stack. The caller waits, frozen, until the frame above it returns. The last one in is the first one out.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Define it once with <code>def</code>.</strong> <code>def fare(km, base=30):</code> gives the recipe a name and lists its <span class="term" data-def="Parameter: a named input slot in a function's definition, like km in def fare(km). It becomes a local variable when the function runs.">parameters</span>. The indented lines under it are the <span class="term" data-def="Function body: the indented block of code under def that runs every time the function is called.">body</span>. Defining a function doesn't run it; it just stores the recipe.</li>
+      <li><strong>Call it with arguments.</strong> <code>fare(3)</code> runs the body with <code>km = 3</code>. The values you pass are <span class="term" data-def="Argument: the actual value you pass when calling a function, like 3 in fare(3). Arguments fill parameters.">arguments</span>. Positional arguments fill parameters in order; <span class="term" data-def="Keyword argument: an argument passed by name, like surge=1.5. Order doesn't matter and the call is easier to read.">keyword arguments</span> like <code>surge=1.5</code> fill them by name.</li>
+      <li><strong>Defaults fill the gaps.</strong> A parameter written <code>base=30</code> has a <span class="term" data-def="Default value: the value a parameter takes when the caller doesn't pass one, written like base=30 in the def line.">default value</span>, so callers can leave it out. Parameters with defaults must come after those without.</li>
+      <li><strong><code>return</code> hands back the answer.</strong> <code>return round(cost)</code> ends the function and gives the value to whoever called it, so you can store it: <code>total = fare(3)</code>. A function with no <span class="term" data-def="return: the statement that ends a function and hands a value back to the caller. Without it, a function returns None.">return</span> gives back <code>None</code>. <code>print</code> only shows text on screen; it doesn't hand anything back.</li>
+      <li><strong>Type hints and docstrings explain it.</strong> <code>def fare(km: float, surge: float = 1.0) -> int:</code> uses <span class="term" data-def="Type hint: a note like km: float or -> int that says what types a function expects and returns. Python doesn't enforce them at run time, but editors, linters, FastAPI and Pydantic use them.">type hints</span> to say what goes in and comes out. A <span class="term" data-def="Docstring: a string on the first line of a function body that explains what the function does. help(fare) shows it.">docstring</span> on the first line says what it does. Python doesn't enforce hints, but tools like FastAPI and Pydantic read them to check data for you.</li>
+      <li><strong>Each call gets its own frame.</strong> When <code>fare</code> calls <code>subtotal</code>, which calls <code>per_km</code>, Python stacks up a <span class="term" data-def="Stack frame: the record of one running function call, holding its local variables and where to resume. Frames pile up on the call stack.">frame</span> for each. Names made inside a function are <span class="term" data-def="Local variable: a name created inside a function. It exists only while that call runs and can't be seen from outside.">local variables</span> and vanish when it returns. The pile is the <span class="term" data-def="Call stack: the pile of active function calls. Each call pushes a frame on top; each return pops it off. The traceback in an error message is a printout of it.">call stack</span>; an error's traceback is a printout of it.</li>
+      <li><strong>Prefer pure functions.</strong> A <span class="term" data-def="Pure function: a function whose result depends only on its arguments and which changes nothing outside itself. Same inputs, same output, every time.">pure function</span> only uses its inputs and only returns a value: same inputs, same output. A function that also writes a file, prints, or changes a global list has a <span class="term" data-def="Side effect: any change a function makes outside itself, such as printing, writing a file, sending a request or modifying a list it was given.">side effect</span>. Side effects are often needed (calling an LLM is one), but keep them in a few clear places.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: three calls, by hand</h3>
+      <p>Using <code>fare(km, base=30, per_km=20, surge=1.0)</code>, which returns <code>round((base + per_km * km) * surge)</code>:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Call</th><th>Parameters after matching</th><th>Working</th><th>Returns</th></tr></thead>
+        <tbody>
+          <tr><td><code>fare(3)</code></td><td>km=3, base=30, per_km=20, surge=1.0</td><td>(30 + 60) × 1.0 = 90.0</td><td>90</td></tr>
+          <tr><td><code>fare(3, surge=1.5)</code></td><td>km=3, base=30, per_km=20, surge=1.5</td><td>90 × 1.5 = 135.0</td><td>135</td></tr>
+          <tr><td><code>fare(surge=2.0, km=1.5, base=40)</code></td><td>km=1.5, base=40, per_km=20, surge=2.0</td><td>(40 + 30) × 2.0 = 140.0</td><td>140</td></tr>
+        </tbody>
+      </table></div>
+      <p>The third call passes everything by keyword in a jumbled order and still works. One trap: <code>fare(3, 1.5)</code> would set <strong>base</strong> to 1.5 (the second positional slot), giving round(61.5 × 1.0) = <strong>62</strong>. That's why keyword arguments are safer for optional settings. (Fares here are example numbers, not real Dhaka rates.)</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"My function printed the answer, so it returned it." No. <code>print</code> shows text to a human; <code>return</code> hands a value to the code. If <code>fare</code> only prints, then <code>total = fare(3)</code> leaves <code>total</code> as <code>None</code>, and <code>total * 2</code> crashes with a TypeError. Return values; print only at the edges of your program.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>*args, **kwargs, lambdas and a classic trap</h3>
+      <p><code>def log(*args, **kwargs)</code> collects any extra positional arguments into a tuple <code>args</code> and any extra keyword arguments into a dict <code>kwargs</code>. You'll see this in wrappers that pass settings straight through, like <code>client.chat(**params)</code>, where <code>**</code> unpacks a dict into keyword arguments. A bare <code>*</code> in a signature, as in <code>def fare(km, *, surge=1.0)</code>, forces everything after it to be passed by keyword, which prevents the <code>fare(3, 1.5)</code> trap above.</p>
+      <p>A <span class="term" data-def="Lambda: a tiny one-expression function written inline, like lambda x: x * 2. Handy as a sort key.">lambda</span> is a one-expression function with no name, mostly used as a sort key: <code>sorted(rides, key=lambda r: r["km"])</code>.</p>
+      <p>The trap: default values are created <strong>once</strong>, when <code>def</code> runs. So <code>def add(item, basket=[])</code> shares one list between every call, and items pile up. Use <code>basket: list | None = None</code> and create a fresh list inside. Python's recursion limit (1000 frames by default) is the stack depth at which it raises <code>RecursionError</code>.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Every AI codebase is made of small functions: <code>clean_text(s)</code>, <code>count_tokens(prompt)</code>, <code>embed(texts)</code>, <code>ask_llm(question, temperature=0.2)</code>. LLM "tool calling" is literally the model asking your code to call one of your functions with JSON arguments, and the type hints and docstring are what describe the tool to the model.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>def fare(km: float, base: int = 30, per_km: int = 20, *, surge: float = 1.0) -&gt; int:
+    """Rickshaw fare in taka (example rates). surge must be passed by keyword."""
+    return round((base + per_km * km) * surge)
+
+print(fare(3))                    # 90
+print(fare(3, surge=1.5))         # 135
+print(fare(1.5, base=40, surge=2.0))   # 140
+
+# *args and **kwargs: collect extra arguments
+def total_fare(*kms: float, **options) -&gt; int:
+    return sum(fare(k, **options) for k in kms)
+
+print(total_fare(1, 2, 3, surge=1.5))  # 75 + 105 + 135 = 315
+
+# pure vs side effect
+def with_vat(price: float, rate: float = 0.15) -&gt; float:   # pure: same input, same output
+    return price * (1 + rate)
+
+ride_log: list[int] = []
+def log_ride(km: float) -&gt; None:                            # side effect: changes ride_log
+    ride_log.append(fare(km))
+
+# a lambda as a sort key
+rides = [{"to": "Farmgate", "km": 3}, {"to": "Mirpur", "km": 7}, {"to": "Gulshan", "km": 5}]
+print([r["to"] for r in sorted(rides, key=lambda r: r["km"])])   # ['Farmgate', 'Gulshan', 'Mirpur']
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>With <code>def fare(km, base=30, per_km=20)</code>, what does <code>fare(2, per_km=25)</code> use for <code>base</code>?</p>
+        <div class="opts">
+          <button class="opt">25</button>
+          <button class="opt">30, the default</button>
+          <button class="opt">2</button>
+          <button class="opt">Nothing; it's an error.</button>
+        </div>
+        <p class="explain">km gets the positional 2, per_km is set by keyword, and base isn't mentioned, so it keeps its default of 30. Result: 30 + 25 × 2 = 80.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A function prints the fare but has no <code>return</code>. What is <code>x</code> after <code>x = that_function(3)</code>?</p>
+        <div class="opts">
+          <button class="opt">The fare as a number.</button>
+          <button class="opt">The fare as text.</button>
+          <button class="opt">None</button>
+        </div>
+        <p class="explain">Printing only shows text. A function without <code>return</code> hands back <code>None</code>.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p><code>fare</code> calls <code>subtotal</code>, which calls <code>per_km</code>. Which call finishes first?</p>
+        <div class="opts">
+          <button class="opt">per_km, the last one called.</button>
+          <button class="opt">fare, the first one called.</button>
+          <button class="opt">They all finish at the same moment.</button>
+        </div>
+        <p class="explain">The call stack is last in, first out. fare and subtotal are both paused, waiting on the result from per_km.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which of these is a <em>pure</em> function?</p>
+        <div class="opts">
+          <button class="opt">One that appends each fare to a global list.</button>
+          <button class="opt">One that sends the fare to a payment API.</button>
+          <button class="opt">One that writes the fare to a file.</button>
+          <button class="opt">One that returns <code>price * 1.15</code> and does nothing else.</button>
+        </div>
+        <p class="explain">A pure function depends only on its inputs and changes nothing outside itself. The others all have side effects, which are fine when needed but harder to test.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>What does the type hint in <code>def fare(km: float) -> int</code> do when you call <code>fare("three")</code>?</p>
+        <div class="opts">
+          <button class="opt">Python refuses the call before it runs.</button>
+          <button class="opt">Nothing by itself; the body runs and probably fails with a TypeError.</button>
+          <button class="opt">Python converts "three" to 3.0.</button>
+        </div>
+        <p class="explain">Plain Python ignores hints at run time. Editors and checkers like mypy warn you, and libraries such as Pydantic and FastAPI use hints to validate data, which you'll see in the next lessons.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A function is a named recipe: <strong>parameters in, body runs, <code>return</code> out</strong>.</li>
+        <li>Defaults make parameters optional; keyword arguments make calls clear and order-proof.</li>
+        <li><code>return</code> hands a value to code; <code>print</code> only shows it to people.</li>
+        <li>Calls stack up: the last one called is the first to return.</li>
+        <li>Type hints and docstrings document your function, and FastAPI and Pydantic put them to work.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

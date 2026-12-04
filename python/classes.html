@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classes &amp; Objects · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="Classes, objects, __init__, methods, dataclasses and Pydantic validation: build wallet objects from a blueprint and fix a broken LLM reply until it validates.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pyviz.js" defer></script>
+  <script src="js/classes.js" defer></script>
+</head>
+<body data-course="python" data-page="lesson" data-lesson="classes">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Classes &amp; Objects</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A class is a blueprint that bundles data and the functions that work on it; each object you build from it keeps its own data, and Pydantic classes also check that the data is the right shape.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write a class with <code>__init__</code>, attributes and methods, and explain what <code>self</code> is.</li>
+        <li>Create several objects from one class and predict how calling a method changes only that object.</li>
+        <li>Use <code>@dataclass</code> for plain records and Pydantic <code>BaseModel</code> to validate messy data, such as an LLM's JSON reply.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A mobile-money company has one design for a wallet: every wallet has an <strong>owner</strong> and a <strong>balance</strong>, and every wallet can <strong>send</strong> and <strong>receive</strong> money. That design is the <em>class</em>.</p>
+      <p>Mitu's wallet and Rafi's wallet are two <em>objects</em> built from that design. When Mitu sends ৳200, only her balance goes down and only Rafi's goes up. Same rules, separate data. And at the counter, the agent checks your form before opening a wallet: a missing name or a negative amount is rejected. That checking is what Pydantic adds.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-factory">
+      <div class="viz-head"><h3>Blueprint → objects: a wallet factory</h3><span class="badge">Interactive</span></div>
+      <div class="code-wrap blueprint" id="wf-code"></div>
+      <div class="controls" style="border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">owner</span><input type="text" id="wf-owner" value="Rafi" maxlength="12" aria-label="Owner name"></label>
+        <label class="control narrow"><span class="row">balance</span><input type="number" id="wf-bal" value="100" min="0" max="5000" step="50" aria-label="Starting balance"></label>
+        <div class="btn-row"><button class="btn" id="wf-create">Create object</button></div>
+      </div>
+      <div class="objects" id="wf-objects" aria-live="polite"></div>
+      <div class="controls">
+        <label class="control narrow"><span class="row">object</span><select id="wf-who" aria-label="Object to call the method on"></select></label>
+        <label class="control narrow" style="flex-basis:200px"><span class="row">method</span>
+          <select id="wf-method" aria-label="Method"><option value="send_to">.send_to(other, amount)</option><option value="send">.send(amount)</option><option value="receive">.receive(amount)</option></select></label>
+        <label class="control narrow" id="wf-other-wrap"><span class="row">other</span><select id="wf-other" aria-label="Wallet to send to"></select></label>
+        <label class="control narrow"><span class="row">amount</span><input type="number" id="wf-amt" value="200" min="1" max="5000" step="50" aria-label="Amount"></label>
+        <div class="btn-row"><button class="btn" id="wf-call">Call method</button><button class="btn ghost" id="wf-reset">Reset</button></div>
+      </div>
+      <pre class="py-out" id="wf-log" aria-label="Python session log"></pre>
+      <p class="challenge" id="ch-factory">Challenge: end up with two wallets holding exactly <strong>৳300 each</strong>, by calling methods (not by creating them with ৳300).</p>
+      <figcaption>The highlighted lines in the blueprint are the ones that just ran. Notice that <code>w1.send_to(w2, 200)</code> is really <code>Wallet.send_to(w1, w2, 200)</code>: Python passes the object before the dot in as <code>self</code>. Try sending more than a wallet holds.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-validate">
+      <div class="viz-head"><h3>Pydantic check: validate an LLM's JSON reply</h3><span class="badge">Edit the JSON</span></div>
+      <div class="code-wrap" id="pv-code"></div>
+      <div class="controls" style="border-bottom:1px solid var(--line)">
+        <span class="control" style="flex:0 0 auto;min-width:0">Load an example:</span>
+        <div class="chip-row" id="pv-presets"></div>
+      </div>
+      <div class="stepper" style="border-top:0">
+        <div style="padding:10px 12px">
+          <label for="pv-json" class="pane-title" style="padding:0 0 6px;display:block">Input JSON (what the LLM sent)</label>
+          <textarea class="py-input" id="pv-json" spellcheck="false" rows="9"></textarea>
+        </div>
+        <div>
+          <p class="pane-title">Field by field</p>
+          <div class="table-wrap" style="padding:0 8px"><table class="field-table" id="pv-fields"><thead><tr><th>field</th><th>input</th><th>result</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+      <pre class="py-out" id="pv-out" aria-live="polite" aria-label="Validation result"></pre>
+      <p class="challenge" id="ch-validate">Challenge: the starting JSON has 3 errors. Edit it until <code>Order.model_validate_json(...)</code> succeeds.</p>
+      <figcaption>A simulation in your browser that follows Pydantic v2's main rules in its default "lax" mode: the string <code>"5"</code> is accepted for a number and <code>"yes"</code> for a bool, but <code>"three"</code> is not an int. The error text copies the format Pydantic prints.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>A class is a blueprint; an object is a thing built from it.</strong> <code>class Wallet:</code> defines the <span class="term" data-def="Class: a blueprint that defines what data (attributes) and behaviour (methods) its objects will have. Written with the class keyword.">class</span>. <code>w1 = Wallet("Mitu", 500)</code> builds an <span class="term" data-def="Object (instance): one concrete thing built from a class, with its own attribute values. w1 = Wallet(&quot;Mitu&quot;, 500) creates one.">object</span>, also called an instance. You can build as many as you like.</li>
+      <li><strong><code>__init__</code> sets up each new object.</strong> Python calls the <span class="term" data-def="__init__: the special method Python runs automatically when you create an object. It sets the object's starting attributes.">__init__</span> method for you right after creating the object. Inside it, <code>self.balance = balance</code> stores an <span class="term" data-def="Attribute: a value stored on an object, read and written with a dot, like w1.balance.">attribute</span> on that particular object.</li>
+      <li><strong><code>self</code> is "this object".</strong> Every <span class="term" data-def="Method: a function defined inside a class. It is called on an object, like w1.send(200), and receives that object as self.">method</span> takes <span class="term" data-def="self: the first parameter of a method. Python fills it with the object the method was called on, so the method can read and change that object's attributes.">self</span> as its first parameter. When you write <code>w1.send(200)</code>, Python fills <code>self</code> with <code>w1</code>. That's how one method body works for every wallet.</li>
+      <li><strong>Methods change one object's state.</strong> <code>self.balance -= amount</code> changes only the wallet you called it on. Methods can also refuse: raising a <code>ValueError</code> stops bad operations, like sending more than you have.</li>
+      <li><strong>Inheritance reuses a blueprint.</strong> <code>class MerchantWallet(Wallet):</code> gets everything <code>Wallet</code> has and can add or change methods. This is <span class="term" data-def="Inheritance: making a new class from an existing one, class Child(Parent):. The child gets the parent's attributes and methods and can add or override them.">inheritance</span>. Use it sparingly; small separate classes are often clearer.</li>
+      <li><strong><code>@dataclass</code> writes the boring parts.</strong> For classes that mainly hold data, the <span class="term" data-def="@dataclass: a decorator from the dataclasses module that writes __init__, a readable repr and == comparison for you, based on the type-hinted fields.">@dataclass</span> <span class="term" data-def="Decorator: a line starting with @ placed above a function or class that wraps or changes it, like @dataclass or @app.get(&quot;/&quot;).">decorator</span> reads your type-hinted fields and writes <code>__init__</code>, a readable printout and <code>==</code> for you. It does <em>not</em> check types.</li>
+      <li><strong>Pydantic <code>BaseModel</code> checks the data.</strong> A class that inherits from <span class="term" data-def="BaseModel: Pydantic's base class. Subclass it, list typed fields, and Pydantic validates and converts incoming data, raising ValidationError when it doesn't fit.">BaseModel</span> looks like a dataclass, but it <span class="term" data-def="Validation: checking that data has the right fields, types and limits before you use it, and rejecting it with clear errors if not.">validates</span> data when you create it: types are converted where it's safe, limits like <code>Field(gt=0)</code> are enforced, and anything wrong raises a <span class="term" data-def="ValidationError: the exception Pydantic raises when data doesn't fit a model. It lists every failing field, the reason and the input.">ValidationError</span> listing every problem. This is how FastAPI checks requests and how you check an LLM's <span class="term" data-def="Structured output: asking an LLM to reply in a fixed JSON shape (often described by a Pydantic model) so your code can read it reliably.">structured output</span>.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: trace two wallets</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Line of code</th><th><code>w1.balance</code></th><th><code>w2.balance</code></th><th>What happened</th></tr></thead>
+        <tbody>
+          <tr><td><code>w1 = Wallet("Mitu", 500)</code></td><td>500</td><td>–</td><td>__init__ runs with self = w1</td></tr>
+          <tr><td><code>w2 = Wallet("Rafi")</code></td><td>500</td><td>0</td><td>balance takes its default, 0</td></tr>
+          <tr><td><code>w1.send_to(w2, 200)</code></td><td>300</td><td>200</td><td>self.send(200), then other.receive(200)</td></tr>
+          <tr><td><code>w2.receive(100)</code></td><td>300</td><td>300</td><td>only w2 changes</td></tr>
+          <tr><td><code>w2.send(400)</code></td><td>300</td><td>300</td><td>ValueError: 400 &gt; 300, nothing changes</td></tr>
+        </tbody>
+      </table></div>
+      <p>And Pydantic on <code>{"customer": "Mitu", "item": "tea", "quantity": "3", "price": 10}</code>: <code>quantity</code> becomes the int <code>3</code>, <code>price</code> becomes the float <code>10.0</code>, and <code>express</code> takes its default <code>False</code>. Change quantity to <code>0</code> and you get one error: <em>Input should be greater than 0</em>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Type hints on a dataclass will catch bad data." They won't. <code>Point(x="oops")</code> is happily accepted by a <code>@dataclass</code>, because Python ignores hints at run time. If the data comes from outside your code (a user, a file, an API, an LLM), use a Pydantic model, which really checks it.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Under the hood</h3>
+      <p>Attributes live in a per-object dict (<code>w1.__dict__</code> is <code>{'owner': 'Mitu', 'balance': 500}</code>), while methods live once on the class. <code>w1.send(200)</code> looks up <code>send</code> on the class and binds it to <code>w1</code>, which is why it's equivalent to <code>Wallet.send(w1, 200)</code>. Special "dunder" methods like <code>__repr__</code>, <code>__eq__</code> and <code>__len__</code> let your objects work with <code>print</code>, <code>==</code> and <code>len()</code>.</p>
+      <p>Pydantic v2's core is written in Rust (<code>pydantic-core</code>), so validation is fast. In the default lax mode it converts safe cases ("3" → 3, 3.0 → 3) and rejects lossy ones (3.5 → int fails). Pass <code>model_config = ConfigDict(strict=True)</code> to forbid conversions. <code>Order.model_json_schema()</code> produces a JSON Schema, and that schema is what LLM providers use for structured output and what FastAPI shows in its docs. Extra keys are ignored by default; <code>ConfigDict(extra="forbid")</code> turns them into errors.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Python's AI libraries are built from classes: an OpenAI or Anthropic client object, a scikit-learn model with <code>.fit()</code> and <code>.predict()</code>, a PyTorch <code>nn.Module</code>. And Pydantic models are everywhere: FastAPI request bodies, settings loaded from environment variables, and the schema you hand an LLM so that its reply is a valid <code>Order</code> instead of a loose paragraph.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>from dataclasses import dataclass
+from pydantic import BaseModel, Field, ValidationError
+
+class Wallet:
+    """A tiny mobile-money wallet."""
+    def __init__(self, owner: str, balance: int = 0):
+        self.owner = owner
+        self.balance = balance
+
+    def send(self, amount: int) -&gt; None:
+        if amount &gt; self.balance:
+            raise ValueError("Not enough balance")
+        self.balance -= amount
+
+    def receive(self, amount: int) -&gt; None:
+        self.balance += amount
+
+    def send_to(self, other: "Wallet", amount: int) -&gt; None:
+        self.send(amount)
+        other.receive(amount)
+
+w1, w2 = Wallet("Mitu", 500), Wallet("Rafi", 100)
+w1.send_to(w2, 200)
+print(w1.balance, w2.balance)        # 300 300
+
+@dataclass
+class Ride:                          # __init__, repr and == are written for you
+    to: str
+    km: float
+
+print(Ride("Farmgate", 3))           # Ride(to='Farmgate', km=3)
+
+class Order(BaseModel):              # Pydantic v2
+    customer: str = Field(min_length=2)
+    item: str
+    quantity: int = Field(gt=0, le=20)
+    price: float = Field(gt=0)
+    express: bool = False
+
+order = Order.model_validate_json('{"customer": "Mitu", "item": "tea", "quantity": "3", "price": 10}')
+print(order)                # customer='Mitu' item='tea' quantity=3 price=10.0 express=False
+print(order.model_dump())   # {'customer': 'Mitu', 'item': 'tea', 'quantity': 3, 'price': 10.0, 'express': False}
+
+try:
+    Order(customer="M", item="tea", quantity=0, price=10)
+except ValidationError as e:
+    print(e.error_count(), "errors")   # 2 errors: customer too short, quantity not &gt; 0
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>In <code>w1.send(200)</code>, what is <code>self</code> inside <code>send</code>?</p>
+        <div class="opts">
+          <button class="opt">The Wallet class itself.</button>
+          <button class="opt">200</button>
+          <button class="opt">The object <code>w1</code>.</button>
+          <button class="opt">Every wallet that exists.</button>
+        </div>
+        <p class="explain">Python passes the object before the dot as the first argument, so the call is really <code>Wallet.send(w1, 200)</code>.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You create <code>a = Wallet("Mitu", 500)</code> and <code>b = Wallet("Rafi", 500)</code>, then call <code>a.send(100)</code>. What is <code>b.balance</code>?</p>
+        <div class="opts">
+          <button class="opt">500</button>
+          <button class="opt">400</button>
+          <button class="opt">600</button>
+        </div>
+        <p class="explain">Each object keeps its own attributes. Only <code>a</code> changed.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>An LLM returns <code>{"quantity": "two"}</code> for a Pydantic field <code>quantity: int</code>. What happens?</p>
+        <div class="opts">
+          <button class="opt">Pydantic turns "two" into 2.</button>
+          <button class="opt">A ValidationError: unable to parse string as an integer.</button>
+          <button class="opt">It's stored as the string "two".</button>
+          <button class="opt">quantity is set to None.</button>
+        </div>
+        <p class="explain">Lax mode converts digit strings like "2", but it doesn't understand words. You get a clear error you can catch, log, or send back to the LLM to retry.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>What does <code>@dataclass</code> NOT do for you?</p>
+        <div class="opts">
+          <button class="opt">Write <code>__init__</code>.</button>
+          <button class="opt">Write a readable printout (repr).</button>
+          <button class="opt">Make <code>==</code> compare field values.</button>
+          <button class="opt">Check that the values match the type hints.</button>
+        </div>
+        <p class="explain">Dataclasses don't validate. For checked data, use a Pydantic <code>BaseModel</code>.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A <strong>class</strong> is a blueprint; each <strong>object</strong> has its own attribute values.</li>
+        <li><code>__init__</code> sets up a new object; <code>self</code> is the object a method was called on.</li>
+        <li><code>@dataclass</code> saves typing for plain records but doesn't check anything.</li>
+        <li>Pydantic <code>BaseModel</code> validates and converts data and lists every problem in a <code>ValidationError</code>.</li>
+        <li>Use Pydantic at the edges: requests, config files and LLM replies.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

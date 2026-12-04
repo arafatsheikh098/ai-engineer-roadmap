@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python Basics for AI · Python · AI Engineer Roadmap</title>
+  <meta name="description" content="Values, variables, lists, dicts, loops and f-strings: step through a tea-stall order tally line by line and watch Python's memory change.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="python.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/pyviz.js" defer></script>
+  <script src="js/python-basics.js" defer></script>
+</head>
+<body data-course="python" data-page="lesson" data-lesson="python-basics">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Python Basics for AI</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A Python program is a list of instructions that stick names on values, and a handful of building blocks (lists, dicts, loops and f-strings) covers most of the everyday code an AI engineer writes.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Read a short program line by line and say what each name holds after each line.</li>
+        <li>Store many things in a list, look things up by name in a dict, and pick items out with indexes and slices.</li>
+        <li>Repeat work with a <code>for</code> loop and print clear results with an f-string.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Picture Rahim's tea stall at the corner of the bazaar. Rahim keeps a small board: <strong>"tea ৳10, singara ৳5, puri ৳4"</strong>. That board is a <em>dict</em>: you look up a name and get a price. A customer's order, "tea, tea, singara", is a <em>list</em>: things in order, repeats allowed.</p>
+      <p>To bill the customer, Rahim goes down the order one item at a time and adds each price to a running total in his head. That's a <em>loop</em> and a <em>variable</em>. Then he says "৳25, please". That's a <em>formatted string</em>. Python does exactly this, only faster and without getting tired.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-tally">
+      <div class="viz-head"><h3>Step through the tea-stall bill</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <div class="control" style="min-width:240px"><span class="row">Customer's order (changes line 3)</span>
+          <div class="chip-row" id="tl-order" aria-live="polite"></div></div>
+        <div class="btn-row">
+          <button class="btn ghost" id="tl-add-tea">+ tea</button>
+          <button class="btn ghost" id="tl-add-singara">+ singara</button>
+          <button class="btn ghost" id="tl-add-puri">+ puri</button>
+          <button class="btn ghost" id="tl-pop">Remove last</button>
+        </div>
+      </div>
+      <div class="stepper">
+        <div><p class="pane-title">The program</p><div class="code-wrap" id="tl-code"></div></div>
+        <div><p class="pane-title">Memory: name → value</p><div class="mem" id="tl-mem" aria-live="polite"></div></div>
+      </div>
+      <p class="step-note" id="tl-note">Press <strong>Step</strong> to run line 1.</p>
+      <pre class="py-out" id="tl-out" aria-label="Program output"></pre>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn ghost" id="tl-back">◀ Back</button>
+          <button class="btn" id="tl-step">Step ▶</button>
+          <button class="btn ghost" id="tl-run">Run to end</button>
+          <button class="btn ghost" id="tl-reset">Reset</button>
+        </div>
+        <div class="readout" style="border:0;padding:0"><span class="stat">Step <b id="tl-count">0 / 0</b></span><span class="stat">total <b id="tl-total">–</b></span></div>
+      </div>
+      <p class="challenge" id="ch-tally">Challenge: change the order so the program prints a bill of exactly <strong>৳50</strong>, then step (or run) all the way to the end.</p>
+      <figcaption>The yellow line is the one Python just ran. Watch the memory boxes: a glowing box is the one that line created or changed. Notice that <code>total = total + price[item]</code> reads the <em>old</em> value of <code>total</code>, then sticks the name on the new one.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-explore">
+      <div class="viz-head"><h3>List and dict explorer</h3><span class="badge">Type Python</span></div>
+      <div class="code-wrap" id="ex-code"></div>
+      <div class="list-view"><div class="list-cells" id="ex-cells" aria-label="The list runs, with positive indexes above and negative indexes below each value"></div></div>
+      <div class="dict-view"><div class="table-wrap"><table id="ex-dict" aria-label="The dict player"><tbody></tbody></table></div></div>
+      <div class="controls">
+        <label class="control" style="min-width:240px"><span class="row">Type an expression and press Enter</span>
+          <input type="text" class="py-input" id="ex-input" value="runs[1:4]" spellcheck="false" autocomplete="off" aria-label="Python expression"></label>
+        <div class="chip-row" id="ex-chips" aria-label="Example expressions"></div>
+      </div>
+      <div class="result-line" id="ex-result" aria-live="polite"><span class="lbl">Result</span>–</div>
+      <p class="challenge" id="ch-explore">Challenge: write a <strong>slice</strong> (with a colon) that returns exactly <code>[88, 30, 61]</code>. Bonus: find a second slice that does it using negative numbers.</p>
+      <figcaption>A small explorer that understands common list and dict expressions, run in your browser. Highlighted cells and rows are the ones your expression touched. Try <code>runs[5]</code> or <code>player["age"]</code> to see the errors Python would raise.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Values have types.</strong> <code>10</code> is an <span class="term" data-def="int: a whole number with no decimal point, like 10 or -3.">int</span>, <code>4.5</code> is a <span class="term" data-def="float: a number with a decimal point, like 4.5 or 0.1. Floats are stored approximately, so 0.1 + 0.2 is 0.30000000000000004.">float</span>, <code>"tea"</code> is a <span class="term" data-def="str (string): a piece of text inside quotes, like &quot;tea&quot; or 'Dhaka'.">string</span>, and <code>True</code>/<code>False</code> are <span class="term" data-def="bool (boolean): one of exactly two values, True or False. Comparisons like 5 > 3 produce bools.">booleans</span>. The type decides what you can do: you can add two numbers, but <code>"tea" + 10</code> is an error.</li>
+      <li><strong>A variable is a name tag on a value.</strong> <code>total = 0</code> makes the name <code>total</code> point at <code>0</code>. Writing <code>total = total + 10</code> works out the right side first, then moves the tag to the new value. A <span class="term" data-def="Variable: a name that refers to a value, created with =. The same name can be re-pointed at a new value later.">variable</span> has no fixed type in Python; the value does.</li>
+      <li><strong>A list keeps things in order.</strong> <code>orders = ["tea", "tea", "singara"]</code> is a <span class="term" data-def="List: an ordered, changeable collection written with square brackets, like [45, 72, 88]. Repeats are allowed.">list</span>. Each item has an <span class="term" data-def="Index: the position of an item in a list, counting from 0. Negative indexes count back from the end, so -1 is the last item.">index</span> that starts at 0, so <code>orders[0]</code> is the first item and <code>orders[-1]</code> is the last. A <span class="term" data-def="Slice: a piece of a list taken with list[start:stop], which includes start but stops just before stop. A third number sets the step.">slice</span> like <code>runs[1:4]</code> takes items 1, 2 and 3. It stops <em>before</em> 4.</li>
+      <li><strong>A dict looks things up by name.</strong> <code>price = {"tea": 10, "singara": 5}</code> is a <span class="term" data-def="Dict (dictionary): a collection of key → value pairs in curly braces, like {&quot;tea&quot;: 10}. You look values up by key, not by position.">dict</span>. Each <span class="term" data-def="Key: the name you use to look up a value in a dict. Keys must be unique, and are usually strings.">key</span> maps to a value: <code>price["tea"]</code> gives 10. Asking for a key that isn't there raises a <code>KeyError</code>; <code>price.get("chai", 0)</code> returns 0 instead.</li>
+      <li><strong>A loop repeats work for each item.</strong> <code>for item in orders:</code> runs the indented block once per item, with <code>item</code> set to each one in turn. Python uses <span class="term" data-def="Indentation: the spaces at the start of a line. In Python they are part of the grammar: the indented lines under a for, if or def belong to it. Use 4 spaces.">indentation</span> to show which lines are inside the loop. An <code>if</code> inside the loop lets you skip or choose.</li>
+      <li><strong>An f-string builds readable text.</strong> Put <code>f</code> before the quotes and drop values into <code>{curly braces}</code>: <code>f"{stall}: ৳{total}"</code>. An <span class="term" data-def="f-string: a string with an f before the opening quote. Expressions inside {braces} are evaluated and inserted, e.g. f&quot;Total: {total}&quot;.">f-string</span> can even format numbers, like <code>{score:.2f}</code> for two decimal places.</li>
+      <li><strong>A list comprehension is a loop in one line.</strong> <code>[r for r in runs if r >= 50]</code> builds a new list of the scores that are 50 or more. A <span class="term" data-def="List comprehension: a one-line way to build a list from another, like [x * 2 for x in nums if x > 0].">list comprehension</span> is everywhere in AI code, for example to clean a batch of texts.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: trace it by hand</h3>
+      <p>The default program bills <code>["tea", "tea", "singara"]</code> with prices tea ৳10 and singara ৳5 (example prices). Here's what's in memory after each run of line 6:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Loop round</th><th><code>item</code></th><th><code>price[item]</code></th><th><code>total</code> before</th><th><code>total</code> after</th></tr></thead>
+        <tbody>
+          <tr><td>1st</td><td>"tea"</td><td>10</td><td>0</td><td>0 + 10 = 10</td></tr>
+          <tr><td>2nd</td><td>"tea"</td><td>10</td><td>10</td><td>10 + 10 = 20</td></tr>
+          <tr><td>3rd</td><td>"singara"</td><td>5</td><td>20</td><td>20 + 5 = 25</td></tr>
+        </tbody>
+      </table></div>
+      <p>Then line 7 prints <code>Rahim's Tea: 3 items, ৳25</code>. Note that <code>len(orders)</code> is 3, and the last valid index is 2, not 3. For the explorer's <code>runs = [45, 72, 88, 30, 61]</code>: <code>runs[1:4]</code> is <code>[72, 88, 30]</code>, and the average is <code>sum(runs) / len(runs)</code> = 296 ÷ 5 = <strong>59.2</strong>.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"<code>=</code> means equals, like in maths." In Python, a single <code>=</code> means <strong>assign</strong>: "stick this name on that value". That's why <code>total = total + 10</code> makes sense in code but not in algebra. To <em>compare</em> two values, use <code>==</code>, which gives <code>True</code> or <code>False</code>.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Names point at objects</h3>
+      <p>Every value in Python is an object living in memory, and a variable is a reference to it. Two names can point at the same list: after <code>a = [1, 2]</code> and <code>b = a</code>, running <code>b.append(3)</code> changes what <code>a</code> sees too, because there is only one list. Use <code>b = a.copy()</code> (or <code>list(a)</code>) when you want an independent copy. Ints, floats, strings and tuples are <em>immutable</em> (they can't change in place), so <code>total = total + 10</code> always makes a new int and moves the name.</p>
+      <p>Slices follow one rule: <code>s[start:stop:step]</code> includes <code>start</code> and stops before <code>stop</code>. Missing numbers mean "from the beginning" and "to the end", and out-of-range slice bounds are clipped instead of raising an error, which is why <code>runs[3:99]</code> is fine but <code>runs[99]</code> raises <code>IndexError</code>. Dicts keep the order keys were inserted (guaranteed since Python 3.7), and looking up a key takes about the same time whether the dict holds 10 items or 10 million, because dicts are hash tables.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Nearly every AI program is built from these pieces. A chat with an LLM is a <strong>list of dicts</strong>: <code>[{"role": "user", "content": "Hi"}, …]</code>. An API's JSON reply arrives as nested dicts and lists. A dataset of product reviews is a list you loop over to clean each text, and an f-string builds the prompt you send to the model.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>stall = "Rahim's Tea"
+price = {"tea": 10, "singara": 5, "puri": 4}   # dict: key -> value (example prices)
+orders = ["tea", "tea", "singara"]             # list: ordered, repeats allowed
+
+total = 0
+for item in orders:                 # runs once per item
+    total = total + price[item]     # or: total += price[item]
+print(f"{stall}: {len(orders)} items, ৳{total}")   # Rahim's Tea: 3 items, ৳25
+
+# indexes, slices and safe lookups
+runs = [45, 72, 88, 30, 61]
+print(runs[0], runs[-1], runs[1:4])      # 45 61 [72, 88, 30]
+print(price.get("chai", 0))              # 0 instead of a KeyError
+
+# a list comprehension, and a chat history as a list of dicts
+fifties = [r for r in runs if r &gt;= 50]   # [72, 88, 61]
+messages = [{"role": "user", "content": f"Average runs? {sum(runs) / len(runs):.1f}"}]
+print(messages[0]["content"])            # Average runs? 59.2
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What does <code>orders[-1]</code> give for <code>orders = ["tea", "puri", "singara"]</code>?</p>
+        <div class="opts">
+          <button class="opt">"tea"</button>
+          <button class="opt">An IndexError, because -1 isn't a position.</button>
+          <button class="opt">"singara"</button>
+          <button class="opt">"puri"</button>
+        </div>
+        <p class="explain">Negative indexes count back from the end, so -1 is the last item. It's the neat way to get the newest message in a chat list.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>After <code>total = 5</code> and then <code>total = total + 10</code>, what is <code>total</code>?</p>
+        <div class="opts">
+          <button class="opt">15</button>
+          <button class="opt">5</button>
+          <button class="opt">10</button>
+          <button class="opt">It's an error, because total can't equal itself plus 10.</button>
+        </div>
+        <p class="explain"><code>=</code> means assign. Python works out the right side first (5 + 10 = 15), then sticks the name <code>total</code> on 15.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You want to look up a phone number by a person's name. Which is the best fit?</p>
+        <div class="opts">
+          <button class="opt">A list of numbers.</button>
+          <button class="opt">A dict with names as keys.</button>
+          <button class="opt">One long string.</button>
+        </div>
+        <p class="explain">A dict maps a key (the name) to a value (the number), and finds it instantly. With a list you'd have to know the position or search through every item.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>What is <code>runs[1:3]</code> for <code>runs = [45, 72, 88, 30]</code>?</p>
+        <div class="opts">
+          <button class="opt">[45, 72, 88]</button>
+          <button class="opt">[72, 88, 30]</button>
+          <button class="opt">[45, 72]</button>
+          <button class="opt">[72, 88]</button>
+        </div>
+        <p class="explain">A slice includes the start index (1 → 72) and stops <em>before</em> the stop index (3), so you get items 1 and 2.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Which line prints <code>Total: ৳25</code> when <code>total = 25</code>?</p>
+        <div class="opts">
+          <button class="opt"><code>print("Total: ৳{total}")</code></button>
+          <button class="opt"><code>print(f"Total: ৳{total}")</code></button>
+          <button class="opt"><code>print("Total: ৳" + total)</code></button>
+        </div>
+        <p class="explain">Only an f-string fills in <code>{total}</code>. Without the <code>f</code> you'd print the braces literally, and <code>"text" + 25</code> raises a TypeError because you can't add a string and an int.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><code>=</code> sticks a name on a value; the right side is worked out first.</li>
+        <li><strong>Lists</strong> are ordered and indexed from 0; <strong>dicts</strong> look values up by key.</li>
+        <li>A slice <code>a[start:stop]</code> includes start and stops before stop.</li>
+        <li><code>for x in things:</code> repeats the indented block once per item.</li>
+        <li>f-strings (<code>f"…{value}…"</code>) are how you build prompts and readable output.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
