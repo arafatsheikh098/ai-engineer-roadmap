@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model APIs · AI Engineer Roadmap</title>
+  <meta name="description" content="Build a Messages API request, watch a simulated streamed reply with token usage and example costs, ask for JSON output, and learn how to handle 429 rate limits with backoff and jitter.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔌</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/model-apis.js" defer></script>
+</head>
+<body data-course="llm" data-page="lesson" data-lesson="model-apis">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Model APIs</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Calling an LLM from code means sending an HTTP request with a model name, a token limit and a list of messages, then reading back the reply, the reason it stopped and how many tokens you used, while keeping your API key secret and retrying politely when you're rate-limited.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write a Messages API request: model, max_tokens, system prompt and user/assistant turns.</li>
+        <li>Read a response: content, stop_reason and the usage block, and turn usage into cost.</li>
+        <li>Use streaming and structured (JSON) output.</li>
+        <li>Handle errors and 429 rate limits with backoff, keep keys out of code, and choose a model.</li>
+      </ul>
+    </div>
+
+    <p>Everything so far, <a href="tokens.html">tokens</a>, <a href="context-windows.html">context</a>, <a href="sampling.html">sampling</a> and <a href="prompting.html">prompts</a>, comes together here. This is the code that sits between your app and the model.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Ordering from a busy biryani kitchen by phone. You give your <strong>account code</strong> (the API key, which you never read out on a public bus), say <strong>which chef</strong> (the model: the head chef is best but slowest and dearest; the junior chef is quick and cheap), give the <strong>house rules</strong> (system prompt), your <strong>order</strong> (messages) and the <strong>most you'll pay for</strong> (max_tokens).</p>
+      <p>The kitchen either sends the whole meal at once, or plate by plate as each is ready (streaming). The bill lists exactly what you ordered and what was cooked (usage). And at Friday lunchtime the kitchen may say "too busy, call back in a minute" (a 429). If everyone calls back at exactly the same second, it's busy again; if each caller waits a slightly random, growing amount, everyone gets served.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-api">
+      <div class="viz-head"><h3>Request builder</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">model</span>
+          <select id="api-model" aria-label="Model">
+            <option value="claude-opus-5-5">claude-opus-5-5 (large)</option>
+            <option value="claude-sonnet-5-5">claude-sonnet-5-5 (medium)</option>
+            <option value="claude-haiku-5-5">claude-haiku-5-5 (small, fast)</option>
+          </select></label>
+        <label class="control"><span class="row">user message</span>
+          <select id="api-msg" aria-label="User message">
+            <option value="explain">Explain the monsoon in one sentence…</option>
+            <option value="classify">Classify this review…</option>
+            <option value="extract">Extract name, phone and total…</option>
+          </select></label>
+        <label class="control"><span class="row">max_tokens <output data-digits="0"></output></span>
+          <input type="range" id="api-max" min="8" max="256" step="4" value="64" aria-label="max_tokens"></label>
+      </div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control check"><input type="checkbox" id="api-sys" checked> system prompt</label>
+        <label class="control check"><input type="checkbox" id="api-stream" checked> stream</label>
+        <label class="control check"><input type="checkbox" id="api-json"> JSON output (schema)</label>
+        <label class="control check"><input type="checkbox" id="api-temp"> temperature: 0.2</label>
+        <button class="btn" id="api-send" type="button">Send ▸</button>
+      </div>
+      <div class="panel-grid">
+        <div>
+          <div class="tabs" id="api-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="json" aria-selected="true">HTTP request body</button>
+            <button type="button" role="tab" data-tab="py" aria-selected="false">Python SDK</button>
+          </div>
+          <pre class="code-panel" id="api-code"></pre>
+        </div>
+        <div>
+          <h4>Response</h4>
+          <div class="stream-out" id="api-out" aria-live="polite"></div>
+          <h4 style="margin-top:10px">Events</h4>
+          <ul class="events" id="api-events"></ul>
+          <h4 style="margin-top:10px">stop_reason + usage</h4>
+          <pre class="code-panel" id="api-usage" style="max-height:120px">–</pre>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat" id="api-stop-stat">stop_reason <b id="api-stop">–</b></span>
+        <span class="stat">First text / total time <b id="api-time">–</b></span>
+        <span class="stat">Cost at example prices <b id="api-cost">–</b></span>
+      </div>
+      <p class="challenge" id="ch-api"><span>Challenge: get <strong>valid JSON</strong> back for the <strong>extraction</strong> message, with stop_reason <code>end_turn</code>, using the <strong>cheapest model</strong>.</span></p>
+      <figcaption>A faithful simulation: the request shape and response fields match the Anthropic Messages API, but no request leaves your browser, replies are canned, and speeds and token counts are illustrative. Prices are <strong>example prices</strong> (large $7 / $35, medium $2.5 / $12.5, small $0.6 / $3 per million input / output tokens), not real ones. Current Claude models don't accept sampling parameters such as temperature, so ticking it shows the kind of error you'd get.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-retry">
+      <div class="viz-head"><h3>Rate limits: retry, back off, add jitter</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">After a 429, wait…</span>
+          <select id="rl-strat" aria-label="Retry strategy">
+            <option value="immediate">Retry immediately</option>
+            <option value="fixed">A fixed delay</option>
+            <option value="exp">Exponential backoff (×2 each time)</option>
+            <option value="jitter">Exponential backoff + random jitter</option>
+            <option value="retry">Exactly what retry-after says</option>
+          </select></label>
+        <label class="control"><span class="row">Max retries <output data-digits="0"></output></span>
+          <input type="range" id="rl-retries" min="0" max="8" step="1" value="3" aria-label="Maximum retries"></label>
+        <label class="control"><span class="row">Base delay (s) <output data-digits="2"></output></span>
+          <input type="range" id="rl-base" min="0.25" max="4" step="0.25" value="1" aria-label="Base delay in seconds"></label>
+        <button class="btn ghost" id="rl-again" type="button">Run again (new random jitter)</button>
+      </div>
+      <div class="viz-stage tall"><canvas id="rl-canvas" aria-label="Timeline: 12 requests, one per row. Red dots are 429 rate-limit errors, green dots are successes, a cross means the request gave up. A dashed line marks 12 seconds."></canvas></div>
+      <div class="legend" style="padding:8px 16px"><span><i style="background:var(--good)"></i>200 OK</span><span><i style="background:var(--bad)"></i>429 too many requests</span><span><i style="background:var(--c5)"></i>12-second goal</span></div>
+      <div class="readout">
+        <span class="stat" id="rl-ok-stat">Succeeded <b id="rl-ok">–</b></span>
+        <span class="stat">429 errors <b id="rl-429">–</b></span>
+        <span class="stat">Requests sent <b id="rl-total">–</b></span>
+        <span class="stat">All done at <b id="rl-end">–</b></span>
+      </div>
+      <p class="challenge" id="ch-retry"><span>Challenge: get <strong>all 12 requests</strong> through, with <strong>at most 14</strong> 429 errors, finished <strong>within 12 seconds</strong>.</span></p>
+      <figcaption>A batch job fires 12 requests at once. The simulated server allows a burst of 4, then 1 request per second, and answers the rest with 429 and a retry-after hint. Watch what happens when every request retries at the same moment: they collide again. The minimum possible is 8 errors (4 get in, 8 must wait).</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Get a key, keep it secret.</strong> An <span class="term" data-def="A secret string that identifies your account to the provider and gets billed for every request. Anyone who has it can spend your money.">API key</span> is like a password that spends money. Store it in an <span class="term" data-def="A named value set outside your code, e.g. ANTHROPIC_API_KEY, that programs can read. Keeps secrets out of source files and git.">environment variable</span> (for example <code>ANTHROPIC_API_KEY</code>), or a local <code>.env</code> file listed in <code>.gitignore</code>. Never paste it into code, notebooks you share, or front-end JavaScript. Leaked keys get found and abused within hours.</li>
+      <li><strong>Send a list of messages.</strong> The Messages API takes a <code>model</code>, a <code>max_tokens</code> limit, an optional <code>system</code> prompt and a <code>messages</code> list of alternating <code>user</code> and <code>assistant</code> turns, starting with a user turn. The API is stateless: for a chat, you send the whole history every time (<a href="context-windows.html">lesson 3</a>).</li>
+      <li><strong>Read the response.</strong> You get back <code>content</code> (a list of blocks; text blocks hold the words), a <span class="term" data-def="Why the model stopped writing: end_turn (finished naturally), max_tokens (hit your limit, so the reply is cut off), stop_sequence, tool_use, or refusal.">stop_reason</span> and a <span class="term" data-def="The part of an API response that reports how many input and output tokens the request used. Multiply by the prices to get the cost.">usage block</span>. Always check stop_reason: <code>max_tokens</code> means the answer was cut off.</li>
+      <li><strong>Stream for a better feel.</strong> With <span class="term" data-def="Receiving the reply in small pieces as it's generated (server-sent events), instead of waiting for the whole thing. Same total time, but users see words almost immediately.">streaming</span>, text arrives in small events as it's generated: <code>message_start</code>, many <code>content_block_delta</code>s, then <code>message_delta</code> with the stop reason and final usage. The total time is the same; users just see words after a fraction of a second instead of staring at a spinner.</li>
+      <li><strong>Ask for structure when code reads the answer.</strong> <span class="term" data-def="An API feature where you give a JSON schema and the model's answer is guaranteed to match it, so your code can parse it safely.">Structured output</span> lets you pass a JSON schema; the API then returns JSON that matches it. That's much safer than "please reply in JSON" and parsing whatever comes back.</li>
+      <li><strong>Handle errors by type.</strong> 400 means your request is wrong: fix it, don't retry. 401/403: key or permission problem. 429 means <span class="term" data-def="A limit on how many requests or tokens you may send per minute. Going over returns HTTP 429 'too many requests'.">rate limit</span>: wait and retry. 500 and 529 are server-side trouble: retry later. The official SDKs already retry 429 and 5xx errors a couple of times with backoff, and you can raise <code>max_retries</code>.</li>
+      <li><strong>Back off, with jitter.</strong> <span class="term" data-def="Waiting longer after each failed attempt (e.g. 1 s, 2 s, 4 s, 8 s) so a struggling service gets room to recover.">Exponential backoff</span> doubles the wait each time. Adding <span class="term" data-def="A small random amount added to each retry delay, so many clients don't all retry at the same instant and collide again.">jitter</span>, a random spread, stops many clients retrying in the same instant. If the server sends a <code>retry-after</code> header, wait at least that long.</li>
+      <li><strong>Choose the model for the job.</strong> Bigger models reason better and know more, but cost more per token and are slower. Small, fast models are great for classification, extraction and high-volume simple tasks. Start with a strong model to prove the task works, then test whether a cheaper one passes your <a href="../evals/why-evals.html">evals</a>. On Anthropic's newest models you can also trade depth for speed with an <code>effort</code> setting instead of switching models.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: what does it cost?</h3>
+      <p>A shop's review-reply feature sends about <strong>420 input tokens</strong> (system prompt, policy, review) and gets about <strong>90 output tokens</strong> back. Using the <em>example prices</em> from the visual:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model (example prices / M tokens)</th><th>One call</th><th>10,000 calls a month</th></tr></thead>
+        <tbody>
+          <tr><td>Large ($7 in, $35 out)</td><td>420 × 7 ÷ 10⁶ + 90 × 35 ÷ 10⁶ = $0.00294 + $0.00315 = <strong>$0.00609</strong></td><td><strong>$60.90</strong></td></tr>
+          <tr><td>Medium ($2.5 in, $12.5 out)</td><td>$0.00105 + $0.001125 = <strong>$0.002175</strong></td><td><strong>$21.75</strong></td></tr>
+          <tr><td>Small ($0.6 in, $3 out)</td><td>$0.000252 + $0.00027 = <strong>$0.000522</strong></td><td><strong>$5.22</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Notice output tokens cost several times more than input tokens, so a chatty model can cost more than a terse one even with the same prompt. Real prices change often: always check the provider's pricing page and read <code>usage</code> from real responses.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"max_tokens is how long the answer will be."</strong> It's a ceiling, not a target. The model stops when it's done (<code>end_turn</code>) or when it hits the ceiling (<code>max_tokens</code>), whichever comes first. Set it too low and answers get chopped mid-sentence, and chopped JSON won't parse. Control length with the prompt ("under 60 words"), and keep max_tokens comfortably above what you expect.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Under the hood</h3>
+      <p><strong>The HTTP call.</strong> The SDK sends <code>POST https://api.anthropic.com/v1/messages</code> with headers <code>x-api-key</code>, <code>anthropic-version</code> and <code>content-type: application/json</code>, and the JSON body you saw in the visual. Streaming uses server-sent events: one HTTP response that stays open and delivers events line by line.</p>
+      <p><strong>Backoff maths.</strong> Attempt <var>n</var> waits about <var>b</var> · 2<sup><var>n</var></sup> seconds; with "full jitter" you pick a random wait between 0 and that value, with our variant between 0.5× and 1.5×. After 5 retries with <var>b</var> = 1 s the waits add up to about 1 + 2 + 4 + 8 + 16 = 31 s, so cap both the number of retries and the longest single wait, and give up cleanly with an error your app can show.</p>
+      <p><strong>Idempotency.</strong> A retry should be safe to repeat. Generating text is, but if your code charges a bKash wallet <em>after</em> a model call, make sure a retried request can't charge twice.</p>
+      <p><strong>Other providers.</strong> Most LLM APIs follow a similar pattern: a list of role-tagged messages in, generated content plus token usage out. Parameter names and details differ, so read each provider's own docs rather than assuming.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Every AI feature in a product is, underneath, a few API calls like these: a Daraz-style shop tagging products, a news site summarising articles in Bangla and English, a varsity admission helper answering applicants at 2 a.m. The engineering work around the call matters as much as the prompt: keys in a secret manager, streaming in the UI, JSON validated before use, retries with jitter, and dashboards that track usage and cost per feature. You'll build those in <a href="../prod/index.html">Production</a>.</p>
+    </div>
+
+    <details class="code"><summary>For coders: the Anthropic Python SDK in practice</summary>
+<pre><code># pip install anthropic          then, in your terminal (not in code!):
+# export ANTHROPIC_API_KEY="sk-ant-..."
+import anthropic
+
+client = anthropic.Anthropic(max_retries=4)  # key from ANTHROPIC_API_KEY; retries 429/5xx with backoff
+
+# 1) A basic request
+response = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=16000,
+    system="You are a concise assistant for a Bangladeshi online shop.",
+    messages=[{"role": "user", "content": "Explain the monsoon in one sentence for a 12-year-old."}],
+)
+for block in response.content:                 # content is a list of blocks
+    if block.type == "text":
+        print(block.text)
+print(response.stop_reason)                    # "end_turn" or "max_tokens" or ...
+print(response.usage.input_tokens, response.usage.output_tokens)
+
+# 2) Streaming: print words as they arrive
+with client.messages.stream(
+    model="claude-haiku-5-5",                  # small and fast for a simple job
+    max_tokens=16000,
+    messages=[{"role": "user", "content": "Give me 3 names for a tea stall."}],
+) as stream:
+    for text in stream.text_stream:
+        print(text, end="", flush=True)
+    final = stream.get_final_message()
+print("\n", final.usage.output_tokens, "output tokens")
+
+# 3) Errors: most specific first
+try:
+    client.messages.create(model="claude-opus-5-5", max_tokens=1024,
+                           messages=[{"role": "user", "content": "Hi"}])
+except anthropic.RateLimitError as e:          # 429, still failing after the SDK's retries
+    print("Rate limited. retry-after:", e.response.headers.get("retry-after"))
+except anthropic.BadRequestError as e:         # 400: fix the request, don't retry
+    print("Bad request:", e.message)
+except anthropic.APIStatusError as e:          # other HTTP errors (401, 403, 5xx, ...)
+    print("API error", e.status_code)
+except anthropic.APIConnectionError:
+    print("Network problem")
+</code></pre>
+      <p style="padding:0 16px 12px;margin:0;font-size:.88rem;color:var(--ink-2)">For JSON output, pass <code>output_config={"format": {"type": "json_schema", "schema": ...}}</code>, as in the <a href="prompting.html">Prompting</a> lesson's code. Other providers' SDKs follow a similar messages pattern; check their docs for the exact names.</p>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>A response comes back with stop_reason "max_tokens". What does that tell you?</p>
+        <div class="opts">
+          <button class="opt">The model finished its answer normally.</button>
+          <button class="opt">The reply hit your max_tokens limit and is probably cut off.</button>
+          <button class="opt">Your API key ran out of money.</button>
+          <button class="opt">The input was too long.</button>
+        </div>
+        <p class="explain">max_tokens means the model was stopped by your ceiling, not because it was done. Raise the limit or ask for a shorter answer, and don't trust half-finished JSON.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Where should your API key live?</p>
+        <div class="opts">
+          <button class="opt">In your Python file, so it's easy to find.</button>
+          <button class="opt">In the website's JavaScript, so the browser can call the API directly.</button>
+          <button class="opt">In a public GitHub repo's README.</button>
+          <button class="opt">In an environment variable or secret manager, never in code or git.</button>
+        </div>
+        <p class="explain">Anything in code, front-end JavaScript or git can leak. Keys belong in environment variables or a secret manager, read by your server.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why add random jitter to retry delays?</p>
+        <div class="opts">
+          <button class="opt">So many clients that failed together don't all retry at the same instant and fail again.</button>
+          <button class="opt">To make the model's answers more creative.</button>
+          <button class="opt">Because the API requires random delays.</button>
+          <button class="opt">To lower the token count.</button>
+        </div>
+        <p class="explain">Without jitter, clients that got 429 at the same time retry at the same time and collide again. Randomness spreads them out, as you saw on the timeline.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A request returns 400 invalid_request_error. What should your code do?</p>
+        <div class="opts">
+          <button class="opt">Retry it immediately 10 times.</button>
+          <button class="opt">Switch to a bigger model and resend.</button>
+          <button class="opt">Not retry: log it and fix the request (a bad parameter, wrong message order…).</button>
+          <button class="opt">Wait for the retry-after header.</button>
+        </div>
+        <p class="explain">400 means the request itself is wrong, so the same request will fail again. Retries are for 429 and server errors (5xx).</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Using the example prices, input costs $2.5 and output $12.5 per million tokens. A call uses 1,000 input and 200 output tokens. What does it cost?</p>
+        <div class="opts">
+          <button class="opt">$0.0025</button>
+          <button class="opt">$0.005</button>
+          <button class="opt">$0.015</button>
+          <button class="opt">$5</button>
+        </div>
+        <p class="explain">1,000 × 2.5 ÷ 1,000,000 = $0.0025 for input, plus 200 × 12.5 ÷ 1,000,000 = $0.0025 for output, total $0.005.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A request is <strong>model + max_tokens + system + messages</strong>; the API is stateless, so send the history.</li>
+        <li>Always read <strong>stop_reason</strong> and <strong>usage</strong>; cost = input × input price + output × output price.</li>
+        <li><strong>Stream</strong> for a responsive UI; use <strong>structured output</strong> when code reads the answer.</li>
+        <li>Keys in <strong>environment variables</strong>; retry 429/5xx with <strong>backoff + jitter</strong>, never 400s; pick the <strong>smallest model that passes your tests</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

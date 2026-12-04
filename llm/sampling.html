@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Temperature &amp; Sampling · AI Engineer Roadmap</title>
+  <meta name="description" content="See how logits become probabilities, and how temperature, top-k and top-p reshape them. Draw 100 samples, fix a seed, and find the sweet spot between boring and bizarre.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌡️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/tiny-lm.js" defer></script>
+  <script src="js/sampling.js" defer></script>
+</head>
+<body data-course="llm" data-page="lesson" data-lesson="sampling">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Temperature &amp; Sampling</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>The model gives every possible next token a probability, and a sampling step then picks one; temperature, top-k and top-p reshape those probabilities, which is why the same prompt can give different answers.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Turn logits into probabilities with softmax, and say what temperature does to them.</li>
+        <li>Explain greedy decoding, top-k and top-p (nucleus) sampling.</li>
+        <li>Use a seed to make random sampling repeatable.</li>
+        <li>Pick low randomness for extraction and higher randomness for brainstorming.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="how-llms-work.html">How LLMs Work</a> you picked the next word from probability bars. Here we look at the knobs that decide <em>how</em> that pick is made.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Picture a cricket captain choosing the next bowler. Each bowler has a "how good a choice right now" score. A <strong>cautious</strong> captain always picks the top-scored bowler: predictable, sometimes boring. A <strong>bold</strong> captain gives the weaker bowlers a real chance too: more surprises, some brilliant, some disasters.</p>
+      <p>Temperature is how bold the captain is. Top-k is "only consider my best k bowlers". Top-p is "only consider the bowlers who together make up, say, 90% of my confidence". And a seed is writing down the coin flips in advance, so you can replay the exact same match.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-dist">
+      <div class="viz-head"><h3>Reshape a real next-word distribution</h3><span class="badge">Real tiny model</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">Text so far</span>
+          <select id="sm-ctx" aria-label="Text so far">
+            <option value="the tea">the tea …</option>
+            <option value="after the rain the">after the rain the …</option>
+            <option value="my mother cooks">my mother cooks …</option>
+            <option value="in the morning the">in the morning the …</option>
+            <option value="the rain">the rain …</option>
+          </select></label>
+        <label class="control"><span class="row">Temperature <output data-digits="2"></output></span>
+          <input type="range" id="sm-temp" min="0.05" max="2" step="0.05" value="1" aria-label="Temperature"></label>
+        <label class="control"><span class="row">Top-k <output data-manual id="sm-k-out">off</output></span>
+          <input type="range" id="sm-k" min="1" max="50" step="1" value="50" aria-label="Top-k (far right means off)"></label>
+        <label class="control"><span class="row">Top-p <output data-digits="2"></output></span>
+          <input type="range" id="sm-p" min="0.05" max="1" step="0.05" value="1" aria-label="Top-p"></label>
+      </div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">Decoding</span>
+          <select id="sm-mode" aria-label="Decoding mode"><option value="sample">Sample</option><option value="greedy">Greedy (always the top word)</option></select></label>
+        <label class="control narrow"><span class="row">Seed</span>
+          <input type="number" id="sm-seed" min="0" max="9999" step="1" value="1" aria-label="Random seed"></label>
+        <div class="btn-row">
+          <button class="btn" id="sm-many" type="button">Draw 100 ▸</button>
+          <button class="btn ghost" id="sm-one" type="button">Draw 1</button>
+        </div>
+        <div class="btn-row" id="sm-presets" aria-label="Presets">
+          <button class="btn ghost small" type="button" data-t="0.2" data-k="50" data-p="1">Extraction (T 0.2)</button>
+          <button class="btn ghost small" type="button" data-t="1" data-k="50" data-p="0.9">Balanced (T 1, p 0.9)</button>
+          <button class="btn ghost small" type="button" data-t="1.6" data-k="50" data-p="1">Brainstorm (T 1.6)</button>
+        </div>
+      </div>
+      <p class="sub">Final probabilities after temperature → top-k → top-p</p>
+      <div class="pbars" id="sm-bars" role="list"></div>
+      <p class="note" id="sm-counts" aria-live="polite"></p>
+      <div class="readout">
+        <span class="stat">Words still allowed <b id="sm-kept">–</b></span>
+        <span class="stat">Top word <b id="sm-top">–</b></span>
+        <span class="stat">Different words in 100 draws <b id="sm-distinct">–</b></span>
+        <span class="stat">Share of the most common <b id="sm-share">–</b></span>
+      </div>
+      <p class="challenge" id="ch-dist"><span>Challenge, two parts, using <em>Draw 100</em>: (1) in <strong>Sample</strong> mode (not greedy), make all 100 draws the <strong>same word</strong>; (2) make 100 draws give <strong>8 or more different words</strong>. Progress: <span id="sm-flags">⬜ ⬜</span></span></p>
+      <figcaption>The probabilities come from the same tiny trigram model as lesson 1, counted from about 240 sentences. Crossed-out words are cut by top-k or top-p. The logits used here are the log-probabilities. Press <em>Draw 100</em> twice with the same seed: you get exactly the same counts. Change the seed and they change.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-sent">
+      <div class="viz-head"><h3>Same prompt, five answers</h3><span class="badge">Real tiny model</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control narrow"><span class="row">Start</span>
+          <select id="sg-start" aria-label="How each sentence starts">
+            <option value="the rain">the rain</option>
+            <option value="my uncle">my uncle</option>
+            <option value="the cricket match">the cricket match</option>
+          </select></label>
+        <label class="control"><span class="row">Temperature <output data-digits="2"></output></span>
+          <input type="range" id="sg-temp" min="0.05" max="2" step="0.05" value="1.5" aria-label="Temperature"></label>
+        <label class="control"><span class="row">Top-p <output data-digits="2"></output></span>
+          <input type="range" id="sg-p" min="0.1" max="1" step="0.05" value="1" aria-label="Top-p"></label>
+        <label class="control narrow"><span class="row">Seed</span>
+          <input type="number" id="sg-seed" min="0" max="9999" step="1" value="1" aria-label="Random seed"></label>
+        <button class="btn" id="sg-go" type="button">Write 5 sentences ▸</button>
+      </div>
+      <ol class="samples" id="sg-list" aria-live="polite"></ol>
+      <div class="readout">
+        <span class="stat" id="sg-distinct-stat">Different sentences <b id="sg-distinct">–</b></span>
+        <span class="stat" id="sg-odd-stat">Odd words (model gave under 2%) <b id="sg-odd">–</b></span>
+      </div>
+      <p class="challenge" id="ch-sent"><span>Challenge: find settings where all <strong>5 sentences are different</strong> but there are <strong>no odd words</strong>. That's the sweet spot between boring and bizarre.</span></p>
+      <figcaption>Highlighted words were picked even though the model gave them under 2% before reshaping. Very low temperature tends to repeat the same few sentences; very high temperature lets odd words in. Repeated sentences are greyed out.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Raw scores first.</strong> The model's last layer outputs one score per token in the vocabulary, called a <span class="term" data-def="The raw score a model gives each possible next token, before it is turned into a probability. Higher means more likely. Can be any number, positive or negative.">logit</span>. Logits can be any number: 2.0, −1.3, 7.5.</li>
+      <li><strong>Softmax turns scores into probabilities.</strong> <span class="term" data-def="A function that turns a list of scores into probabilities: raise e to each score, then divide by the total, so they're all positive and add up to 1.">Softmax</span> raises <var>e</var> to each logit and divides by the total, so every token gets a positive probability and they add up to 100%.</li>
+      <li><strong>Temperature stretches or flattens.</strong> Before softmax, divide every logit by the <span class="term" data-def="A sampling setting that divides the logits before softmax. Below 1 makes the top token more dominant (more predictable); above 1 flattens the distribution (more varied, more risky).">temperature</span> <var>T</var>. Low <var>T</var> (like 0.2) makes the top token dominate; <var>T</var> = 1 leaves the model's own probabilities; high <var>T</var> (like 1.6) flattens them so unlikely tokens get a real chance.</li>
+      <li><strong>Greedy or sample.</strong> <span class="term" data-def="Always picking the single most likely next token. Fully repeatable, but can be dull or get stuck repeating itself.">Greedy decoding</span> always takes the top token: same input, same output. <span class="term" data-def="Choosing the next token at random, weighted by the probabilities, so likely tokens are picked often and unlikely ones occasionally.">Sampling</span> draws at random, weighted by the probabilities, so answers vary.</li>
+      <li><strong>Cut off the long tail.</strong> <span class="term" data-def="Only the k most likely tokens may be picked; the rest are cut and the survivors' probabilities are re-scaled to add up to 1.">Top-k</span> keeps only the k most likely tokens. <span class="term" data-def="Also called nucleus sampling: keep the smallest set of top tokens whose probabilities add up to at least p (e.g. 0.9), cut the rest, then re-scale.">Top-p</span> (nucleus sampling) keeps the smallest group of top tokens that together reach probability p, so it keeps few tokens when the model is sure and more when it isn't. The survivors are re-scaled to add up to 1.</li>
+      <li><strong>Seeds make randomness repeatable.</strong> Computers use pseudo-random numbers that follow from a starting number, the <span class="term" data-def="The starting number for a pseudo-random generator. The same seed gives the same sequence of 'random' choices, so results can be replayed.">seed</span>. Same seed, same settings, same model: same draws. Real APIs may still vary slightly because of how the work is split across hardware.</li>
+      <li><strong>Pick settings for the job.</strong> For extraction, classification, maths and code you want the most likely answer: low randomness. For brainstorming shop names, stories or slogans, more randomness gives more variety. Some APIs, including many open-weight model servers, let you set temperature, top-p and top-k per request. Anthropic's current Claude models don't accept them: they sample with fixed settings, and you steer them through the <a href="prompting.html">prompt</a> instead.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: softmax by hand</h3>
+      <p>After "the tea", suppose three tokens have logits <strong>stall 2.0</strong>, <strong>at 1.0</strong>, <strong>was 0.1</strong>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Setting</th><th>e<sup>logit/T</sup></th><th>stall</th><th>at</th><th>was</th></tr></thead>
+        <tbody>
+          <tr><td>T = 1</td><td>7.389, 2.718, 1.105 (sum 11.212)</td><td>65.9%</td><td>24.2%</td><td>9.9%</td></tr>
+          <tr><td>T = 0.5</td><td>54.60, 7.389, 1.221 (sum 63.21)</td><td>86.4%</td><td>11.7%</td><td>1.9%</td></tr>
+          <tr><td>T = 2</td><td>2.718, 1.649, 1.051 (sum 5.418)</td><td>50.2%</td><td>30.4%</td><td>19.4%</td></tr>
+          <tr><td>T = 1, top-p 0.9</td><td>keep stall + at (65.9 + 24.2 = 90.1% ≥ 90%)</td><td>73.1%</td><td>26.9%</td><td>cut</td></tr>
+        </tbody>
+      </table></div>
+      <p>Check one yourself: at T = 1, stall = 7.389 ÷ 11.212 = 0.659. For top-p, the two survivors are re-scaled: 0.659 ÷ 0.901 = 0.731. Halving the temperature doubled every logit, which made the gap between them bigger.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"Temperature 0 makes the model correct."</strong> It makes it <em>consistent</em>, not correct. Greedy decoding gives the single most likely answer every time; if that answer is wrong, you get the same wrong answer every time. And <strong>"high temperature makes it creative"</strong> is only half true: it makes it more random, which includes more nonsense. Clear instructions and examples usually do more for quality than any sampling knob.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <p>For logits <var>z</var><sub>1</sub>…<var>z</var><sub><var>V</var></sub> and temperature <var>T</var> &gt; 0:</p>
+      <div class="formula"><var>p</var><sub><var>i</var></sub> = e<sup><var>z<sub>i</sub></var>/<var>T</var></sup> ⁄ Σ<sub><var>j</var></sub> e<sup><var>z<sub>j</sub></var>/<var>T</var></sup></div>
+      <p>As <var>T</var> → 0 this puts all the probability on the largest logit (greedy); as <var>T</var> → ∞ it becomes uniform. Adding the same constant to every logit changes nothing, which is why code subtracts the maximum before calling exp (it avoids overflow). Taking logs, log <var>p</var><sub><var>i</var></sub> = <var>z</var><sub><var>i</var></sub>/<var>T</var> − constant, so log-probabilities work as logits, as in our visual.</p>
+      <p><strong>Entropy</strong>, −Σ <var>p</var> log <var>p</var>, measures how spread out a distribution is. Temperature raises or lowers it smoothly. Top-k uses a fixed count regardless of shape; top-p adapts the count to the shape, which is why it is a popular default. Other methods exist, such as min-p (keep tokens with at least a fraction of the top token's probability) and repetition penalties.</p>
+      <p><strong>Why results differ even at "temperature 0".</strong> GPUs add numbers in different orders in different batches, and floating-point addition isn't perfectly associative. Two near-tied logits can swap order, and after one different token the rest of the answer diverges.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>A bank pulling account numbers and amounts out of bKash statements wants the same answer every time: low randomness, plus a strict output format. A Daraz seller generating 20 different product taglines wants variety. The "regenerate" button in chat apps is simply drawing another sample from the same distribution. And when you run an <a href="../evals/why-evals.html">eval</a>, you run each prompt several times, because one sample can be lucky or unlucky.</p>
+    </div>
+
+    <details class="code"><summary>For coders: temperature, top-k and top-p in plain Python</summary>
+<pre><code>import math
+import random
+
+def sample_next(logits: dict[str, float], temperature: float = 1.0,
+                top_k: int | None = None, top_p: float = 1.0, rng=random) -&gt; str:
+    if temperature == 0:                                   # greedy: always the top token
+        return max(logits, key=logits.get)
+    scaled = {w: l / temperature for w, l in logits.items()}
+    m = max(scaled.values())
+    exps = {w: math.exp(v - m) for w, v in scaled.items()}  # subtract the max to avoid overflow
+    z = sum(exps.values())
+    probs = sorted(((w, e / z) for w, e in exps.items()), key=lambda x: -x[1])
+    if top_k:
+        probs = probs[:top_k]                               # keep the k most likely
+    kept, cum = [], 0.0
+    for w, p in probs:                                      # top-p: smallest set reaching top_p
+        if cum &gt;= top_p:
+            break
+        kept.append((w, p))
+        cum += p
+    words, weights = zip(*kept)
+    return rng.choices(words, weights=weights)[0]           # choices() renormalises the weights
+
+logits = {"stall": 2.0, "at": 1.0, "was": 0.1}
+rng = random.Random(42)                                     # fixed seed = repeatable draws
+for t in (0.2, 1.0, 2.0):
+    draws = [sample_next(logits, temperature=t, rng=rng) for _ in range(1000)]
+    print(t, {w: draws.count(w) for w in logits})
+# 0.2 {'stall': 988, 'at': 12, 'was': 0}
+# 1.0 {'stall': 662, 'at': 251, 'was': 87}
+# 2.0 {'stall': 505, 'at': 293, 'was': 202}
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>What happens to the probabilities when you lower the temperature from 1.0 to 0.2?</p>
+        <div class="opts">
+          <button class="opt">They all become equal.</button>
+          <button class="opt">The most likely token takes an even bigger share.</button>
+          <button class="opt">The least likely token becomes the most likely.</button>
+          <button class="opt">Nothing; temperature only changes speed.</button>
+        </div>
+        <p class="explain">Dividing logits by a small number widens the gaps between them, so after softmax the top token dominates. High temperature does the opposite.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>With top-p = 0.9, the model is 95% sure about one token. How many tokens can be picked?</p>
+        <div class="opts">
+          <button class="opt">Exactly 9.</button>
+          <button class="opt">Always 90% of the vocabulary.</button>
+          <button class="opt">None.</button>
+          <button class="opt">Just that one: it alone already reaches 0.9.</button>
+        </div>
+        <p class="explain">Top-p keeps the smallest set of top tokens whose probabilities reach p. One token at 95% is enough, so only it survives. When the model is unsure, more tokens make it in.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You're extracting invoice totals from shop receipts into a spreadsheet. Which setting fits best?</p>
+        <div class="opts">
+          <button class="opt">Low randomness (or greedy) plus a strict output format.</button>
+          <button class="opt">Temperature 2 for creativity.</button>
+          <button class="opt">A different random seed for every receipt, at high temperature.</button>
+          <button class="opt">Top-k = 1000.</button>
+        </div>
+        <p class="explain">Extraction has one right answer. You want the model's most likely reading every time, and a fixed format so your code can parse it.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>You sample with temperature 0.8 and seed 7 and get a story. You run it again with the same model, prompt, settings and seed 7. What do you expect?</p>
+        <div class="opts">
+          <button class="opt">A completely different story.</button>
+          <button class="opt">An error, because seeds can only be used once.</button>
+          <button class="opt">The same story (on most systems), because the random choices replay exactly.</button>
+          <button class="opt">The greedy answer.</button>
+        </div>
+        <p class="explain">A seed fixes the sequence of pseudo-random numbers, so the draws repeat. Hosted APIs may still differ slightly due to hardware details.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Logits → softmax → probabilities</strong>, then a sampling step picks one token.</li>
+        <li><strong>Temperature</strong> sharpens (low) or flattens (high) the probabilities; <strong>top-k</strong> and <strong>top-p</strong> cut the unlikely tail.</li>
+        <li><strong>Greedy</strong> is repeatable; <strong>sampling</strong> varies. A <strong>seed</strong> makes sampling repeatable.</li>
+        <li>Low randomness for extraction and code, more for brainstorming, and remember: consistent is not the same as correct.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
