@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backpropagation · Deep Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Step through a computational graph with real numbers: values flow forward, gradients flow backward by the chain rule, and the weights take one step downhill. Plus why gradients vanish in deep networks.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="dl.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/backprop.js" defer></script>
+</head>
+<body data-course="dl" data-page="lesson" data-lesson="backprop">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Backpropagation</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Backpropagation measures how wrong the network was (the loss), then walks backwards through every calculation using the chain rule to find how much each weight was to blame, so each weight can be nudged in the direction that lowers the loss.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Draw a small model as a computational graph and run its forward pass with numbers.</li>
+        <li>Use the chain rule to pass gradients backwards, node by node.</li>
+        <li>Make one gradient-descent update by hand and check that the loss went down.</li>
+        <li>Explain why gradients can vanish (or explode) in deep networks, and what fixes it.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A biryani shop in Old Dhaka gets a complaint: "too salty". The owner walks back along the kitchen line. The server only plated it, so no blame. The cook added the masala mix, so some blame. The masala mix came from the spice grinder, who used double salt. Each person passes the complaint back to whoever handed them the ingredient, scaled by how much their step changed the taste.</p>
+      <p>Backpropagation does the same walk. The <strong>loss</strong> is the complaint. Each calculation in the network passes the blame back to its inputs, multiplied by how sensitive its output was to each input. When the blame reaches a weight, we know which way to turn that weight's dial.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-graph">
+      <div class="viz-head"><h3>A computational graph, forward then backward</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="bp-graph" aria-label="A computational graph for a rickshaw fare guess: w times x, plus b, minus the real fare y, squared to give the loss. Blue numbers above each node are forward values. Amber numbers below are gradients of the loss."></canvas>
+        <span class="viz-hint">Press Next step · blue = forward value · amber = gradient</span>
+      </div>
+      <div class="dl-note" id="bp-explain" aria-live="polite">–</div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn ghost" id="bp-prev">◀ Back</button>
+          <button class="btn" id="bp-next">Next step ▶</button>
+          <button class="btn ghost" id="bp-full">Run a full step</button>
+          <button class="btn ghost" id="bp-reset">Reset</button>
+        </div>
+        <label class="control"><span class="row">Learning rate <output data-digits="3"></output></span>
+          <input type="range" id="bp-lr" min="0.005" max="0.12" step="0.005" value="0.01" data-digits="3"></label>
+      </div>
+      <div class="readout">
+        <span class="stat">w <b id="bp-w">–</b></span>
+        <span class="stat">b <b id="bp-b">–</b></span>
+        <span class="stat">Updates <b id="bp-n">0</b></span>
+        <span class="stat" id="bp-loss-stat">Loss with current w, b <b id="bp-loss">–</b></span>
+        <span class="stat">History <b id="bp-hist">–</b></span>
+      </div>
+      <p class="challenge" id="ch-graph">Challenge: starting from Reset (w = 20, b = 30), get the loss <strong>below 1</strong> using <strong>at most 3 weight updates</strong>. With the learning rate at 0.01 it takes 11. Find a better learning rate. What happens at 0.1?</p>
+      <figcaption>A rickshaw fare model: guess = w × km + b. The trip is x = 3 km and the real fare was y = 100 taka (example numbers). The loss is the squared error. Need a refresher on slopes? See <a href="../maths/gradients.html">Maths: Gradients</a>.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Measure the mistake.</strong> A <span class="term" data-def="One number that says how wrong the model's predictions are. Training tries to make it as small as possible.">loss function</span> turns "how wrong" into a single number. For numbers we often use the squared error, averaged over examples as <span class="term" data-def="Mean squared error: the average of (prediction − truth)². The standard loss for predicting numbers.">MSE</span>. For classes we use <span class="term" data-def="The standard loss for classification. It is small when the model gives the right class a high probability and large when it is confidently wrong.">cross-entropy</span>.</li>
+      <li><strong>Write the model as a graph.</strong> Every calculation becomes a node in a <span class="term" data-def="A diagram of a calculation where each node is one simple operation (multiply, add, square…) and the edges show which values feed which. PyTorch builds one automatically as your code runs.">computational graph</span>: multiply, add, subtract, square. The forward pass fills in each node's value, left to right.</li>
+      <li><strong>Start at the loss.</strong> The loss's slope with respect to itself is 1. That's the seed of the backward pass.</li>
+      <li><strong>Chain rule, one node at a time.</strong> Each node knows its own <span class="term" data-def="How much one node's output changes when one of its inputs changes a tiny bit, with everything else held still. For u = w × x, the local derivative with respect to w is x.">local derivative</span>. The <span class="term" data-def="To find how A affects C through B, multiply how A affects B by how B affects C. Backpropagation is the chain rule applied over and over.">chain rule</span> says: gradient arriving × local derivative = gradient to pass back. Add nodes pass the gradient through unchanged. Multiply nodes scale it by the <em>other</em> input.</li>
+      <li><strong>Collect the weight gradients.</strong> When the backward pass reaches a weight, its <span class="term" data-def="The slope of the loss with respect to a parameter. Its sign says which way increases the loss, and its size says how strongly.">gradient</span> says how the loss would change if that weight went up a little. Doing this for every weight in one backward sweep is <span class="term" data-def="The algorithm that computes the gradient of the loss with respect to every weight by applying the chain rule backwards through the computational graph.">backpropagation</span>.</li>
+      <li><strong>Step downhill.</strong> <span class="term" data-def="Repeatedly nudging every parameter a small step against its gradient, so the loss goes down.">Gradient descent</span> updates each weight: new w = w − <span class="term" data-def="How big a step gradient descent takes. Too small is slow. Too big overshoots and can blow up.">learning rate</span> × gradient. The minus sign means "go against the slope". Then run forward again and repeat.</li>
+    </ol>
+
+    <h3>Why deep networks used to be hard to train</h3>
+    <figure class="viz" id="viz-vanish">
+      <div class="viz-head"><h3>Gradient size, layer by layer</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="bp-vanish" aria-label="Bar chart on a log scale: the size of the gradient that reaches each layer, from the first layer on the left to the last layer on the right. Green bars are healthy, amber are weak or strong, red are vanished or exploded."></canvas>
+        <span class="viz-hint">Log scale · each layer multiplies by weight × slope</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Layers <output></output></span>
+          <input type="range" id="vg-depth" min="2" max="30" step="1" value="10"></label>
+        <label class="control"><span class="row">Activation</span>
+          <select id="vg-act">
+            <option value="sigmoid">Sigmoid (slope 0.20 at z = 1)</option>
+            <option value="tanh">Tanh (slope 0.42 at z = 1)</option>
+            <option value="relu">ReLU (slope 1 when z &gt; 0)</option>
+          </select></label>
+        <label class="control"><span class="row">Typical weight size <output data-digits="2"></output></span>
+          <input type="range" id="vg-w" min="0.5" max="2" step="0.05" value="1" data-digits="2"></label>
+      </div>
+      <div class="readout">
+        <span class="stat">Factor per layer <b id="vg-f">–</b></span>
+        <span class="stat" id="vg-first-stat">Gradient at layer 1 <b id="vg-first">–</b></span>
+      </div>
+      <p class="challenge" id="ch-vanish">Challenge: build a network with <strong>at least 20 layers</strong> where the first layer still gets a gradient <strong>between 0.1 and 10</strong>, not vanished and not exploded.</p>
+      <figcaption>A simplified model: we assume every neuron sits at z = 1 and every weight has the same size, so each layer multiplies the gradient by the same factor. Real networks are messier, but the multiply-many-times effect is real.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p>The graph above, by hand. Trip x = 3 km, real fare y = 100, current weights w = 20, b = 30, learning rate 0.01.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Pass</th><th>Node</th><th>Calculation</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Forward</td><td>u = w × x</td><td>20 × 3</td><td>60</td></tr>
+          <tr><td>Forward</td><td>ŷ = u + b</td><td>60 + 30</td><td>90</td></tr>
+          <tr><td>Forward</td><td>e = ŷ − y</td><td>90 − 100</td><td>−10</td></tr>
+          <tr><td>Forward</td><td>L = e²</td><td>(−10)²</td><td><strong>100</strong></td></tr>
+          <tr><td>Backward</td><td>∂L/∂e</td><td>2e = 2 × (−10)</td><td>−20</td></tr>
+          <tr><td>Backward</td><td>∂L/∂ŷ, ∂L/∂u, ∂L/∂b</td><td>−20 × 1 (add and subtract pass it through)</td><td>−20</td></tr>
+          <tr><td>Backward</td><td>∂L/∂w</td><td>∂L/∂u × x = −20 × 3</td><td><strong>−60</strong></td></tr>
+          <tr><td>Update</td><td>w</td><td>20 − 0.01 × (−60)</td><td>20.6</td></tr>
+          <tr><td>Update</td><td>b</td><td>30 − 0.01 × (−20)</td><td>30.2</td></tr>
+          <tr><td>Check</td><td>new loss</td><td>(20.6 × 3 + 30.2 − 100)² = (−8)²</td><td><strong>64</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Both gradients were negative, meaning "raising this weight lowers the loss", so both weights went up. The loss fell from 100 to 64 in one step.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"Backpropagation is how the network learns."</strong> Not quite. Backprop only <em>computes the gradients</em>: who is to blame, and by how much. The learning happens in the next step, when an optimizer such as SGD or Adam uses those gradients to change the weights. Keep the two apart and PyTorch's <code>loss.backward()</code> then <code>optimizer.step()</code> makes sense.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The chain rule in general</h3>
+      <p>If the loss depends on <var>w</var> only through <var>u</var>, then</p>
+      <div class="formula">∂<var>L</var>/∂<var>w</var> = ∂<var>L</var>/∂<var>u</var> · ∂<var>u</var>/∂<var>w</var></div>
+      <p>When a value feeds several later nodes, its gradient is the <strong>sum</strong> of the gradients from every path. For a layer <var>h</var> = <var>f</var>(<var>W</var><var>x</var> + <var>b</var>), with upstream gradient <var>g</var> = ∂<var>L</var>/∂<var>h</var> and <var>z</var> = <var>W</var><var>x</var> + <var>b</var>:</p>
+      <div class="formula">δ = <var>g</var> ⊙ <var>f</var>′(<var>z</var>), &nbsp; ∂<var>L</var>/∂<var>W</var> = δ <var>x</var>ᵀ, &nbsp; ∂<var>L</var>/∂<var>b</var> = δ, &nbsp; ∂<var>L</var>/∂<var>x</var> = <var>W</var>ᵀ δ</div>
+      <p>Backprop costs roughly two forward passes, whatever the number of weights. That efficiency is called <em>reverse-mode automatic differentiation</em>, and it's what <code>torch.autograd</code> implements. It must keep the forward activations in memory, which is why training needs far more GPU memory than inference.</p>
+      <p><strong>Vanishing and <span class="term" data-def="When gradients grow larger and larger as they flow back through many layers, so updates become huge and training blows up (loss becomes NaN).">exploding gradients</span>:</strong> through <var>n</var> layers the gradient picks up a product of <var>n</var> factors like <var>W</var>ᵀ diag(<var>f</var>′(<var>z</var>)). Sigmoid's slope is at most 0.25, so the product shrinks exponentially. This is a <span class="term" data-def="When gradients shrink towards zero as they flow back through many layers, so the early layers barely learn.">vanishing gradient</span>. The fixes are ReLU-family activations, careful initialisation (He or Xavier), normalisation layers, and <span class="term" data-def="A shortcut that adds a block's input to its output (x + f(x)). Gradients can flow straight back along it, which makes very deep networks trainable.">residual connections</span> (<var>x</var> + <var>f</var>(<var>x</var>)), whose "+" passes the gradient straight through. Gradient clipping caps explosions.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Every time a model is trained, from a small fraud detector to a large language model, the same loop runs: forward, loss, backward, update. Training a big LLM is billions of these backward passes spread over thousands of GPUs. Residual connections, the vanishing-gradient fix, appear in every Transformer layer you'll meet in the <a href="transformers.html">Transformers lesson</a>.</p>
+    </div>
+
+    <details class="code"><summary>For coders: let PyTorch do the backward pass</summary>
+<pre><code>import torch
+
+x, y = torch.tensor(3.0), torch.tensor(100.0)          # 3 km trip, real fare 100
+w = torch.tensor(20.0, requires_grad=True)             # track gradients for these
+b = torch.tensor(30.0, requires_grad=True)
+
+y_hat = w * x + b                  # forward pass builds the graph
+loss = (y_hat - y) ** 2            # tensor(100., grad_fn=&lt;PowBackward0&gt;)
+loss.backward()                    # backward pass: chain rule through the graph
+print(w.grad, b.grad)              # tensor(-60.) tensor(-20.)
+
+lr = 0.01
+with torch.no_grad():              # the update itself must not be tracked
+    w -= lr * w.grad
+    b -= lr * b.grad
+    w.grad.zero_(); b.grad.zero_() # gradients add up unless you clear them
+print(w.item(), b.item())          # about 20.6 and 30.2
+print(((w * x + b - y) ** 2).item())   # about 64.0
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>In u = w × x, the gradient arriving at u is −4 and x = 5. What is the gradient for w?</p>
+        <div class="opts">
+          <button class="opt">−4</button>
+          <button class="opt">−20</button>
+          <button class="opt">1</button>
+          <button class="opt">−0.8</button>
+        </div>
+        <p class="explain">A multiply node scales the incoming gradient by the <em>other</em> input: −4 × 5 = −20.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A weight's gradient is +3 and the learning rate is 0.1. What does gradient descent do to the weight?</p>
+        <div class="opts">
+          <button class="opt">Raises it by 0.3.</button>
+          <button class="opt">Raises it by 3.</button>
+          <button class="opt">Lowers it by 0.3.</button>
+          <button class="opt">Leaves it alone.</button>
+        </div>
+        <p class="explain">new w = w − 0.1 × 3 = w − 0.3. A positive gradient means "raising this weight raises the loss", so we lower it.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>What does an <em>add</em> node do to the gradient during the backward pass?</p>
+        <div class="opts">
+          <button class="opt">Passes it unchanged to each of its inputs.</button>
+          <button class="opt">Splits it in half between its inputs.</button>
+          <button class="opt">Multiplies it by the other input.</button>
+          <button class="opt">Sets it to zero.</button>
+        </div>
+        <p class="explain">For z = u + b, both local derivatives are 1, so each input gets the full gradient. That's why the residual "+" shortcut is so good at carrying gradients back.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Why did very deep networks with sigmoid activations train badly?</p>
+        <div class="opts">
+          <button class="opt">Sigmoid can't be differentiated.</button>
+          <button class="opt">They had too few parameters.</button>
+          <button class="opt">The forward pass was too slow.</button>
+          <button class="opt">Sigmoid's slope is at most 0.25, so the gradient shrinks a little at every layer and almost vanishes by the first ones.</button>
+        </div>
+        <p class="explain">Multiply many numbers below 1 and you get almost 0. ReLU, good initialisation, normalisation and residual connections fixed this.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Which statement about backpropagation is right?</p>
+        <div class="opts">
+          <button class="opt">It changes the weights directly.</button>
+          <button class="opt">It computes the gradient of the loss with respect to every weight, and an optimizer then uses those gradients.</button>
+          <button class="opt">It runs the network backwards to make predictions.</button>
+        </div>
+        <p class="explain">Backprop finds the blame. The optimizer step changes the weights. In PyTorch they are separate calls: <code>loss.backward()</code> then <code>optimizer.step()</code>.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Loss</strong> = one number for "how wrong". Training makes it smaller.</li>
+        <li>The <strong>forward pass</strong> fills in values. The <strong>backward pass</strong> fills in gradients, from the loss back to the weights.</li>
+        <li><strong>Chain rule</strong>: gradient in × local derivative = gradient out. Add passes it through, multiply scales by the other input.</li>
+        <li><strong>Update</strong>: w ← w − learning rate × gradient. Too big a learning rate overshoots.</li>
+        <li>Gradients can <strong>vanish or explode</strong> through many layers. ReLU, normalisation and residual connections keep them healthy.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

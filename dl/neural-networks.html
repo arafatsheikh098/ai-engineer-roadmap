@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neural Networks · Deep Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Build a neuron from a weighted sum, a bias and an activation, stack neurons into layers, watch a forward pass, and see why a hidden layer can solve XOR.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="dl.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/neural-networks.js" defer></script>
+</head>
+<body data-course="dl" data-page="lesson" data-lesson="neural-networks">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Neural Networks</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A neuron multiplies its inputs by weights, adds them up with a bias, and squashes the result with an activation function. A neural network is just many of these neurons arranged in layers, each layer feeding the next.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Compute what one neuron outputs, by hand, for given inputs, weights and bias.</li>
+        <li>Say what ReLU, sigmoid, tanh and GELU do, and why a network needs them at all.</li>
+        <li>Trace a forward pass through a small network and explain why a hidden layer can solve XOR.</li>
+        <li>Count the parameters of a network from its layer sizes.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A fruit seller at Karwan Bazar decides whether a mango is ripe. She presses it (softness), sniffs it (smell) and glances at the colour. Each clue counts for a different amount: softness matters a lot, colour a little, because some ripe varieties stay green. She adds up the evidence, and if it passes her personal bar, she says "ripe".</p>
+      <p>That is one neuron. The clues are <strong>inputs</strong>, how much each clue counts is its <strong>weight</strong>, her personal bar is the <strong>bias</strong>, and the final "how sure am I?" squash is the <strong>activation</strong>. A neural network is a whole market of these sellers, where the second row of sellers listens to the first row instead of to the mangoes directly.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-neuron">
+      <div class="viz-head"><h3>One neuron: weighted sum → activation</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="nn-neuron" aria-label="A single neuron. Two inputs, softness and smell, flow along weighted connections into a sum node, then through an activation function whose curve is drawn on the right, giving the output."></canvas>
+        <span class="viz-hint">Move the sliders · change the activation</span>
+      </div>
+      <div class="controls">
+        <div class="btn-row" role="group" aria-label="Pick a mango">
+          <button class="btn small" id="nn-ripe" aria-pressed="true">🥭 Ripe mango (0.9, 0.8)</button>
+          <button class="btn small" id="nn-green" aria-pressed="false">🟢 Green mango (0.2, 0.1)</button>
+        </div>
+        <label class="control"><span class="row">Activation</span>
+          <select id="nn-act">
+            <option value="sigmoid">Sigmoid (0 to 1)</option>
+            <option value="relu">ReLU (max(0, z))</option>
+            <option value="tanh">Tanh (−1 to 1)</option>
+            <option value="gelu">GELU (smooth ReLU)</option>
+          </select></label>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">x₁ softness <output data-digits="2"></output></span>
+          <input type="range" id="nn-x1" min="0" max="1" step="0.05" value="0.9" data-digits="2"></label>
+        <label class="control"><span class="row">x₂ smell <output data-digits="2"></output></span>
+          <input type="range" id="nn-x2" min="0" max="1" step="0.05" value="0.8" data-digits="2"></label>
+        <label class="control"><span class="row">w₁ weight on softness <output data-digits="1"></output></span>
+          <input type="range" id="nn-w1" min="-4" max="4" step="0.1" value="1" data-digits="1"></label>
+        <label class="control"><span class="row">w₂ weight on smell <output data-digits="1"></output></span>
+          <input type="range" id="nn-w2" min="-4" max="4" step="0.1" value="1" data-digits="1"></label>
+        <label class="control"><span class="row">b bias <output data-digits="1"></output></span>
+          <input type="range" id="nn-b" min="-5" max="5" step="0.1" value="0" data-digits="1"></label>
+      </div>
+      <div class="readout">
+        <span class="stat">z = w₁x₁ + w₂x₂ + b = <b id="nn-z">–</b></span>
+        <span class="stat">output = <b id="nn-out">–</b></span>
+        <span class="stat" id="nn-ripe-stat">Ripe mango → <b id="nn-pr">–</b></span>
+        <span class="stat" id="nn-green-stat">Green mango → <b id="nn-pg">–</b></span>
+      </div>
+      <p class="challenge" id="ch-neuron">Challenge: with the <strong>sigmoid</strong> activation, set w₁, w₂ and b so the ripe mango scores <strong>above 0.8</strong> and the green mango scores <strong>below 0.2</strong>. Both scores are shown in the readout, whatever x₁ and x₂ are set to.</p>
+      <figcaption>The bias slides the activation curve left and right. The weights decide how strongly each input pushes. Try ReLU with a big negative bias: the neuron goes silent (output 0) for every input.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Weighted sum.</strong> A <span class="term" data-def="The basic unit of a neural network: a weighted sum of its inputs plus a bias, passed through an activation function.">neuron</span> multiplies each input by its <span class="term" data-def="A number on a connection that says how strongly one input pushes the neuron. Positive pushes up, negative pushes down. Learned during training.">weight</span> and adds them up. Big positive weight: this input matters and pushes the score up. Negative weight: it pushes the score down.</li>
+      <li><strong>Add the bias.</strong> The <span class="term" data-def="An extra learned number added to a neuron's weighted sum. It shifts how easily the neuron fires, like a personal threshold.">bias</span> is added on top. It sets how easily the neuron fires, even before any input arrives. The result is called <var>z</var>, the pre-activation.</li>
+      <li><strong>Squash with an activation.</strong> An <span class="term" data-def="A simple non-linear function applied to a neuron's weighted sum, such as ReLU, sigmoid, tanh or GELU. Without it, stacked layers collapse into one straight-line model.">activation function</span> bends <var>z</var>. <span class="term" data-def="Rectified Linear Unit: max(0, z). Passes positive values through and turns negatives into 0. The default for hidden layers.">ReLU</span> keeps positives and zeroes negatives. <span class="term" data-def="The S-shaped curve 1 ÷ (1 + e^(−z)). It squashes any number into the range 0 to 1, so it suits probabilities.">Sigmoid</span> squashes into 0 to 1, handy for probabilities. <span class="term" data-def="The hyperbolic tangent: an S-shaped curve like sigmoid but from −1 to 1, centred on 0.">Tanh</span> squashes into −1 to 1. <span class="term" data-def="Gaussian Error Linear Unit: a smooth version of ReLU (z times the chance a standard normal is below z). Used inside GPT and BERT.">GELU</span> is a smooth ReLU used inside most Transformers.</li>
+      <li><strong>Stack neurons into layers.</strong> A <span class="term" data-def="A row of neurons that all read the same inputs. Each neuron has its own weights and bias.">layer</span> is many neurons reading the same inputs, each with its own weights. Layers between the input and the output are <span class="term" data-def="Any layer between the input and the output. Its values are not given in the data. The network invents them.">hidden layers</span>. A stack of fully connected layers is called an <span class="term" data-def="Multi-layer perceptron: layers of neurons where every neuron connects to every neuron in the next layer. Also called a feed-forward network.">MLP</span>.</li>
+      <li><strong>The forward pass.</strong> Data flows from the inputs, through each layer in turn, to the output. That one trip is the <span class="term" data-def="Running the inputs through the network, layer by layer, to get a prediction. No learning happens during it.">forward pass</span>. It's all a trained network does when you use it.</li>
+      <li><strong>Why depth helps.</strong> One neuron can only draw one straight line through the data. <span class="term" data-def="Exclusive OR: output 1 when exactly one of two inputs is 1. No single straight line can separate its 1s from its 0s.">XOR</span> needs two lines, so it needs a hidden layer. Each extra layer combines the previous layer's simple features into more complex ones.</li>
+    </ol>
+
+    <h3>Watch a forward pass solve XOR</h3>
+    <figure class="viz" id="viz-xor">
+      <div class="viz-head"><h3>A 2 → 2 → 1 network, one layer at a time</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="nn-net" aria-label="A small network with two inputs, two ReLU hidden neurons and one output. Pulses travel along the weighted connections from left to right, and each neuron shows its sum and output."></canvas>
+        <span class="viz-hint">Pick an input · press Run</span>
+      </div>
+      <div class="controls">
+        <div class="btn-row" id="xor-inputs" role="group" aria-label="Pick the two inputs">
+          <button class="btn small" data-in="0,0" aria-pressed="false">x = (0, 0)</button>
+          <button class="btn small" data-in="0,1" aria-pressed="false">x = (0, 1)</button>
+          <button class="btn small" data-in="1,0" aria-pressed="false">x = (1, 0)</button>
+          <button class="btn small" data-in="1,1" aria-pressed="true">x = (1, 1)</button>
+        </div>
+        <div class="btn-row"><button class="btn" id="xor-run">▶ Run forward pass</button><button class="btn ghost" id="xor-step">Step one layer</button></div>
+        <label class="control"><span class="row">Weight from h₂ to output <output data-digits="1"></output></span>
+          <input type="range" id="xor-v2" min="-3" max="3" step="0.5" value="0" data-digits="1"></label>
+      </div>
+      <div class="table-wrap">
+        <table class="xor-table" aria-label="XOR truth table and the network's answers">
+          <thead><tr><th>x₁</th><th>x₂</th><th>XOR wants</th><th>network output</th><th>says</th><th></th></tr></thead>
+          <tbody id="xor-body"></tbody>
+        </table>
+      </div>
+      <p class="challenge" id="ch-xor">Challenge: right now the network computes OR, so it gets (1, 1) wrong. Find a weight from h₂ to the output that makes <strong>all four rows</strong> correct, then run the forward pass on (1, 1) to watch it work.</p>
+      <figcaption>h₁ = ReLU(x₁ + x₂) counts how many inputs are on. h₂ = ReLU(x₁ + x₂ − 1) only wakes up when <em>both</em> are on. The output says "1" when its value is above 0.5. The weights are hand-picked so you can follow the numbers.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p><strong>One neuron, by hand.</strong> Ripe mango: softness x₁ = 0.9, smell x₂ = 0.8. Weights w₁ = 3, w₂ = 3, bias b = −3.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Step</th><th>Sum</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Weighted sum</td><td>3 × 0.9 + 3 × 0.8</td><td>2.7 + 2.4 = 5.1</td></tr>
+          <tr><td>Add bias</td><td>5.1 + (−3)</td><td>z = 2.1</td></tr>
+          <tr><td>Sigmoid</td><td>1 ÷ (1 + e<sup>−2.1</sup>) = 1 ÷ 1.122</td><td><strong>0.891</strong></td></tr>
+          <tr><td>ReLU instead</td><td>max(0, 2.1)</td><td>2.1</td></tr>
+        </tbody>
+      </table></div>
+      <p>The green mango (0.2, 0.1) gives z = 0.6 + 0.3 − 3 = −2.1, so sigmoid gives <strong>0.109</strong> and ReLU gives 0. Same neuron, opposite verdicts.</p>
+      <p><strong>Counting parameters.</strong> A classic digit reader takes a 28×28 image (784 pixels), has one hidden layer of 128 neurons and 10 outputs (digits 0–9). Each layer has <em>inputs × outputs</em> weights plus one bias per output:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Layer</th><th>Weights</th><th>Biases</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr><td>784 → 128</td><td>784 × 128 = 100,352</td><td>128</td><td>100,480</td></tr>
+          <tr><td>128 → 10</td><td>128 × 10 = 1,280</td><td>10</td><td>1,290</td></tr>
+          <tr><td colspan="3"><strong>Whole network</strong></td><td><strong>101,770</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Every one of those 101,770 numbers is a <span class="term" data-def="A number inside a model that training adjusts: every weight and every bias. Model size is usually quoted as a parameter count.">parameter</span> that training must tune. GPT-2 small has about 124 million. Modern LLMs have billions.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"More layers without activations make a smarter network."</strong> They don't. A straight-line function of a straight-line function is still a straight line, so ten layers with no activation collapse into one. The activation's bend is what lets each layer add something new. Also, artificial neurons are only loosely inspired by brain cells. Think "adjustable maths formula", not "tiny brain".</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths of a layer</h3>
+      <p>A whole layer is one matrix multiply. With input vector <var>x</var> (size <var>n</var>), weight matrix <var>W</var> (size <var>m</var>×<var>n</var>) and bias vector <var>b</var> (size <var>m</var>):</p>
+      <div class="formula"><var>h</var> = <var>f</var>( <var>W</var><var>x</var> + <var>b</var> )</div>
+      <p>For a batch of <var>B</var> inputs stacked as rows of <var>X</var> (<var>B</var>×<var>n</var>), PyTorch computes <var>X</var><var>W</var>ᵀ + <var>b</var>, giving <var>B</var>×<var>m</var>. That's why GPUs, which are very fast at matrix multiplies, made deep learning practical. Brush up on this in <a href="../maths/matrices.html">Maths: Matrices</a>.</p>
+      <p><strong>Activations:</strong> ReLU(<var>z</var>) = max(0, <var>z</var>). σ(<var>z</var>) = 1 / (1 + <var>e</var><sup>−<var>z</var></sup>). tanh(<var>z</var>) = 2σ(2<var>z</var>) − 1. GELU(<var>z</var>) = <var>z</var>·Φ(<var>z</var>), where Φ is the standard normal CDF. It's often approximated as 0.5<var>z</var>(1 + tanh(√(2/π)(<var>z</var> + 0.044715<var>z</var>³))).</p>
+      <p><strong>Universal approximation:</strong> one hidden layer with enough neurons can approximate any continuous function on a bounded region as closely as you like. In practice, deeper and narrower networks reach the same accuracy with far fewer parameters, because they reuse features layer by layer.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Every modern AI system is built from these pieces. The "feed-forward" or "MLP" part of each Transformer layer in ChatGPT or Claude is exactly the stack you saw here, only with thousands of neurons and GELU-style activations. A bKash-style fraud filter, a crop-disease photo app or a Bangla handwriting reader all run a forward pass like the one above, millions of times a day.</p>
+    </div>
+
+    <details class="code"><summary>For coders: a neuron and an MLP in PyTorch</summary>
+<pre><code>import torch
+from torch import nn
+
+# One neuron by hand: weighted sum + bias, then an activation
+x = torch.tensor([0.9, 0.8])          # softness, smell
+w = torch.tensor([3.0, 3.0])
+b = torch.tensor(-3.0)
+z = w @ x + b                          # tensor(2.1000)
+print(torch.sigmoid(z), torch.relu(z)) # tensor(0.8909) tensor(2.1000)
+
+# The XOR network from the visual, with fixed weights
+xor = nn.Sequential(nn.Linear(2, 2), nn.ReLU(), nn.Linear(2, 1))
+with torch.no_grad():
+    xor[0].weight.copy_(torch.tensor([[1.0, 1.0], [1.0, 1.0]]))
+    xor[0].bias.copy_(torch.tensor([0.0, -1.0]))
+    xor[2].weight.copy_(torch.tensor([[1.0, -2.0]]))
+    xor[2].bias.zero_()
+    X = torch.tensor([[0., 0.], [0., 1.], [1., 0.], [1., 1.]])
+    print(xor(X).squeeze())            # tensor([0., 1., 1., 0.])
+
+# A digit-reader MLP and its parameter count
+mlp = nn.Sequential(nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 10))
+print(sum(p.numel() for p in mlp.parameters()))   # 101770
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A neuron has inputs (2, 1), weights (0.5, −1) and bias 0.5. What is z, the value before the activation?</p>
+        <div class="opts">
+          <button class="opt">1.5</button>
+          <button class="opt">−0.5</button>
+          <button class="opt">0.5</button>
+          <button class="opt">2.5</button>
+        </div>
+        <p class="explain">0.5 × 2 + (−1) × 1 + 0.5 = 1 − 1 + 0.5 = 0.5. Multiply each input by its weight, add them, then add the bias.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>What does ReLU output for z = −3?</p>
+        <div class="opts">
+          <button class="opt">0</button>
+          <button class="opt">−3</button>
+          <button class="opt">0.05</button>
+          <button class="opt">3</button>
+        </div>
+        <p class="explain">ReLU is max(0, z), so every negative becomes 0. Sigmoid would give about 0.047. That's the tempting 0.05.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Why can't a single neuron learn XOR?</p>
+        <div class="opts">
+          <button class="opt">Its weights can't be negative.</button>
+          <button class="opt">XOR needs more than two inputs.</button>
+          <button class="opt">It has no bias.</button>
+          <button class="opt">It can only split the inputs with one straight line, and XOR's 1s and 0s can't be split by one line.</button>
+        </div>
+        <p class="explain">Plot the four XOR points: the two 1s sit on opposite corners. One line can't fence them off from the 0s. A hidden layer lets the network combine two lines.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>A layer takes 64 inputs and has 32 neurons. How many parameters does it have?</p>
+        <div class="opts">
+          <button class="opt">96</button>
+          <button class="opt">2,080</button>
+          <button class="opt">2,048</button>
+          <button class="opt">4,096</button>
+        </div>
+        <p class="explain">64 × 32 = 2,048 weights, plus 32 biases (one per neuron), gives 2,080. Forgetting the biases is the usual slip.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>What happens if you stack five layers with <em>no</em> activation functions?</p>
+        <div class="opts">
+          <button class="opt">The network becomes five times more powerful.</button>
+          <button class="opt">It behaves like a single linear layer.</button>
+          <button class="opt">It can't run a forward pass at all.</button>
+        </div>
+        <p class="explain">Linear maps chained together are still one linear map. The non-linear bend from activations is what makes depth worth having.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Neuron</strong> = weighted sum + bias, then an activation: <var>f</var>(<var>w</var>·<var>x</var> + <var>b</var>).</li>
+        <li><strong>Activations</strong> add the bend. ReLU for hidden layers, sigmoid for a yes/no probability, GELU inside Transformers.</li>
+        <li>A <strong>forward pass</strong> pushes data through the layers, one after another, to a prediction.</li>
+        <li><strong>Hidden layers</strong> let a network combine simple features, which is why it can solve XOR.</li>
+        <li><strong>Parameters</strong> per layer = inputs × outputs + outputs.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
