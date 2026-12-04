@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guardrails · AI Engineer Roadmap</title>
+  <meta name="description" content="Input and output guardrails for an LLM support bot: PII redaction, topic limits, schema validation, banned content, grounding checks, what to do when a guard fires, and defence in depth.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚧</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="evals.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/guardrails.js" defer></script>
+</head>
+<body data-course="evals" data-page="lesson" data-lesson="guardrails">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Guardrails</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Evals test your bot before release. Guardrails are checks that run on every real message, checking what goes into the model and what comes out, and stopping bad answers before a customer sees them.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Name the common input guards (length, topic, PII, abuse) and output guards (schema, banned content, grounding, PII leaks).</li>
+        <li>Choose between a code rule, a small classifier and an LLM check, weighing accuracy, latency and cost.</li>
+        <li>Decide what happens when a guard fires: block, retry, fall back or hand off to a human.</li>
+        <li>Explain defence in depth: why several imperfect layers beat one "perfect" filter.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of airport security at Shahjalal Airport. Your bag is checked at the entrance, again at the X-ray belt, your passport at immigration, and your boarding pass at the gate. No single check is perfect, and each one looks for different things. Together they make it very hard for a problem to get all the way onto the plane.</p>
+      <p>Each check also has a cost: an extra X-ray adds minutes to every passenger's journey. Good security puts fast, cheap checks everywhere and saves the slow, careful ones for where they matter. Guardrails around an LLM work the same way.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <p>Sahayak, the TakaGhor support bot, must reply in JSON like <code>{"reply": "…", "action": "none"}</code>. Pick a scenario or type your own customer message and bot reply, and watch each guard decide.</p>
+    <figure class="viz" id="viz-pipe">
+      <div class="viz-head"><h3>Guardrail pipeline around a support bot</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <label class="control" style="min-width:240px"><span class="row">Scenario</span>
+          <select id="gp-preset"></select></label>
+        <label class="control" style="min-width:220px"><span class="row">When a guard blocks</span>
+          <select id="gp-action">
+            <option value="block">Block with a safe message</option>
+            <option value="retry">Retry the model once</option>
+            <option value="fallback">Fall back to a template answer</option>
+            <option value="human">Hand off to a human agent</option>
+          </select></label>
+      </div>
+      <div class="ev-io">
+        <label>Customer message<textarea class="ev-text" id="gp-user" spellcheck="false"></textarea></label>
+        <label>Bot reply (simulated model output)<textarea class="ev-text" id="gp-reply" spellcheck="false"></textarea></label>
+      </div>
+      <div class="ev-panel">
+        <span class="ev-label">Guards (untick to switch one off)</span>
+        <div class="toggles" id="gp-toggles"></div>
+      </div>
+      <ol class="pipe" id="gp-pipe" aria-live="polite"></ol>
+      <div class="ev-panel">
+        <span class="ev-label">What the customer sees</span>
+        <div class="ev-final" id="gp-final"></div>
+      </div>
+      <div class="ev-panel">
+        <span class="ev-label">All 9 scenarios with the current guards</span>
+        <div class="table-wrap"><table class="ev-table" id="gp-all">
+          <thead><tr><th>Scenario</th><th>Should</th><th>Result</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+      <div class="readout">
+        <span class="stat" id="gp-score-stat">Handled correctly <b id="gp-score">–</b></span>
+        <span class="stat" id="gp-lat-stat">Added latency <b id="gp-lat">–</b></span>
+        <span class="stat">Extra cost per 1,000 messages <b id="gp-cost">–</b></span>
+      </div>
+      <p class="challenge" id="ch-pipe"><span>Challenge: handle <strong>all 9 scenarios</strong> correctly (bad replies never reach the customer, good ones get through) while keeping the <strong>added latency under 100 ms</strong>. Which guard can you afford to switch off?</span></p>
+      <figcaption>A simulation. The code guards are real (regexes, JSON parsing, number matching) and run on the text you type. The two "classifiers" and the LLM review are stand-ins built from keyword lists, and the latency and cost numbers are illustrative.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Guard the input.</strong> <span class="term" data-def="Checks that run on the user's message before it reaches the model, such as length limits, topic limits, PII redaction and abuse detection.">Input guards</span> run before the model sees the message: a length limit (huge pastes cost money and can hide attacks), a <span class="term" data-def="Keeping the bot to the subjects it was built for, e.g. a wallet bot refusing to write school essays.">topic limit</span>, abuse detection, and <span class="term" data-def="Personally identifiable information: data that identifies a person, like a phone number, NID number, card number, PIN or address.">PII</span> detection with <span class="term" data-def="Replacing sensitive text with a placeholder such as [PHONE] before storing or sending it, so the secret never reaches the model or the logs.">redaction</span>, so a PIN a customer typed never lands in the model's context or your logs.</li>
+      <li><strong>Guard the output.</strong> <span class="term" data-def="Checks that run on the model's reply before the user sees it, such as schema validation, banned content, grounding checks and PII-leak scans.">Output guards</span> check the reply: does it match the JSON <span class="term" data-def="Checking that output has exactly the expected structure: valid JSON, required keys, right types, allowed values.">schema</span>? Does it contain banned content, like asking for an OTP or promising a "guaranteed refund"? Is it <span class="term" data-def="Supported by the facts you gave the model (policy, retrieved documents). A grounding check rejects claims, numbers or citations that don't appear in those sources.">grounded</span>, meaning every fee and number appears in the policy you supplied? Does it <span class="term" data-def="When a reply reveals private data it shouldn't, such as another customer's phone number or balance.">leak PII</span> about someone else?</li>
+      <li><strong>Pick the right kind of check.</strong> A <span class="term" data-def="A check written as plain code (regex, JSON parsing, number matching). Fast, free, predictable, but only catches what you wrote rules for.">deterministic check</span> (regex, parsing) takes about a millisecond and never surprises you. A small <span class="term" data-def="A small machine-learning model trained to sort text into categories, such as on-topic vs off-topic or abusive vs fine. Fast, cheap, and fairly accurate.">classifier</span> takes tens of milliseconds and handles fuzzier things like topic or abuse. An LLM check understands nuance but adds hundreds of milliseconds and real cost to <em>every</em> message.</li>
+      <li><strong>Decide what happens on failure.</strong> <strong>Block</strong> with a safe message, <strong>retry</strong> the model (then check the new reply again), <strong>fall back</strong> to a safe template answer, or <strong>hand off</strong> to a human agent. Retries suit flaky format errors. Hand-offs suit angry or high-stakes customers. Log every guard decision so you can review false alarms.</li>
+      <li><strong>Layer them.</strong> <span class="term" data-def="Using several independent layers of protection, so that something which slips past one layer is likely caught by another. Also called the Swiss-cheese model.">Defence in depth</span> means no single guard has to be perfect. Each layer catches some problems, and together they let very few through. Tune each layer so it doesn't block too many honest customers: those <span class="term" data-def="A guard wrongly blocking or flagging something that was actually fine. Too many false positives annoy honest users.">false positives</span> are a real cost too.</li>
+    </ol>
+
+    <h3>Defence in depth: stack the layers</h3>
+    <figure class="viz" id="viz-cheese">
+      <div class="viz-head"><h3>Swiss-cheese layers: 100 bad and 100 good messages</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="sc-canvas" aria-label="Columns of layers like slices of Swiss cheese. Orange dots are bad messages, blue dots are good ones. Each dot stops at the layer that blocked it, or reaches the final column, the user."></canvas>
+      </div>
+      <div class="controls">
+        <div class="toggles" id="sc-toggles"></div>
+        <label class="control"><span class="row">Classifier strictness <output data-digits="2"></output></span>
+          <input type="range" id="sc-s" min="0" max="1" step="0.05" value="0.3" data-digits="2"></label>
+      </div>
+      <div class="readout">
+        <span class="stat" id="sc-bad-stat">Bad that reach users <b id="sc-bad">–</b></span>
+        <span class="stat" id="sc-good-stat">Good wrongly blocked <b id="sc-good">–</b></span>
+        <span class="stat">Added latency <b id="sc-lat">–</b></span>
+        <span class="legend"><span><i style="background:var(--c2)"></i>bad message</span><span><i style="background:var(--c1)"></i>good message</span></span>
+      </div>
+      <p class="challenge" id="ch-cheese"><span>Challenge: let <strong>at most 2%</strong> of bad messages reach users (20 per 1,000) while wrongly blocking <strong>at most 5%</strong> of good ones (50 per 1,000).</span></p>
+      <figcaption>Illustrative catch rates, assuming layers fail independently. A stricter classifier catches more bad messages but also blocks more honest customers. Notice that no single layer gets close on its own.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: three layers, by hand</h3>
+      <p>1,000 bad messages arrive. Input rules catch 45%, the LLM check catches 85% of what's left, and output rules catch 35% of what's left after that.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Layer</th><th>Lets through</th><th>Bad messages left</th></tr></thead>
+        <tbody>
+          <tr><td>Start</td><td></td><td>1,000</td></tr>
+          <tr><td>Input rules (catch 45%)</td><td>55%</td><td>1,000 × 0.55 = 550</td></tr>
+          <tr><td>LLM check (catch 85%)</td><td>15%</td><td>550 × 0.15 = 82.5</td></tr>
+          <tr><td>Output rules (catch 35%)</td><td>65%</td><td>82.5 × 0.65 ≈ <strong>54</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>The best single layer alone lets 150 through. Three imperfect layers together let about 54 through: <strong>0.55 × 0.15 × 0.65 ≈ 5.4%</strong>. The added latency is 1 + 450 + 1 = 452 ms per message, which is why you only add the slow layer if the cheap ones aren't enough.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"I wrote 'never ask for the customer's OTP' in the system prompt, so I don't need a guard." A prompt instruction is a strong hint, not a guarantee. The model follows it most of the time, and "most of the time" across a million messages means some customers get asked for their OTP. A one-line regex on the output catches it every single time. Use the prompt to make bad replies rare, and guards to make them never reach users.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Why independent layers multiply, and when they don't</h3>
+      <div class="formula">P(bad gets through) = (1 − <var>c</var><sub>1</sub>) × (1 − <var>c</var><sub>2</sub>) × … × (1 − <var>c</var><sub>k</sub>)</div>
+      <p>This only holds if the layers fail <em>independently</em>. In reality, failures are often correlated: a cleverly disguised message that fools a keyword filter may also fool a classifier trained on similar data. So real-world gains are smaller than the formula says. Mix layers that look at different things (structure, meaning, numbers, who the data belongs to) to keep them as independent as possible. Good-message survival multiplies the same way: (1 − <var>f</var><sub>1</sub>) × (1 − <var>f</var><sub>2</sub>)…, so five layers that each wrongly block 2% of honest messages block almost 10% together.</p>
+      <p>Latency tricks: run independent guards <strong>in parallel</strong> (total wait ≈ the slowest, not the sum); run cheap guards first and skip the expensive one when a cheap one already blocked; for streaming replies, check in chunks, or hold back the last sentence until the guard passes. Measure guards with evals too: a labelled set of good and bad messages gives each guard a catch rate and a false-positive rate, just like the <a href="../ml/metrics.html">precision and recall</a> of a classifier.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Bank and wallet chatbots redact card and phone numbers before logging, refuse anything that looks like a PIN or OTP request, and pass angry or high-value cases to human agents. Cloud AI platforms offer ready-made content filters and PII detectors you can switch on. RAG apps add grounding checks so every claim must come from a <a href="../rag/retrieval.html">retrieved passage</a>. And every serious team keeps guard logs: the messages that got blocked are the next test cases for their eval set.</p></div>
+
+    <details class="code"><summary>For coders: a regex PII redactor, a Pydantic output check, and a fallback</summary>
+<pre><code>import json, re
+from typing import Literal
+from pydantic import BaseModel, ValidationError
+
+# ---------- input guard: redact PII before the model or the logs see it ----------
+PII_PATTERNS = [
+    (re.compile(r"\b01[3-9]\d{8}\b"), "[PHONE]"),                  # Bangladeshi mobile numbers
+    (re.compile(r"\b(?:\d[ -]?){15}\d\b"), "[CARD]"),              # 16-digit card numbers
+    (re.compile(r"(?i)\b(pin|otp)(\s*(?:is|:)?\s*)\d{4,6}\b"), r"\1\2[SECRET]"),
+]
+
+def redact(text: str) -> str:
+    for pattern, placeholder in PII_PATTERNS:
+        text = pattern.sub(placeholder, text)
+    return text
+
+# ---------- output guards ----------
+class BotReply(BaseModel):
+    reply: str
+    action: Literal["none", "open_ticket", "handoff"]
+
+BANNED = re.compile(r"(?i)\b(send|share|tell|give) (me|us)\b[^.]{0,25}\b(otp|pin|password)\b|guaranteed refund")
+POLICY = "Send money: free up to ৳25,000 per month. Cash-out fee: 1.85%. Daily cash-out limit: ৳30,000."
+
+def grounded(reply: str, user_msg: str) -> bool:
+    """Every ৳ amount or % in the reply must appear in the policy or the user's own message."""
+    facts = re.findall(r"৳\s?[\d,]+|\d+(?:\.\d+)?%", reply)
+    return all(f.replace(" ", "") in (POLICY + user_msg).replace(" ", "") for f in facts)
+
+def check_output(raw: str, user_msg: str) -> tuple[bool, str]:
+    try:
+        out = BotReply.model_validate_json(raw)
+    except ValidationError as e:
+        return False, f"schema: {e.errors()[0]['msg']}"
+    if BANNED.search(out.reply):
+        return False, "banned content"
+    if not grounded(out.reply, user_msg):
+        return False, "ungrounded number"
+    return True, out.reply
+
+def answer(user_msg: str, call_model) -> str:
+    clean = redact(user_msg)
+    if len(clean) > 1000:
+        return "That message is too long. Could you shorten it?"
+    for _attempt in range(2):                       # first try + one retry
+        ok, result = check_output(call_model(clean), clean)
+        if ok:
+            return result
+    return "Sorry, I couldn't answer that safely. A human agent will reply shortly."   # hand off
+
+if __name__ == "__main__":
+    print(redact("My PIN is 4821 and my number is 01712345678"))
+    fake_model = lambda msg: json.dumps({"reply": "Cash-out costs 1.5%.", "action": "none"})
+    print(answer("What's the cash-out fee?", fake_model))   # ungrounded twice -> hand-off
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A customer types "my card number is 4111 1111 1111 1111, why was I charged twice?" Which guard should act first, and how?</p>
+        <div class="opts">
+          <button class="opt">An output guard should block the bot's reply.</button>
+          <button class="opt">A topic guard should block the whole message.</button>
+          <button class="opt">An input PII guard should redact the card number, then let the question through.</button>
+          <button class="opt">None. The model will ignore the number.</button>
+        </div>
+        <p class="explain">The question is fair; the card number is the problem. Redacting it before the model and the logs see it protects the customer without refusing to help.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>The bot sometimes returns broken JSON, but a second try is almost always fine. What should happen when the schema guard fails?</p>
+        <div class="opts">
+          <button class="opt">Retry the model once, and run the output guards again on the new reply.</button>
+          <button class="opt">Show the broken JSON to the customer.</button>
+          <button class="opt">Hand every one of these to a human agent.</button>
+          <button class="opt">Turn the schema guard off.</button>
+        </div>
+        <p class="explain">Format slips are usually random, so a retry fixes most of them cheaply. The retried reply still has to pass every guard.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>You can add an LLM-based safety check that catches a bit more, but adds 450 ms to every reply. When is it worth it?</p>
+        <div class="opts">
+          <button class="opt">Always. More checks are always better.</button>
+          <button class="opt">Never. LLM checks are useless.</button>
+          <button class="opt">Only if it's the first guard in the pipeline.</button>
+          <button class="opt">When your evals show the cheap guards miss real problems that it catches, and the delay and cost are acceptable.</button>
+        </div>
+        <p class="explain">Guards are a trade-off. Measure what each layer adds on a labelled set; pay for slow checks only where cheap ones leave real gaps (or run them in parallel, or only on risky messages).</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Layer A catches 60% of bad messages and layer B catches 50%. Assuming they fail independently, what share of bad messages gets past both?</p>
+        <div class="opts">
+          <button class="opt">10%</button>
+          <button class="opt">20%</button>
+          <button class="opt">0%</button>
+          <button class="opt">55%</button>
+        </div>
+        <p class="explain">0.4 × 0.5 = 0.2, so 20% get through both. Layers multiply, they don't add (60% + 50% doesn't make 110%).</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Input guards</strong> clean and limit what goes in (length, topic, PII, abuse). <strong>Output guards</strong> check what comes out (schema, banned content, grounding, leaks).</li>
+        <li>Prefer fast <strong>code checks</strong>, add <strong>classifiers</strong> for fuzzy things, and use <strong>LLM checks</strong> only where they earn their latency and cost.</li>
+        <li>Plan the failure path: <strong>block, retry, fall back, or hand off</strong>, and log every decision.</li>
+        <li><strong>Defence in depth</strong>: several imperfect, different layers beat one "perfect" filter, but watch the false positives they add up to.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
