@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docker · Production · AI Engineer Roadmap</title>
+  <meta name="description" content="Package a FastAPI + LLM app into a Docker image. Step through a Dockerfile layer by layer, predict which layers rebuild, and shrink the image without leaking your API key.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐳</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/docker.js" defer></script>
+</head>
+<body data-course="prod" data-page="lesson" data-lesson="docker">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Docker</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Docker packs your app together with the exact Python, libraries and settings it needs into one sealed box (an image), so it runs the same on your laptop, your friend's laptop and a cloud server.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain the difference between an image and a container.</li>
+        <li>Read a Dockerfile for a FastAPI app line by line, and order it so rebuilds are fast.</li>
+        <li>Keep images small and keep API keys out of them.</li>
+        <li>Run your app and a vector database together with Docker Compose.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Your mother's famous biryani never tastes the same when your cousin in Sylhet tries the recipe. His rice is different, his spices are older, his pot is thinner. "It works in my kitchen" is not good enough.</p>
+      <p>So imagine she sends him a <strong>sealed tiffin kit</strong> instead: the exact rice, the measured spices, even the pot, plus a card that says "heat for 20 minutes". Now it tastes the same everywhere. A <strong>Dockerfile</strong> is the packing list. The <strong>image</strong> is the sealed kit. A <strong>container</strong> is one kit being cooked and eaten right now. You can cook ten kits at once from the same packing list.</p>
+    </div>
+
+    <p>Earlier in the roadmap you built <strong>BazaarBot</strong>, a FastAPI support bot for an online shop that answers questions with an LLM. It runs perfectly on your laptop. On the server it crashes: the server has Python 3.9, a different version of a library, and no idea where your code lives. Docker fixes "works on my machine" for good.</p>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-df">
+      <div class="viz-head"><h3>Build BazaarBot's image, one Dockerfile line at a time</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <div class="btn-row">
+          <button class="btn" id="df-step">Build next line ▸</button>
+          <button class="btn ghost" id="df-all">Build all</button>
+          <button class="btn ghost" id="df-reset">Reset</button>
+        </div>
+        <label class="control" style="min-width:220px"><span class="row">Dockerfile order</span>
+          <select id="df-order" aria-label="Dockerfile order">
+            <option value="good">Good: copy requirements.txt first</option>
+            <option value="bad">Lazy: COPY . . before pip install</option>
+          </select></label>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <p class="sub">Dockerfile (click a line to predict)</p>
+          <div class="df" id="df-lines"></div>
+        </div>
+        <div class="panel">
+          <p class="sub">Image layers (bottom = first)</p>
+          <div class="stack" id="df-stack" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="control" style="min-width:240px"><span class="row">Now change one thing</span>
+          <select id="df-change" aria-label="Change one thing in the project">
+            <option value="code">Edit app/main.py (fix a typo in a reply)</option>
+            <option value="reqs">Add a package to requirements.txt</option>
+            <option value="readme">Edit README.md</option>
+            <option value="cmd">Change CMD to run 2 workers</option>
+            <option value="base">Bump base image to python:3.13-slim</option>
+          </select></label>
+        <div class="predict"><span>Your guess, first line to rebuild: <b id="df-guess">click a line</b></span>
+          <button class="btn ghost" id="df-none">Guess: nothing rebuilds</button>
+          <button class="btn" id="df-rebuild">Rebuild</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Lines built <b id="df-built">0 / 10</b></span>
+        <span class="stat">Image size <b id="df-size">–</b></span>
+        <span class="stat" id="df-time-stat">Last build time <b id="df-time">–</b></span>
+        <span class="stat" id="df-res-stat">Last rebuild <b id="df-res">–</b></span>
+      </div>
+      <p class="challenge" id="ch-df"><span>Challenge: first build the whole image. Then, for <strong>3 different changes</strong>, click the Dockerfile line you think will be the <em>first to rebuild</em> (or "nothing rebuilds") and press Rebuild. Get 3 right. Try the lazy order too. <b id="df-score">0 / 3</b></span></p>
+      <figcaption>This is a simulation with illustrative sizes and times. Solid blocks are filesystem layers (FROM, RUN, COPY). Dashed ones only change settings. Green means Docker reused the layer from its cache. Orange means it had to run that step again, and every step after it.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-size">
+      <div class="viz-head"><h3>What ends up inside the image?</h3><span class="badge">Interactive</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:220px"><span class="row">Base image</span>
+          <select id="sz-base" aria-label="Base image">
+            <option value="full">python:3.12 (full Debian)</option>
+            <option value="slim">python:3.12-slim</option>
+          </select></label>
+        <div class="checks" role="group" aria-label=".dockerignore and build options">
+          <label><input type="checkbox" id="sz-venv"> <span>.dockerignore skips <code>.venv/</code> (your laptop's virtual env)</span></label>
+          <label><input type="checkbox" id="sz-git"> <span>.dockerignore skips <code>.git/</code></span></label>
+          <label><input type="checkbox" id="sz-data"> <span>.dockerignore skips <code>data/</code> (test PDFs)</span></label>
+          <label><input type="checkbox" id="sz-env"> <span>.dockerignore skips <code>.env</code> (holds your API key)</span></label>
+          <label><input type="checkbox" id="sz-cache"> <span><code>pip install --no-cache-dir</code></span></label>
+        </div>
+      </div>
+      <div class="viz-stage short">
+        <canvas id="sz-canvas" aria-label="A stacked bar showing what makes up the image: base image, installed packages, pip cache, your code, and anything copied by COPY . . such as the virtual env, git history, test data and the .env file. A dashed line marks a 450 MB target."></canvas>
+      </div>
+      <div class="panel legend" aria-hidden="true"><span><i style="background:var(--c1)"></i>base image</span><span><i style="background:var(--c4)"></i>installed packages</span><span><i style="background:var(--c5)"></i>pip cache</span><span><i style="background:var(--c3)"></i>your code</span><span><i style="background:color-mix(in srgb, var(--c2) 55%, transparent)"></i>junk copied by COPY . .</span><span><i style="background:var(--bad)"></i>.env secret</span></div>
+      <div class="readout">
+        <span class="stat" id="sz-total-stat">Image size <b id="sz-total">–</b></span>
+        <span class="stat">Build context sent to Docker <b id="sz-ctx">–</b></span>
+        <span class="stat" id="sz-secret-stat">API key inside image? <b id="sz-secret">–</b></span>
+        <span class="stat">Cold-start pull on a new server <b id="sz-pull">–</b></span>
+      </div>
+      <p class="challenge" id="ch-size"><span>Challenge: this Dockerfile uses a lazy <code>COPY . .</code>. Get the image <strong>under 450 MB</strong> with <strong>no API key inside</strong>.</span></p>
+      <figcaption>Sizes are rough, illustrative numbers for a small FastAPI + LLM app. The pull time assumes about 50 MB/s. Smaller images start faster when the cloud adds a new server during a traffic spike, which matters in the next lesson.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Write a Dockerfile.</strong> A <span class="term" data-def="A text file of build instructions (FROM, COPY, RUN, CMD…) that Docker follows top to bottom to make an image.">Dockerfile</span> is a recipe. It starts <code>FROM</code> a <span class="term" data-def="The starting image your Dockerfile builds on, such as python:3.12-slim. It already holds an operating system and Python.">base image</span> such as <code>python:3.12-slim</code>, which already has a small Linux and Python inside.</li>
+      <li><strong>Build an image.</strong> <code>docker build -t bazaarbot:1.0 .</code> runs each line and saves the result as a read-only <span class="term" data-def="A sealed, read-only package of your app plus everything it needs to run. You build it once and run it anywhere Docker runs.">image</span>. The <code>.</code> is the <span class="term" data-def="The folder you send to Docker when you build. COPY can only see files in it, and .dockerignore removes files from it.">build context</span>: the folder Docker is allowed to copy from.</li>
+      <li><strong>Each step becomes a layer.</strong> Every <code>RUN</code>, <code>COPY</code> and <code>FROM</code> adds a <span class="term" data-def="One saved slice of an image's filesystem, made by one build step. Layers stack, and unchanged ones are reused from the cache.">layer</span>. Docker remembers them in the <span class="term" data-def="Docker's memory of earlier build steps. If a step and everything before it are unchanged, Docker reuses the saved layer instead of running the step again.">build cache</span>. If a line and its inputs haven't changed, Docker reuses the layer instantly. Once one line changes, <em>that line and every line after it</em> run again.</li>
+      <li><strong>Order lines from "rarely changes" to "often changes".</strong> Copy <code>requirements.txt</code> and run <code>pip install</code> <em>before</em> copying your code. You edit code ten times a day but add a library once a week, so the slow install stays cached.</li>
+      <li><strong>Run a container.</strong> <code>docker run -p 8000:8000 --env-file .env bazaarbot:1.0</code> starts a <span class="term" data-def="A running copy of an image, with its own processes and filesystem. You can start many containers from one image.">container</span>. Secrets come in from outside as <span class="term" data-def="Named settings passed to a program when it starts, like ANTHROPIC_API_KEY=…. Code reads them with os.environ.">environment variables</span> at run time, never baked into the image.</li>
+      <li><strong>Keep it small and safe.</strong> A <span class="term" data-def="A file listing paths Docker should leave out of the build context, like .git, .venv, data and .env.">.dockerignore</span> stops junk and secrets from being copied. A slim base and <code>--no-cache-dir</code> cut hundreds of MB. A <span class="term" data-def="A normal user account inside the container. Running as non-root means a hacked app can do less damage.">non-root user</span> limits damage if someone breaks in.</li>
+      <li><strong>Run several containers together.</strong> <span class="term" data-def="A tool that starts several containers together (your API, a vector database, Redis…) from one docker-compose.yml file.">Docker Compose</span> starts BazaarBot and its vector database with one command, on one private network.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: how much time does good ordering save?</h3>
+      <p>Use the numbers from the simulation: <code>pip install</code> takes about 48 s, copying the code takes 0.2 s and every other step is close to 0. You change <code>app/main.py</code> 12 times today.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Dockerfile order</th><th>Steps re-run per edit</th><th>Time per rebuild</th><th>12 rebuilds</th></tr></thead>
+        <tbody>
+          <tr><td>Lazy: <code>COPY . .</code> then <code>pip install</code></td><td>COPY + pip install + 3 settings lines</td><td>≈ 0.2 + 48 = 48.2 s</td><td>≈ 578 s ≈ <strong>9.6 min</strong></td></tr>
+          <tr><td>Good: requirements first</td><td>COPY app + 3 settings lines</td><td>≈ 0.2 s</td><td>≈ <strong>2.4 s</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Same app, same image size, but the good order saves almost ten minutes a day for one developer. On a CI server that builds every commit, it saves real money too.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"A container is a small virtual machine." Not quite. A <strong>virtual machine</strong> runs a whole separate operating system with its own kernel. A <strong>container</strong> is just an isolated process that shares the host's Linux kernel. That's why containers start in about a second and use far less memory. (On a Mac or Windows laptop, Docker Desktop quietly runs one small Linux VM to host all your containers.)</p></div>
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"I deleted the API key in a later line, so it's gone." No! If an early layer copied <code>.env</code>, the key is still inside that layer. Anyone who pulls the image can dig it out with <code>docker history</code> or by unpacking the layers. Keep secrets out with <code>.dockerignore</code> and pass them in at run time.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>How the cache decides "unchanged"</h3>
+      <p>For <code>RUN</code> lines, Docker compares the <em>text</em> of the command plus the parent layer. It does not check the internet, so <code>RUN pip install fastapi</code> stays cached even after a new FastAPI is released. Pin versions in <code>requirements.txt</code> so builds are repeatable, and rebuild on purpose to get updates.</p>
+      <p>For <code>COPY</code> and <code>ADD</code>, Docker computes a checksum of the copied files' contents. Change one byte in one copied file and that layer, plus everything after it, is rebuilt. That's why <code>COPY app/ ./app/</code> (only the code folder) means editing <code>README.md</code> rebuilds nothing at all.</p>
+      <p><strong>Multi-stage builds</strong> go further: a first stage has compilers and builds wheels, then a second <code>FROM python:3.12-slim</code> stage copies only the finished packages. Build tools never reach the final image. <strong>Image size matters in production</strong> because every new server must download the image before it can serve traffic. At 50 MB/s, a 2 GB image costs about 40 s of pull time; a 340 MB image costs about 7 s.</p>
+      <p>With BuildKit, <code>RUN --mount=type=secret,id=…</code> lets a build step read a secret (say, a private package token) without saving it in any layer.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Almost every modern deployment platform runs containers: AWS (ECS, App Runner), Google Cloud Run, Azure Container Apps, Fly.io, Render and Kubernetes all take a Docker image. Vector databases like Qdrant, Weaviate and Chroma ship official images, so a whole RAG stack can start on your laptop with one <code>docker compose up</code>. Hugging Face Spaces can also run your app from a Dockerfile.</p></div>
+
+    <details class="code"><summary>For coders: a real Dockerfile, .dockerignore and docker-compose.yml</summary>
+<pre><code># ---------- Dockerfile ----------
+FROM python:3.12-slim
+
+# Don't write .pyc files; print logs straight away (no buffering)
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+
+# Create a non-root user early (this layer almost never changes)
+RUN useradd --create-home appuser
+
+# 1) dependencies first: cached until requirements.txt changes
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 2) then the code, which changes all the time
+COPY app/ ./app/
+
+USER appuser
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+</code></pre>
+<pre><code># ---------- .dockerignore ----------
+.venv/
+.git/
+__pycache__/
+data/
+.env
+*.ipynb
+</code></pre>
+<pre><code># ---------- docker-compose.yml ----------
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env            # ANTHROPIC_API_KEY=... stays on your machine
+    environment:
+      QDRANT_URL: http://qdrant:6333   # services find each other by name
+    depends_on:
+      - qdrant
+  qdrant:
+    image: qdrant/qdrant:latest   # pin an exact version tag in production
+    volumes:
+      - qdrant_data:/qdrant/storage   # vectors survive restarts
+volumes:
+  qdrant_data:
+</code></pre>
+<pre><code># Build, run and look inside
+docker build -t bazaarbot:1.0 .
+docker run --rm -p 8000:8000 --env-file .env bazaarbot:1.0
+docker compose up --build     # API + vector DB together
+docker image ls bazaarbot     # check the size
+docker history bazaarbot:1.0  # see every layer and its size
+</code></pre>
+<pre><code># app/main.py reads the key from the environment, never from the code
+import os
+from fastapi import FastAPI
+
+app = FastAPI()
+API_KEY = os.environ["ANTHROPIC_API_KEY"]   # fails fast if it's missing
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What is the difference between an image and a container?</p>
+        <div class="opts">
+          <button class="opt">They are two names for the same thing.</button>
+          <button class="opt">An image is running; a container is stored on disk.</button>
+          <button class="opt">An image is the sealed package; a container is one running copy of it.</button>
+          <button class="opt">An image is for Python and a container is for databases.</button>
+        </div>
+        <p class="explain">Build once, run many: one <code>bazaarbot:1.0</code> image can start ten identical containers on Eid sale day.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Your Dockerfile has <code>COPY . .</code> on line 4 and <code>RUN pip install -r requirements.txt</code> on line 5. You edit one reply in <code>main.py</code>. What happens on rebuild?</p>
+        <div class="opts">
+          <button class="opt">Line 4 changes, so the slow pip install on line 5 runs again too.</button>
+          <button class="opt">Only line 4 runs again; pip install stays cached.</button>
+          <button class="opt">Nothing rebuilds, because requirements.txt didn't change.</button>
+        </div>
+        <p class="explain">Once one step changes, every step after it is rebuilt. Copy <code>requirements.txt</code> and install first, then copy the code.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Where should your <code>ANTHROPIC_API_KEY</code> come from in production?</p>
+        <div class="opts">
+          <button class="opt">An <code>ENV ANTHROPIC_API_KEY=sk-…</code> line in the Dockerfile.</button>
+          <button class="opt">A <code>.env</code> file copied into the image.</button>
+          <button class="opt">Hard-coded in <code>main.py</code> so it can't get lost.</button>
+          <button class="opt">An environment variable set when the container starts, ideally from a secrets manager.</button>
+        </div>
+        <p class="explain">Anything inside the image travels wherever the image goes: registries, laptops, CI logs. Inject secrets at run time.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why does a smaller image help during a sudden traffic spike?</p>
+        <div class="opts">
+          <button class="opt">Small images make the LLM answer faster.</button>
+          <button class="opt">New servers download and start it faster, so extra capacity arrives sooner.</button>
+          <button class="opt">Small images use fewer tokens.</button>
+        </div>
+        <p class="explain">Autoscaling adds servers, and each one must pull the image first. 340 MB arrives much sooner than 2 GB.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Your <code>docker-compose.yml</code> has services <code>api</code> and <code>qdrant</code>. What URL should the API use to reach the vector DB?</p>
+        <div class="opts">
+          <button class="opt"><code>http://localhost:6333</code></button>
+          <button class="opt"><code>http://qdrant:6333</code></button>
+          <button class="opt">You can't; containers can't talk to each other.</button>
+        </div>
+        <p class="explain">Inside the API container, <code>localhost</code> means the API container itself. Compose puts services on one network where each one is reachable by its service name.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Dockerfile → image → container</strong>: recipe, sealed kit, running copy.</li>
+        <li>Each step is a cached layer. A change rebuilds that step <strong>and everything after it</strong>, so put slow, stable steps (pip install) first.</li>
+        <li>Use a slim base, <code>.dockerignore</code> and <code>--no-cache-dir</code> to keep images small, and run as a non-root user.</li>
+        <li><strong>Never bake secrets into images.</strong> Pass them in as environment variables at run time.</li>
+        <li>Docker Compose runs your app and its helpers (vector DB, Redis) together on one network.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

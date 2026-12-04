@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Deployment · Production · AI Engineer Roadmap</title>
+  <meta name="description" content="VMs, managed containers, serverless and Kubernetes compared on a simulated Eid-sale traffic spike. Autoscaling, cold starts, health checks, secrets and regions in plain words.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/cloud.js" defer></script>
+</head>
+<body data-course="prod" data-page="lesson" data-lesson="cloud">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Cloud Deployment</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>"The cloud" is renting other people's computers by the hour or by the request, and the main skill is picking the kind of rental that matches how your traffic behaves.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Compare a VM, managed containers, serverless functions and Kubernetes, and pick one for a given traffic pattern.</li>
+        <li>Explain autoscaling, cold starts and why a sudden spike is harder than a slow climb.</li>
+        <li>Use health checks and a secrets manager so a bad release never reaches users.</li>
+        <li>Decide when you need your own GPU and when a hosted model API is the better deal.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You run a sweet shop in Old Dhaka. Most days, two staff are plenty. On the last night before Eid, the queue goes round the block. You have three choices:</p>
+      <p><strong>Hire five people full-time</strong> (an always-on VM fleet): the Eid rush is covered, but you pay for five people standing around all year. <strong>Keep two, and call in part-timers when the queue grows</strong> (autoscaled containers): cheap on normal days, but part-timers need 20 minutes to arrive, so a <em>sudden</em> rush still means a long queue. <strong>Pay a catering agency per box of sweets</strong> (serverless): zero cost when nobody comes, instant help when they do, but each new agency worker needs a minute to find the apron (a cold start), and per box it is the priciest option when you're busy every day.</p>
+    </div>
+
+    <p>BazaarBot now lives in a Docker image. Where should it run? The honest answer is "it depends on your traffic". Let's see why.</p>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-tr">
+      <div class="viz-head"><h3>Eid sale traffic: three ways to run BazaarBot</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:220px"><span class="row">Deploy as</span>
+          <select id="tr-mode" aria-label="Deployment type">
+            <option value="vm">Always-on VMs (fixed count)</option>
+            <option value="ctr">Autoscaled containers</option>
+            <option value="fn">Serverless functions</option>
+          </select></label>
+        <label class="control"><span class="row">Normal traffic <output data-suffix=" req/s"></output></span>
+          <input type="range" id="tr-base" min="1" max="12" step="1" value="6" aria-label="Normal traffic in requests per second"></label>
+        <div class="btn-row">
+          <button class="btn" id="tr-spike">🌙 Eid sale spike!</button>
+          <button class="btn ghost" id="tr-play">Pause</button>
+          <button class="btn ghost" id="tr-step">Step</button>
+          <button class="btn ghost" id="tr-reset">Reset</button>
+        </div>
+      </div>
+      <div class="viz-stage tall">
+        <canvas id="tr-canvas" aria-label="Two stacked charts over the last 20 simulated minutes. Top: incoming requests per second as a blue area, and server capacity as a green step line. Bottom: p95 latency in seconds as an orange line, with a dashed 5 second target. Yellow shading marks the spike; red ticks mark dropped requests; purple dots mark cold starts."></canvas>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Always-on VMs <output></output></span>
+          <input type="range" id="tr-vms" min="1" max="8" step="1" value="2" aria-label="Number of always-on VMs"></label>
+        <label class="control"><span class="row">Min containers <output></output></span>
+          <input type="range" id="tr-min" min="1" max="6" step="1" value="1" aria-label="Minimum containers"></label>
+        <label class="control"><span class="row">Max containers <output></output></span>
+          <input type="range" id="tr-max" min="2" max="16" step="1" value="10" aria-label="Maximum containers"></label>
+      </div>
+      <div class="readout">
+        <span class="stat">Traffic <b id="tr-rate">–</b></span>
+        <span class="stat">Instances <b id="tr-inst">–</b></span>
+        <span class="stat" id="tr-p95-stat">p95 latency <b id="tr-p95">–</b></span>
+        <span class="stat" id="tr-drops-stat">Dropped requests <b id="tr-drops">0</b></span>
+        <span class="stat">Cost right now <b id="tr-cost">–</b></span>
+        <span class="stat">If it stayed like this for a month <b id="tr-month">–</b></span>
+        <span class="stat" id="tr-verdict-stat">Last spike <b id="tr-verdict">press the spike button</b></span>
+      </div>
+      <p class="challenge" id="ch-tr"><span>Challenge: with normal traffic at 6 req/s, use <strong>autoscaled containers or serverless</strong> to get through a whole Eid spike with <strong>no dropped requests</strong> and <strong>p95 latency ≤ 5 s</strong>, while paying less in quiet hours than an always-on VM fleet big enough for the peak. Don't change the setup mid-spike.</span></p>
+      <figcaption>A simulation with example prices: a VM costs $0.06/hour, a container $0.08/hour, a function $0.0000125 per request (it bills for every second a request waits on the LLM). Each instance handles about 12 requests/s, a new container needs 20 s to start, and the autoscaler aims for 60% busy. Real platforms differ, so check your provider's pricing page.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-dp">
+      <div class="viz-head"><h3>Shipping v2: a rolling deploy with health checks</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <div class="btn-row">
+          <button class="btn" id="dp-good">Deploy v2 (good)</button>
+          <button class="btn ghost" id="dp-bad">Deploy v2 (missing API key)</button>
+          <button class="btn ghost" id="dp-reset">Reset</button>
+        </div>
+        <div class="checks"><label><input type="checkbox" id="dp-hc" checked> <span>Check <code>GET /health</code> before sending traffic to a new instance</span></label></div>
+      </div>
+      <div class="panel"><div class="fleet" id="dp-fleet" aria-live="polite"></div></div>
+      <div class="panel"><ul class="events" id="dp-log" aria-label="Deploy log"></ul></div>
+      <div class="readout">
+        <span class="stat">Requests served <b id="dp-served">0</b></span>
+        <span class="stat" id="dp-err-stat">Errors users saw <b id="dp-err">0</b></span>
+        <span class="stat">In traffic <b id="dp-mix">–</b></span>
+      </div>
+      <p class="challenge" id="ch-dp"><span>Challenge: try to ship the <strong>broken</strong> release, then ship the good one, and end with all 4 instances on a working v2 while users see <strong>zero errors</strong>. (Then turn the health check off and watch what happens.)</span></p>
+      <figcaption>A rolling deploy replaces old instances one at a time, so the site never goes down. The health check is the gate: a new instance only gets traffic after <code>/health</code> says it can really serve.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Know the four main ways to run code.</strong> A <span class="term" data-def="Virtual machine: a rented computer in a data centre. You install and patch everything yourself and pay for every hour it runs, busy or idle.">VM</span> is a rented computer that runs all the time. A <span class="term" data-def="A service that runs your Docker image for you and adds or removes copies with traffic. Examples: Google Cloud Run, AWS App Runner or ECS, Azure Container Apps, Fly.io, Render.">managed container platform</span> runs your Docker image and adds copies as traffic grows. <span class="term" data-def="You upload a function and the provider runs it per request, scaling from zero. You pay per request and per second of run time. Examples: AWS Lambda, Google Cloud Functions, Azure Functions, Cloudflare Workers.">Serverless</span> functions run per request and cost nothing when idle. <span class="term" data-def="An open-source system for running and managing many containers across many machines. Powerful, but a lot to learn and operate.">Kubernetes</span> is a powerful container manager for big teams. For a first AI app it is usually more than you need.</li>
+      <li><strong>Match it to your traffic.</strong> Steady, busy, all day? A right-sized VM or a few containers is cheapest. Quiet most of the time with bursts, like a results-day bot? Serverless or containers that <span class="term" data-def="Turning off every instance when there is no traffic, so you pay nothing while idle. The next request then has to wait for a cold start.">scale to zero</span> win. Most AI apps start best on managed containers: you keep your Docker image and get scaling for free.</li>
+      <li><strong>Scale out, not just up.</strong> <span class="term" data-def="Handling more traffic by running more copies of your app side by side (scaling out), rather than buying one bigger machine (scaling up).">Horizontal scaling</span> adds more copies behind a <span class="term" data-def="A front door that spreads incoming requests across all healthy copies of your app.">load balancer</span>. An <span class="term" data-def="A rule that adds or removes instances automatically based on load, such as 'keep each instance about 60% busy'.">autoscaler</span> watches load and adds copies. But a new copy takes time to start, so leave headroom (a minimum count, or a target well below 100% busy) for sudden spikes.</li>
+      <li><strong>Mind cold starts.</strong> When a scaled-to-zero service gets a request, it must start a fresh copy first. This <span class="term" data-def="The extra delay when a request has to wait for a new instance to boot (pull the image, start Python, load libraries) before it can be served.">cold start</span> can add seconds. Small images and lazy imports help, and most platforms let you keep a few instances warm for a fee.</li>
+      <li><strong>Gate every release with health checks.</strong> A <span class="term" data-def="A small endpoint like /health that the platform calls to ask 'are you able to serve?'. Failing instances get no traffic and may be restarted.">health check</span> lets the platform test a new instance before it gets traffic. With a <span class="term" data-def="Replacing old instances with new ones a few at a time, so the service stays up during a release and can stop if something looks wrong.">rolling deploy</span>, a broken release stops at the first instance.</li>
+      <li><strong>Keep secrets in a secrets manager.</strong> API keys live in a <span class="term" data-def="A locked store for passwords and API keys (AWS Secrets Manager, Google Secret Manager, Azure Key Vault, or your platform's secrets settings). Apps receive them as environment variables at start-up.">secrets manager</span>, not in code or images. The platform injects them as environment variables when the container starts.</li>
+      <li><strong>Automate shipping with CI/CD.</strong> <span class="term" data-def="Continuous integration / continuous delivery: on every push, a robot runs tests, builds the image and deploys it, so releases are small, frequent and repeatable.">CI/CD</span> means every push to <code>main</code> runs your tests, builds the image, pushes it to a <span class="term" data-def="A storage service for Docker images, such as Docker Hub, GitHub Container Registry, AWS ECR or Google Artifact Registry. Servers pull images from it.">container registry</span> and starts a rolling deploy. No more "I ran it from my laptop".</li>
+      <li><strong>Pick a region near your users.</strong> Every request travels to the data centre and back. Users in Dhaka reach a <span class="term" data-def="A geographic location where a cloud provider has data centres, such as Mumbai, Singapore or Frankfurt.">region</span> in Mumbai or Singapore much faster than one in the US. Put your app and your vector DB in the same region, and check where your LLM provider serves from.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: which option is cheapest for a month?</h3>
+      <p>Using the simulator's example prices: a VM is $0.06/hour, a container $0.08/hour, and a function $0.0000125 per request. A month is 720 hours, or 2,592,000 seconds.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Traffic pattern</th><th>Always-on VMs</th><th>Containers</th><th>Serverless</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Busy shop bot</strong>: steady 6 req/s</td><td>1 VM: 0.06 × 720 = <strong>$43</strong></td><td>1 container: 0.08 × 720 = $58</td><td>6 × 2,592,000 = 15.6 M requests × 0.0000125 = $194</td></tr>
+          <tr><td><strong>Results-day bot</strong>: 0.2 req/s on average, one big day a year</td><td>Sized for the peak (5 VMs): 5 × 43.2 = $216</td><td>Scales to zero most of the time: a few dollars</td><td>0.2 × 2,592,000 = 518,400 requests × 0.0000125 = <strong>$6.48</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Same app, opposite winners. Steady load favours always-on machines. Rare, spiky load favours paying per request. (These are example prices only. Check your provider's pricing page.)</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"I'm building an AI app, so I need to rent a GPU." Usually not! If BazaarBot calls a hosted model API (Claude, GPT, Gemini and so on), the GPUs live at the provider and your server just waits for the reply, which a small cheap CPU instance does fine. You need your own <span class="term" data-def="Graphics processing unit: a chip that does the huge matrix maths of neural networks quickly. Renting one costs far more per hour than a normal CPU server.">GPU</span> only if you run an open-weights model yourself, which makes sense for very high, steady volume, strict data rules, or a custom fine-tuned model.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Why spikes hurt so much: queueing</h3>
+      <p>If requests arrive at rate λ and your servers finish them at rate μ, then whenever λ &gt; μ the queue grows by (λ − μ) every second. In the simulator, 2 containers handle 24 req/s. If the spike reaches 34 req/s and new containers need 20 s to start, the backlog grows by 10 × 20 = 200 requests. Shared across 24 req/s of capacity, that is 200 ÷ 24 ≈ 8.3 s of extra waiting. That's why p95 shoots up long before anything crashes.</p>
+      <div class="formula">extra wait ≈ backlog ÷ capacity = (<var>λ</var> − <var>μ</var>) · <var>t</var><sub>boot</sub> ÷ <var>μ</var></div>
+      <p>Queueing theory also says latency rises sharply as utilisation nears 100% (for the simplest model, waiting time grows like ρ ÷ (1 − ρ), where ρ is how busy the server is). That's why autoscalers target 50–70% busy, not 100%.</p>
+      <p><strong>Readiness vs liveness.</strong> Many platforms use two checks. <em>Liveness</em> asks "is the process stuck?" and restarts it if so. <em>Readiness</em> asks "can you serve right now?" (config loaded, vector DB reachable) and only controls traffic. Don't call the paid LLM API in a health check that runs every few seconds: check that the key exists, not that it works.</p>
+      <p><strong>Rough round-trip times from Dhaka</strong> (they vary by network and day): Mumbai or Singapore about 40–80 ms, Frankfurt about 150–180 ms, US East about 220–260 ms. For a chat request that's small next to a 1–3 s LLM reply, but it adds up when one page makes many calls.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>On SSC and HSC results day, education board sites in Bangladesh famously slow down under the sudden rush. Online shops see the same thing on Eid and 11.11 sales. Big shops pre-scale before a planned sale (raising the minimum instance count the night before) instead of trusting the autoscaler alone. All major clouds (AWS, Google Cloud, Azure) and simpler platforms (Fly.io, Render, Railway, Cloudflare) offer some mix of VMs, containers and functions. The ideas here carry over to all of them.</p></div>
+
+    <details class="code"><summary>For coders: a FastAPI health check and a tiny CI pipeline</summary>
+<pre><code># app/health.py — liveness and readiness endpoints for BazaarBot
+import os
+
+import httpx
+from fastapi import APIRouter, Response, status
+
+router = APIRouter()
+QDRANT_URL = os.environ.get("QDRANT_URL", "http://qdrant:6333")
+
+
+@router.get("/health/live")
+def live() -> dict:
+    """Is the process alive? Keep this trivial: no network calls."""
+    return {"status": "ok"}
+
+
+@router.get("/health/ready")
+async def ready(response: Response) -> dict:
+    """Can this instance really serve users right now?"""
+    problems = []
+    if not os.environ.get("ANTHROPIC_API_KEY"):        # injected from the secrets manager
+        problems.append("missing ANTHROPIC_API_KEY")
+    try:
+        async with httpx.AsyncClient(timeout=2.0) as client:
+            r = await client.get(f"{QDRANT_URL}/readyz")  # vector DB reachable?
+            r.raise_for_status()
+    except httpx.HTTPError as exc:
+        problems.append(f"vector DB not ready: {type(exc).__name__}")
+    if problems:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "not ready", "problems": problems}
+    return {"status": "ready"}
+
+# in app/main.py:  app.include_router(router)
+</code></pre>
+<pre><code># .github/workflows/ci.yml — test, then build the image, on every push to main
+name: ci
+on:
+  push:
+    branches: [main]
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -q
+      - run: docker build -t bazaarbot:${{ github.sha }} .
+      # next: push to your registry and trigger a rolling deploy on your platform
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>A college results bot gets almost no traffic for 11 months, then a huge burst on results day. Which option fits best?</p>
+        <div class="opts">
+          <button class="opt">Five big VMs running all year.</button>
+          <button class="opt">Serverless or scale-to-zero containers, so idle months cost almost nothing.</button>
+          <button class="opt">A GPU server, because it's an AI app.</button>
+          <button class="opt">One small VM and hope for the best.</button>
+        </div>
+        <p class="explain">Pay-per-use shines when traffic is rare and spiky. Five always-on VMs would sit idle for 11 months; one small VM would collapse on the day.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>In the simulator, autoscaled containers with a minimum of 1 still showed a big latency jump during the spike. Why?</p>
+        <div class="opts">
+          <button class="opt">Autoscaling doesn't work with LLM apps.</button>
+          <button class="opt">The LLM got slower during the spike.</button>
+          <button class="opt">New containers need time to start, so a queue builds while they boot.</button>
+        </div>
+        <p class="explain">The autoscaler reacts quickly, but capacity arrives late. Fix it with headroom: a higher minimum, a lower target utilisation, smaller images, or pre-scaling before a planned sale.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>What does a health check protect you from during a rolling deploy?</p>
+        <div class="opts">
+          <button class="opt">A broken new version getting user traffic.</button>
+          <button class="opt">High LLM bills.</button>
+          <button class="opt">Slow Docker builds.</button>
+        </div>
+        <p class="explain">New instances must pass <code>/health</code> before the load balancer sends them traffic, so a release that can't start properly stops at the first instance.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>BazaarBot calls a hosted LLM API and does no maths of its own. What server does it need?</p>
+        <div class="opts">
+          <button class="opt">A big GPU, the more memory the better.</button>
+          <button class="opt">A machine in the same building as the LLM provider.</button>
+          <button class="opt">Kubernetes with at least 10 nodes.</button>
+          <button class="opt">Small, cheap CPU instances: they mostly wait for the API's reply.</button>
+        </div>
+        <p class="explain">The heavy lifting happens on the provider's GPUs. Your server receives a request, calls the API, waits, and passes the answer back.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Where should the production API key come from?</p>
+        <div class="opts">
+          <button class="opt">A config file committed to GitHub.</button>
+          <button class="opt">The platform's secrets manager, injected as an environment variable.</button>
+          <button class="opt">The Docker image, so every server has it.</button>
+        </div>
+        <p class="explain">Secrets managers keep keys encrypted, control who can read them, and let you rotate a leaked key without rebuilding anything.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>VM</strong> = always on, cheapest for steady load. <strong>Containers</strong> = your Docker image, auto-scaled. <strong>Serverless</strong> = pay per request, scales to zero, but has cold starts.</li>
+        <li>Autoscaling handles slow climbs. Sudden spikes need <strong>headroom</strong>, because new instances take time to start.</li>
+        <li>Gate releases with <strong>health checks</strong> and roll out a few instances at a time.</li>
+        <li>Keep keys in a <strong>secrets manager</strong>, deploy through <strong>CI/CD</strong>, and pick a <strong>region</strong> near your users.</li>
+        <li>Calling a hosted model API? You probably <strong>don't need a GPU</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

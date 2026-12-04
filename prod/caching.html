@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caching · Production · AI Engineer Roadmap</title>
+  <meta name="description" content="Stop paying twice for the same answer: exact-match caching, semantic caching with a similarity threshold, provider prompt caching, TTLs, and what you must never cache.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♻️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="prod.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/caching.js" defer></script>
+</head>
+<body data-course="prod" data-page="lesson" data-lesson="caching">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Caching</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A cache remembers answers you already paid for, so the next person who asks the same thing gets it instantly and for free, as long as you're careful about what "the same" means.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Build an exact-match cache keyed on a hash of the prompt and settings.</li>
+        <li>Explain semantic caching and choose a similarity threshold that doesn't serve wrong answers.</li>
+        <li>Use a provider's prompt caching for a long, repeated system prompt.</li>
+        <li>Set TTLs, invalidate stale answers, and keep personal data out of shared caches.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A shopkeeper at Bashundhara City gets asked "Where's the prayer room?" fifty times a day. On day two, she writes the answer on a card and hands it out. That's an <strong>exact cache</strong>. Soon she hands the same card to "Where can I pray?" and "Is there a namaz room?" too. That's a <strong>semantic cache</strong>: same meaning, different words.</p>
+      <p>But one day someone asks "Where's the <em>parking</em> room?" and, half-listening, she hands over the prayer-room card. Wrong answer, delivered confidently. And she must never hand out a card that says "Your parcel is at counter 3", because that answer belongs to one customer only.</p>
+    </div>
+
+    <p>On Eid sale day, BazaarBot gets thousands of questions, and most of them are the same twenty questions in different words. Every LLM call costs money and takes about two seconds. Let's stop paying for answers we already have.</p>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-sc">
+      <div class="viz-head"><h3>Eid sale questions vs an exact + semantic cache</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control"><span class="row">Semantic similarity threshold <output data-digits="2"></output></span>
+          <input type="range" id="sc-th" min="0.5" max="1" step="0.01" value="0.65" data-digits="2" aria-label="Semantic similarity threshold"></label>
+        <div class="checks"><label><input type="checkbox" id="sc-pers" checked> <span>Never cache personal questions (“my order”, “my account”)</span></label></div>
+        <div class="btn-row">
+          <button class="btn" id="sc-play">Play ▸</button>
+          <button class="btn ghost" id="sc-step">Step</button>
+          <button class="btn ghost" id="sc-all">All at once</button>
+          <button class="btn ghost" id="sc-reset">Reset</button>
+        </div>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <p class="sub">Incoming questions (newest first)</p>
+          <ul class="feed" id="sc-feed" aria-live="polite"></ul>
+        </div>
+        <div>
+          <p class="sub" style="padding:12px 16px 0;margin:0">All 32 questions at every threshold</p>
+          <div class="viz-stage short"><canvas id="sc-canvas" aria-label="Line chart: as the similarity threshold rises from 0.5 to 1, the hit rate (blue) falls and the share of wrong answers served (red) falls to zero. A dashed line marks your current threshold."></canvas></div>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Questions in <b id="sc-pos">0 / 32</b></span>
+        <span class="stat" id="sc-hit-stat">Cache hit rate <b id="sc-hit">–</b></span>
+        <span class="stat" id="sc-wrong-stat">Wrong answers served <b id="sc-wrong">0</b></span>
+        <span class="stat" id="sc-leak-stat">Privacy leaks <b id="sc-leak">0</b></span>
+        <span class="stat">LLM calls made <b id="sc-calls">–</b></span>
+        <span class="stat">Saved <b id="sc-save">–</b></span>
+        <span class="stat">Average wait <b id="sc-lat">–</b></span>
+      </div>
+      <p class="challenge" id="ch-sc"><span>Challenge: run all 32 questions and answer <strong>at least 14 from cache</strong> with <strong>zero wrong answers</strong> and <strong>zero privacy leaks</strong>. Watch the Dhaka vs Chattogram questions.</span></p>
+      <figcaption>The "embedding" here is a toy: each word is mapped to a meaning (days → time, parcel → order) and compared with cosine similarity. Real embedding models are far richer, but they make the same kind of mistake: two questions that differ in one small, important word can still look very similar. Example costs: $0.004 and 2.1 s per LLM call.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-pc">
+      <div class="viz-head"><h3>Provider prompt caching: one hour of requests</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control"><span class="row">Fixed prefix (system prompt + shop policies) <output data-suffix=" tokens"></output></span>
+          <input type="range" id="pc-prefix" min="2000" max="20000" step="1000" value="8000" aria-label="Length of the fixed prompt prefix in tokens"></label>
+        <label class="control"><span class="row">Traffic <output data-suffix=" requests/hour"></output></span>
+          <input type="range" id="pc-rate" min="4" max="60" step="1" value="30" aria-label="Requests per hour"></label>
+        <label class="control" style="min-width:150px"><span class="row">Cache lifetime (TTL)</span>
+          <select id="pc-ttl" aria-label="Cache time to live"><option value="5">5 minutes</option><option value="60">1 hour</option></select></label>
+        <div class="checks"><label><input type="checkbox" id="pc-stamp" checked> <span>System prompt starts with “Current time: 14:03:27”</span></label></div>
+      </div>
+      <div class="viz-stage short"><canvas id="pc-canvas" aria-label="A one-hour timeline. Each request is a tick: green for a cache read, orange for a full-price request that writes the cache. Green bars show how long the cached prefix stays alive."></canvas></div>
+      <div class="readout">
+        <span class="stat">Requests <b id="pc-n">–</b></span>
+        <span class="stat">Cache read rate <b id="pc-hit">–</b></span>
+        <span class="stat">Cost per 1,000 requests <b id="pc-cost">–</b></span>
+        <span class="stat" id="pc-save-stat">vs no caching <b id="pc-save">–</b></span>
+        <span class="stat">Avg time to first token <b id="pc-ttft">–</b></span>
+      </div>
+      <p class="challenge" id="ch-pc"><span>Challenge: something on this page is quietly wasting money. Find it. Then, at a quiet <strong>10 requests per hour or fewer</strong>, make each request at least <strong>50% cheaper</strong> than with no caching.</span></p>
+      <figcaption>Example prices, not real ones: input $3 and output $15 per million tokens; a cache read costs 10% of normal input; a cache write costs 25% extra (5-minute TTL) or 100% extra (1-hour TTL). Each request adds a 150-token question and a 250-token answer. Check your provider's pricing page for real numbers.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Know why you cache.</strong> An LLM call takes seconds and costs money. A <span class="term" data-def="A fast store of answers you've already computed, so repeat requests skip the slow, expensive work.">cache</span> lookup takes milliseconds and costs almost nothing. Every <span class="term" data-def="A request answered from the cache instead of calling the LLM. The opposite is a miss.">cache hit</span> is both faster and cheaper.</li>
+      <li><strong>Exact-match caching.</strong> Normalise the question (lower-case, trim spaces), then make a <span class="term" data-def="A short fixed-length fingerprint (like SHA-256) computed from some data. The same input always gives the same key; any change gives a different one.">hash</span> of it <em>together with</em> everything that changes the answer: model name, prompt version, settings. That hash is the <span class="term" data-def="The lookup name for a cached item. For LLM answers it should include the question and every setting that can change the answer.">cache key</span>. Same key, same answer. It's simple and never wrong, but it only catches word-for-word repeats.</li>
+      <li><strong>Semantic caching.</strong> Turn each question into an <a href="../rag/index.html">embedding</a> and look for a cached question whose <span class="term" data-def="A number for how alike two embeddings point, from −1 to 1. Near 1 means very similar meaning.">cosine similarity</span> is above a <span class="term" data-def="The cut-off score above which a semantic cache treats two questions as 'the same'. Too low gives wrong answers; too high gives few hits.">similarity threshold</span>. This is a <span class="term" data-def="A cache that matches questions by meaning (embedding similarity) instead of exact text.">semantic cache</span>. It catches paraphrases, but a low threshold serves <em>wrong</em> answers: "delivery in Dhaka" and "delivery in Chattogram" look very alike.</li>
+      <li><strong>Give every entry a lifetime.</strong> A <span class="term" data-def="Time to live: how long a cached item stays valid before it is thrown away and fetched fresh.">TTL</span> says how long an answer stays valid. Eid discount answers might live a day; "is the site down?" a minute. When the facts change (new return policy), <span class="term" data-def="Deliberately deleting or bypassing cached answers because the facts behind them changed.">cache invalidation</span> means clearing those entries, often by putting a version number in the key.</li>
+      <li><strong>Never share personal answers.</strong> "Where is my order?" has a different answer for every user. Skip the cache for anything personal, or include the user id in the key. Caching it across users is a <span class="term" data-def="Showing one person's private information (orders, balance, address) to another person.">privacy leak</span>, not an optimisation.</li>
+      <li><strong>Use the provider's prompt caching too.</strong> Your system prompt and shop policies (thousands of <span class="term" data-def="The chunks of text an LLM reads and writes, roughly ¾ of an English word each. APIs bill per token.">tokens</span>) are the same on every request. With <span class="term" data-def="A provider feature that stores the processed start of a prompt. Later requests that begin with exactly the same text are billed a much lower rate for that part and start faster.">prompt caching</span>, the provider remembers that processed prefix, so later requests pay a fraction for it. It's a <span class="term" data-def="Matching only the very start of the text. One changed character anywhere in the prefix means everything after it is new.">prefix match</span>: put the fixed part first and the changing question last, and never put a timestamp at the top.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: what does a 40% hit rate buy?</h3>
+      <p>BazaarBot answers 100,000 questions on Eid sale day. Example numbers: an LLM call costs $0.004 and takes 2.1 s; an exact hit takes 0.005 s; a semantic hit (embed + search) takes 0.06 s and costs almost nothing.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Share</th><th>LLM cost</th><th>Time contribution</th></tr></thead>
+        <tbody>
+          <tr><td>Misses (call the LLM)</td><td>60%</td><td>60,000 × $0.004 = $240</td><td>0.60 × 2.1 = 1.26 s</td></tr>
+          <tr><td>Exact hits</td><td>15%</td><td>$0</td><td>0.15 × 0.005 ≈ 0.001 s</td></tr>
+          <tr><td>Semantic hits</td><td>25%</td><td>≈ $0</td><td>0.25 × 0.06 = 0.015 s</td></tr>
+          <tr><td><strong>Total</strong></td><td>100%</td><td><strong>$240</strong> instead of $400</td><td><strong>≈ 1.28 s</strong> average instead of 2.1 s</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Prompt caching on top:</strong> with an 8,000-token prefix at an example $3 per million input tokens, the prefix costs 8,000 × 3 ÷ 1,000,000 = $0.024 per request at full price, $0.03 when writing the cache (1.25×), and only $0.0024 when reading it (0.1×). Ten requests within the TTL cost $0.03 + 9 × $0.0024 ≈ $0.052 for the prefix instead of $0.24.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Higher hit rate is always better." No. A semantic cache with a low threshold has a lovely hit rate and confidently tells Chattogram customers they'll get their parcel tomorrow. One wrong answer can cost more trust than a thousand cache hits save. Tune the threshold on real logged questions, and check a sample of semantic hits by hand.</p></div>
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Prompt caching and response caching are the same thing." They're different. A <strong>response cache</strong> (yours) skips the LLM call entirely and returns a stored answer. <strong>Prompt caching</strong> (the provider's) still calls the model and generates a fresh answer, but the long fixed start of the prompt is cheaper and faster to process. Use both.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Cosine similarity and the threshold trade-off</h3>
+      <div class="formula">cos(<var>a</var>, <var>b</var>) = (<var>a</var> · <var>b</var>) ⁄ (‖<var>a</var>‖ ‖<var>b</var>‖)</div>
+      <p>In the toy model, "How long does delivery take in Dhaka?" becomes {time: 0.9, delivery: 1, dhaka: 0.7} and the Chattogram version swaps dhaka for chattogram. The dot product is 0.9² + 1² = 1.81, each length is √(0.81 + 1 + 0.49) ≈ 1.517, so cos ≈ 1.81 ÷ 2.30 ≈ <strong>0.79</strong>. Any threshold at or below 0.78 merges two different answers. A paraphrase like "Delivery time in Dhaka?" scores 1.0 here. Real systems face the same squeeze, so many teams add a check: only reuse an answer if key entities (city, product, amount) match exactly.</p>
+      <p><strong>Prompt-cache details worth knowing.</strong> Providers only cache prefixes above a minimum length. Entries expire after a few minutes without use, and each read refreshes the timer. A cache write costs a little more than normal input, so caching only pays off when the same prefix is reused. Check the usage numbers the API returns (cached-read and cache-write token counts) to confirm hits; if reads stay at zero, something in your prefix is changing (a timestamp, a user name, tools in a random order).</p>
+      <p><strong>Where to keep the cache:</strong> <code>functools.lru_cache</code> lives inside one Python process and vanishes on restart. With several containers (last lesson), use a shared store like Redis so every instance benefits.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Every big website caches: news sites serve the same page to millions from a CDN, and ride-share apps cache map tiles. AI products cache FAQ answers, embeddings of documents they've already processed, and (through the provider) their long system prompts. Coding assistants and document chat tools rely heavily on prompt caching, because they resend the same files with every question.</p></div>
+
+    <details class="code"><summary>For coders: an exact cache with functools and Redis, plus prompt caching</summary>
+<pre><code># 1) In-process cache: fine for one container, lost on restart, no TTL
+from functools import lru_cache
+
+@lru_cache(maxsize=1024)
+def faq_answer(normalised_question: str) -&gt; str:
+    return call_llm(normalised_question)      # your existing LLM call
+</code></pre>
+<pre><code># 2) Shared exact cache in Redis, keyed on a hash of everything that changes the answer
+import hashlib
+import json
+
+import redis
+
+r = redis.Redis(host="redis", port=6379, decode_responses=True)
+PROMPT_VERSION = "support-v7"     # bump this when the system prompt or policies change
+PERSONAL_WORDS = ("my order", "my account", "my refund", "my parcel")
+
+def cache_key(question: str, model: str, max_tokens: int) -&gt; str:
+    normalised = " ".join(question.lower().split()).rstrip("?.! ")
+    payload = json.dumps({"q": normalised, "model": model, "prompt": PROMPT_VERSION,
+                          "max_tokens": max_tokens}, sort_keys=True)
+    return "answer:" + hashlib.sha256(payload.encode()).hexdigest()
+
+def answer(question: str, model: str = "claude-opus-5-5", max_tokens: int = 2048) -&gt; str:
+    if any(w in question.lower() for w in PERSONAL_WORDS):
+        return call_llm(question, model, max_tokens)          # personal: never shared
+    key = cache_key(question, model, max_tokens)
+    if (hit := r.get(key)) is not None:
+        return hit                                            # cache hit: ~1 ms, $0
+    text = call_llm(question, model, max_tokens)
+    r.set(key, text, ex=6 * 60 * 60)                          # TTL: 6 hours
+    return text
+</code></pre>
+<pre><code># 3) Provider prompt caching with the Anthropic SDK
+import anthropic
+
+client = anthropic.Anthropic()                    # reads ANTHROPIC_API_KEY
+SHOP_POLICIES = open("policies.md").read()        # long and stable: thousands of tokens
+
+def call_llm(question: str, model: str = "claude-opus-5-5", max_tokens: int = 2048) -&gt; str:
+    response = client.messages.create(
+        model=model,
+        max_tokens=max_tokens,
+        system=[{
+            "type": "text",
+            "text": "You are BazaarBot, a support assistant for an online shop.\n\n" + SHOP_POLICIES,
+            "cache_control": {"type": "ephemeral"},   # cache the prefix up to here
+        }],
+        messages=[{"role": "user", "content": question}],  # the changing part comes last
+    )
+    u = response.usage
+    print(f"written={u.cache_creation_input_tokens} read={u.cache_read_input_tokens} fresh={u.input_tokens}")
+    return "".join(b.text for b in response.content if b.type == "text")
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What should an exact-match cache key include?</p>
+        <div class="opts">
+          <button class="opt">Only the user's question, exactly as typed.</button>
+          <button class="opt">The current time, so answers stay fresh.</button>
+          <button class="opt">The normalised question plus the model, prompt version and settings.</button>
+          <button class="opt">The user's name, always.</button>
+        </div>
+        <p class="explain">If the model or system prompt changes, the answer can change, so they belong in the key. A timestamp would make every key unique and the cache useless.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You lower the semantic cache threshold from 0.85 to 0.70. What most likely happens?</p>
+        <div class="opts">
+          <button class="opt">More hits, but some of them are wrong answers to similar-looking questions.</button>
+          <button class="opt">Fewer hits and fewer wrong answers.</button>
+          <button class="opt">Nothing changes; the threshold only affects speed.</button>
+        </div>
+        <p class="explain">A lower bar lets less similar questions count as "the same". That raises the hit rate and the wrong-answer rate together.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which question should never come from a cache shared between users?</p>
+        <div class="opts">
+          <button class="opt">"What is your return policy?"</button>
+          <button class="opt">"Do you accept bKash?"</button>
+          <button class="opt">"Is there an Eid discount?"</button>
+          <button class="opt">"Where is my order?"</button>
+        </div>
+        <p class="explain">The answer depends on who's asking. Serving one customer's order status to another is a privacy leak.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Your prompt-cache read count is always zero. Your system prompt begins with "Today is Tuesday 14:03:27". What's wrong?</p>
+        <div class="opts">
+          <button class="opt">The prompt is too short to cache.</button>
+          <button class="opt">The time changes every request, so the prefix never matches.</button>
+          <button class="opt">Prompt caching only works at night.</button>
+        </div>
+        <p class="explain">Prompt caching matches the start of the prompt exactly. Move changing details (time, user name) after the fixed part, or leave them out.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>The shop changes its return window from 7 to 14 days. What do you do with the cache?</p>
+        <div class="opts">
+          <button class="opt">Nothing; the TTL will fix it eventually, and wrong answers until then are fine.</button>
+          <button class="opt">Turn caching off forever.</button>
+          <button class="opt">Invalidate it, for example by bumping the prompt version in the cache key.</button>
+        </div>
+        <p class="explain">A new version in the key means old entries are never looked up again; they simply expire. Fresh answers get cached under the new key.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Caching saves <strong>money and seconds</strong>: a hit skips the LLM call entirely.</li>
+        <li><strong>Exact cache</strong>: hash of the normalised question + model + prompt version + settings. Safe, but only catches repeats.</li>
+        <li><strong>Semantic cache</strong>: matches by meaning above a threshold. Too low a threshold serves confident wrong answers.</li>
+        <li>Give entries a <strong>TTL</strong>, invalidate when facts change, and <strong>never share personal answers</strong>.</li>
+        <li><strong>Prompt caching</strong> makes a long fixed prefix cheap. Keep it first and unchanging (no timestamps).</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
