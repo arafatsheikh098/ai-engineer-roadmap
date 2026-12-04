@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retrieval &amp; Grounded Answers · RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="Top-k, thresholds, BM25 keyword search vs vector search, hybrid search with reciprocal rank fusion, reranking, query rewriting, the augmented prompt, cited answers, saying 'I don't know', and measuring retrieval with recall@k and precision@k.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎣</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/rag-data.js" defer></script>
+  <script src="js/retrieval.js" defer></script>
+</head>
+<body data-course="rag" data-page="lesson" data-lesson="retrieval">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Retrieval &amp; Grounded Answers</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Good RAG answers need good retrieval: combine keyword and meaning search, rerank the candidates, keep only the few that really match, then make the model answer from them with citations, or say "I don't know".</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain top-k and similarity thresholds, and what goes wrong when they're set badly.</li>
+        <li>Compare keyword search (BM25), vector search and hybrid search with reciprocal rank fusion.</li>
+        <li>Describe reranking and query rewriting, and when they're worth it.</li>
+        <li>Write an augmented prompt that produces grounded, cited answers, and measure retrieval with recall@k and precision@k.</li>
+      </ul>
+    </div>
+
+    <p>You now have chunks (<a href="chunking.html">lesson 3</a>), vectors (<a href="embeddings.html">lesson 2</a>) and a fast index (<a href="vector-databases.html">lesson 4</a>). This last lesson joins them into the query side of the pipeline from <a href="why-rag.html">lesson 1</a>, and shows how to tell whether it's working.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A student at the Dhaka University library asks the librarian about "the form for retaking a failed exam". Two assistants go looking. One searches the catalogue for the exact words "Form R-12". The other walks to the shelf about exams and grabs whatever <em>looks</em> relevant. Each brings back three books.</p>
+      <p>The senior librarian puts both piles together (hybrid search), skims each book against the question (reranking), puts back anything that doesn't actually help (the threshold), and hands over the best two with page numbers marked (top-k with citations). If nothing fits, she says "we don't have that here" instead of handing over a random book.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-lab">
+      <div class="viz-head"><h3>The retrieval lab</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control wide"><span class="row">Query <span class="muted">type anything, or load a test question below</span></span>
+          <input class="rag-input" id="rt-q" type="text" maxlength="120" value="When does the library close during exams?" aria-label="Search query"></label>
+        <div class="control wide"><span class="row">Test questions <span class="muted">green = passes with your current settings</span></span>
+          <div class="board" id="rt-board" role="group" aria-label="Five test questions"></div></div>
+        <div class="seg" id="rt-mode" role="group" aria-label="Search mode">
+          <button type="button" data-m="kw" aria-pressed="false">Keyword</button>
+          <button type="button" data-m="vec" aria-pressed="true">Vector</button>
+          <button type="button" data-m="hyb" aria-pressed="false">Hybrid</button>
+        </div>
+        <label class="check-row"><input type="checkbox" id="rt-rr"> Rerank</label>
+        <label class="control"><span class="row">top-k <output></output></span>
+          <input type="range" id="rt-k" min="1" max="5" step="1" value="3" aria-label="How many chunks to keep"></label>
+        <label class="control"><span class="row">Threshold <output data-digits="2"></output></span>
+          <input type="range" id="rt-th" min="0" max="0.9" step="0.05" value="0" data-digits="2" aria-label="Minimum relevance score"></label>
+      </div>
+      <div class="lab-cols">
+        <div class="lab-col" id="rt-col-kw"><h4><span>Keyword (BM25)</span><span>top 3</span></h4><div id="rt-kw"></div></div>
+        <div class="lab-col" id="rt-col-vec"><h4><span>Vector (cosine)</span><span>top 3</span></h4><div id="rt-vec"></div></div>
+        <div class="lab-col"><h4><span id="rt-fin-title">Final ranking</span></h4><div id="rt-final"></div></div>
+      </div>
+      <div class="split-2">
+        <div class="rag-panel">
+          <h4>Augmented prompt</h4>
+          <pre class="prompt-box" id="rt-prompt"></pre>
+        </div>
+        <div class="rag-panel">
+          <h4>Answer</h4>
+          <div class="chat" id="rt-answer"></div>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">recall@k <b id="rt-rec">–</b></span>
+        <span class="stat">precision@k <b id="rt-prec">–</b></span>
+        <span class="stat" id="rt-pass-stat">Test questions passing <b id="rt-pass">–</b></span>
+      </div>
+      <p class="challenge" id="ch-lab">Challenge: make <strong>all five test questions pass</strong> with top-k of 3 or less: the right chunk is in the answer for the first four, and the Wi-Fi question gets "I don't know". You'll need every tool on this panel.</p>
+      <figcaption>A <strong>simulation</strong> over the 24-chunk toy handbook. Keyword search is real BM25. Vector search uses the module's toy embedding. Hybrid merges the two lists with reciprocal rank fusion. The reranker is a toy stand-in for a cross-encoder: it reads the question and chunk together and rewards both shared meaning and the question's rare words. With reranking off, the threshold applies to cosine similarity; with it on, to the rerank score. Green IDs are the chunks that really answer a test question.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-pb">
+      <div class="viz-head"><h3>Build the augmented prompt</h3><span class="badge">Simulation</span></div>
+      <div class="rag-panel" style="border-top:0">
+        <h4>System instructions to include</h4>
+        <div class="toggles" id="pb-toggles"></div>
+      </div>
+      <div class="rag-panel">
+        <h4>Try it on three questions</h4>
+        <div class="board" id="pb-qs" role="group" aria-label="Test questions"></div>
+      </div>
+      <div class="split-2">
+        <div class="rag-panel"><h4>Prompt</h4><pre class="prompt-box" id="pb-prompt"></pre></div>
+        <div class="rag-panel"><h4>What the model says</h4><div class="chat" id="pb-answer"></div></div>
+      </div>
+      <div class="readout">
+        <span class="stat">Prompt size <b id="pb-tok">–</b></span>
+        <span class="stat">Good answers <b id="pb-pass">–</b></span>
+      </div>
+      <p class="challenge" id="ch-pb">Challenge: choose the instructions so that <strong>all three answers</strong> are grounded, cited, honest about gaps and in the right language.</p>
+      <figcaption>The retrieval here is fixed, so you can see the effect of the instructions alone. The model's replies are <strong>scripted</strong> to show typical behaviour; a real model follows these instructions most of the time, not always, which is why you also test (see the <a href="../evals/why-evals.html">Evals module</a>). Notice that question 2's sources talk about fees but never mention dollars.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Pick top-k.</strong> <span class="term" data-def="The number of best-scoring chunks you keep from a search and paste into the prompt.">top-k</span> is how many chunks you keep. Too small and you may miss the answer; too big and you pay for extra tokens and distract the model with noise. 3 to 10 is a common range.</li>
+      <li><strong>Set a threshold.</strong> A <span class="term" data-def="A minimum relevance score. Chunks scoring below it are dropped even if they are in the top-k, so off-topic questions retrieve nothing.">similarity threshold</span> drops chunks that are merely "the least bad". Without one, "How do I reset my Wi-Fi password?" still retrieves the three nearest chunks, and the model is tempted to answer from them.</li>
+      <li><strong>Keyword search.</strong> <span class="term" data-def="A classic keyword-search scoring formula. It rewards chunks that contain the query's words, more for rare words and repeated words, with a correction for chunk length.">BM25</span> scores chunks by shared words, giving rare words like "R-12" a big weight. It's exact, fast and explainable, but blind to synonyms and other languages.</li>
+      <li><strong>Vector search.</strong> Finds chunks with similar meaning, across synonyms and languages, but can fumble exact codes, names and numbers. Each method fails where the other is strong.</li>
+      <li><strong>Hybrid search.</strong> <span class="term" data-def="Running keyword search and vector search, then merging their result lists into one ranking.">Hybrid search</span> runs both and merges the lists. The usual merge is <span class="term" data-def="A way to merge ranked lists: each item scores the sum of 1 / (60 + its rank) over the lists it appears in. It uses only ranks, so different score scales don't matter.">reciprocal rank fusion (RRF)</span>, which uses only ranks, so BM25's scores and cosine scores never need to be on the same scale.</li>
+      <li><strong>Rerank.</strong> A <span class="term" data-def="A second-stage model that reads the query and each candidate chunk together and scores how well the chunk answers the query. More accurate than embeddings, but too slow to run on the whole collection.">reranker</span> (usually a cross-encoder) reads the question and each candidate <em>together</em>, which is more accurate than comparing two separately made vectors. It's slower, so you run it on the top 20 to 50 candidates only, then keep the best few.</li>
+      <li><strong>Rewrite the query when needed.</strong> <span class="term" data-def="Having an LLM (or rules) turn the user's message into a better search query, for example making a follow-up question self-contained or adding synonyms.">Query rewriting</span> turns "and for CSE?" (a follow-up in a chat) into "What is the lab fee for CSE students?" before searching. It can also split one question into several searches.</li>
+      <li><strong>Augment and generate.</strong> Number the chunks, include their sources, and instruct the model to answer only from them, cite each fact, and say when the answer isn't there. The result is a grounded, checkable answer.</li>
+      <li><strong>Measure.</strong> Build a small set of test questions with the chunk(s) that answer them. <span class="term" data-def="Of all the chunks that truly answer a question, the share that appear in the top k results.">Recall@k</span> asks "did the right chunk make it into the top k?". <span class="term" data-def="Of the k chunks returned, the share that are actually relevant to the question.">Precision@k</span> asks "how much of what we returned is useful?". Re-run the set after every change.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: reciprocal rank fusion by hand</h3>
+      <p>Query: "Form R-12 retake". Suppose the two searches return these top-3 lists (chunk IDs from the toy handbook). Each appearance scores 1 ÷ (60 + rank):</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Chunk</th><th>BM25 rank</th><th>Vector rank</th><th>RRF score</th></tr></thead>
+        <tbody>
+          <tr><td>E3 (Form R-12)</td><td>1 → 1/61 = 0.01639</td><td>3 → 1/63 = 0.01587</td><td><strong>0.03227</strong></td></tr>
+          <tr><td>E4 (grades)</td><td>–</td><td>1 → 1/61 = 0.01639</td><td>0.01639</td></tr>
+          <tr><td>S2 (Form S-3)</td><td>2 → 1/62 = 0.01613</td><td>–</td><td>0.01613</td></tr>
+          <tr><td>E1 (exam dates)</td><td>–</td><td>2 → 1/62 = 0.01613</td><td>0.01613</td></tr>
+        </tbody>
+      </table></div>
+      <p>E3 wins because <strong>both</strong> lists found it, even though it was only 3rd for vector search. That's the point of RRF: agreement between different methods is strong evidence.</p>
+      <p><strong>Recall and precision.</strong> If the truly relevant chunks are {E3} and the final top-3 is [E3, E4, S2], then recall@3 = 1/1 = <strong>100%</strong> (we found it) and precision@3 = 1/3 ≈ <strong>33%</strong> (two of three are noise). A threshold or reranker that removes E4 and S2 raises precision to 100% without hurting recall.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"If the answer has citations, it must be correct."</strong> Citations show where the model <em>says</em> it got a fact, not that the source says it. In the prompt builder, with the wrong instructions the model cites [1] for "you can pay in US dollars", which source [1] never says. Check that cited text supports the claim, by spot-checking or with automated checks from the <a href="../evals/llm-as-judge.html">LLM-as-judge</a> lesson.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>BM25, rerankers and evaluating retrieval</h3>
+      <p><strong>BM25.</strong> For query words <var>q</var><sub>i</sub>, chunk <var>D</var> with length |<var>D</var>| and average length avgdl:</p>
+      <div class="formula">score(<var>D</var>) = Σ<sub><var>i</var></sub> IDF(<var>q<sub>i</sub></var>) · <var>f</var>(<var>q<sub>i</sub></var>,<var>D</var>)·(<var>k</var><sub>1</sub>+1) ÷ [ <var>f</var>(<var>q<sub>i</sub></var>,<var>D</var>) + <var>k</var><sub>1</sub>·(1 − <var>b</var> + <var>b</var>·|<var>D</var>|/avgdl) ]</div>
+      <p>with IDF(<var>q</var>) = ln(1 + (<var>N</var> − <var>n</var>(<var>q</var>) + 0.5) ÷ (<var>n</var>(<var>q</var>) + 0.5)), <var>k</var><sub>1</sub> ≈ 1.2 and <var>b</var> = 0.75. Repeating a word helps less and less (saturation), and long chunks are penalised a little. The lab uses exactly this formula. For Bangla, tokenisation matters: inflections like "পরীক্ষার" vs "পরীক্ষা" won't match without stemming.</p>
+      <p><strong>Bi-encoder vs cross-encoder.</strong> Embedding search is a <em>bi-encoder</em>: query and chunk are encoded separately, so chunk vectors can be precomputed and searched in milliseconds. A <em>cross-encoder</em> feeds "query + chunk" into one model and outputs a relevance score. It sees how the words interact, so it's more accurate, but it must run once per (query, chunk) pair at question time. Hence the two-stage design: cheap recall first, expensive precision second.</p>
+      <p><strong>Other retrieval tricks.</strong> <em>Multi-query</em>: ask an LLM for several rephrasings and search them all. <em>HyDE</em>: have an LLM write a hypothetical answer, then embed that to search. <em>MMR</em> (maximal marginal relevance): pick results that are relevant but not near-duplicates of each other, useful with heavy chunk overlap.</p>
+      <p><strong>Evaluating.</strong> Collect 50 to 200 real questions, label which chunks answer each, and track recall@k (did we find it?), precision@k (how much noise?) and MRR (mean of 1 ÷ rank of the first right chunk). Evaluate retrieval and generation separately: if recall@5 is low, no prompt will save you; if recall is high but answers are wrong, fix the prompt or the model. The <a href="../evals/why-evals.html">Evals module</a> shows how to automate this.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Search engines have mixed keyword and learned signals for years; most production RAG systems now use hybrid search plus a reranker. A bank's FAQ bot needs keyword search for product codes and form numbers, vector search for customers' own wording ("my money got stuck"), and a strict "I don't know, here's the helpline" path for anything not in its documents, because a confident wrong answer about money is worse than no answer.</p>
+    </div>
+
+    <details class="code"><summary>For coders: hybrid search, RRF, reranking and a cited answer</summary>
+<pre><code># pip install rank_bm25 sentence-transformers numpy anthropic
+import numpy as np
+import anthropic
+from rank_bm25 import BM25Okapi
+from sentence_transformers import SentenceTransformer, CrossEncoder
+
+chunks = [  # (id, citation, text) — in practice these come from your vector store
+    ("E3", "Exams, p.19", "Use Form R-12 to apply for a retake of a failed final exam."),
+    ("E1", "Exams, p.18", "Final exams are held in week 15. The schedule is posted two weeks before."),
+    ("F2", "Fees, p.12", "If you pay after the deadline, a late fine of Tk 500 is added each week."),
+    ("L1", "Library, p.24", "The central library is open from 8:00 am to 10:00 pm."),
+]
+texts = [c[2] for c in chunks]
+question = "What is Form R-12 for?"
+
+# 1) Keyword search (BM25)
+bm25 = BM25Okapi([t.lower().split() for t in texts])
+kw_rank = list(np.argsort(-bm25.get_scores(question.lower().split()))[:3])
+
+# 2) Vector search
+emb = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+D = emb.encode(texts, normalize_embeddings=True)
+q = emb.encode(question, normalize_embeddings=True)
+vec_rank = list(np.argsort(-(D @ q))[:3])
+
+# 3) Reciprocal rank fusion: score = sum of 1 / (60 + rank)
+fused: dict[int, float] = {}
+for ranking in (kw_rank, vec_rank):
+    for r, i in enumerate(ranking, start=1):
+        fused[i] = fused.get(i, 0.0) + 1 / (60 + r)
+candidates = sorted(fused, key=fused.get, reverse=True)
+
+# 4) Rerank with a cross-encoder, then apply a threshold and top-k
+reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")    # English; pick a multilingual one for Bangla
+scores = reranker.predict([(question, texts[i]) for i in candidates])
+ranked = sorted(zip(candidates, scores), key=lambda x: x[1], reverse=True)
+THRESHOLD = 0.0                 # score scale depends on the model; tune this on your own test set
+final = [i for i, s in ranked if s >= THRESHOLD][:3]
+
+if not final:
+    print("I couldn't find this in the handbook.")
+else:
+    sources = "\n".join(f"[{n}] ({chunks[i][1]}) {texts[i]}" for n, i in enumerate(final, start=1))
+    client = anthropic.Anthropic()
+    response = client.beta.messages.create(
+        model="claude-opus-5-5",
+        max_tokens=16000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        system=("Answer ONLY from the numbered sources. Cite each fact like [1]. "
+                "If they don't contain the answer, say you don't know. "
+                "Reply in the language of the question."),
+        messages=[{"role": "user", "content": f"Sources:\n{sources}\n\nQuestion: {question}"}],
+    )
+    if response.stop_reason != "refusal":
+        print("".join(b.text for b in response.content if b.type == "text"))
+
+# 5) Evaluate retrieval on a labelled test set
+def recall_at_k(retrieved: list[str], relevant: set[str], k: int) -> float:
+    return len(set(retrieved[:k]) & relevant) / len(relevant)
+
+def precision_at_k(retrieved: list[str], relevant: set[str], k: int) -> float:
+    top = retrieved[:k]
+    return len(set(top) & relevant) / len(top) if top else 0.0
+
+print(recall_at_k([chunks[i][0] for i in final], {"E3"}, 3))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>A user asks about "Form R-12". Vector search misses the chunk, keyword search finds it. Why?</p>
+        <div class="opts">
+          <button class="opt">Vector search can't handle questions.</button>
+          <button class="opt">Codes like "R-12" carry little meaning for an embedding, but BM25 matches the exact, rare word strongly.</button>
+          <button class="opt">BM25 understands synonyms better.</button>
+          <button class="opt">The chunk was too long to embed.</button>
+        </div>
+        <p class="explain">Embeddings capture meaning; an ID or form number has almost none. BM25 rewards rare exact words. That complementary failure is why hybrid search exists.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>What does reciprocal rank fusion use to merge two result lists?</p>
+        <div class="opts">
+          <button class="opt">The raw BM25 and cosine scores, added together.</button>
+          <button class="opt">Only the first list; the second is a backup.</button>
+          <button class="opt">The length of each chunk.</button>
+          <button class="opt">Only each chunk's rank in each list: score = Σ 1 / (60 + rank).</button>
+        </div>
+        <p class="explain">BM25 scores and cosine similarities live on different scales, so adding them is misleading. RRF uses ranks only, and rewards chunks that appear high in both lists.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why run a cross-encoder reranker on only the top 20 to 50 candidates, not the whole collection?</p>
+        <div class="opts">
+          <button class="opt">It must run the model once per (question, chunk) pair at question time, which is too slow for millions of chunks.</button>
+          <button class="opt">It only accepts 50 inputs ever.</button>
+          <button class="opt">It is less accurate than embeddings.</button>
+          <button class="opt">It needs the chunks to be in English.</button>
+        </div>
+        <p class="explain">Chunk embeddings are computed once in advance, but a cross-encoder reads question and chunk together, so nothing can be precomputed. Use fast search for recall, then the reranker for precision on a short list.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Relevant chunks for a question are {F2, B2}. Your top-4 is [F2, F1, L2, S1]. What are recall@4 and precision@4?</p>
+        <div class="opts">
+          <button class="opt">Recall 100%, precision 25%</button>
+          <button class="opt">Recall 25%, precision 50%</button>
+          <button class="opt">Recall 50%, precision 25%</button>
+          <button class="opt">Recall 50%, precision 50%</button>
+        </div>
+        <p class="explain">One of the two relevant chunks was found: recall = 1/2 = 50%. One of the four returned chunks is relevant: precision = 1/4 = 25%.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Your RAG bot answers off-topic questions ("Who won yesterday's match?") using unrelated handbook chunks. What's the most direct fix?</p>
+        <div class="opts">
+          <button class="opt">Increase top-k so it sees more chunks.</button>
+          <button class="opt">Add a relevance threshold (ideally on a reranker score) and instruct the model to say "I don't know" when no sources remain.</button>
+          <button class="opt">Switch to a bigger embedding model.</button>
+          <button class="opt">Remove the citations.</button>
+        </div>
+        <p class="explain">Top-k always returns something. A threshold lets retrieval return nothing, and a clear "say you don't know" instruction makes the model handle that case honestly.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Keyword (BM25)</strong> nails exact words and codes; <strong>vector</strong> search handles meaning and languages. <strong>Hybrid + RRF</strong> gets both.</li>
+        <li>A <strong>reranker</strong> reads question and chunk together for precision; a <strong>threshold</strong> lets retrieval return nothing.</li>
+        <li>The augmented prompt says: <strong>answer only from sources, cite each fact, admit gaps</strong>, in the user's language.</li>
+        <li>Measure with a labelled test set: <strong>recall@k</strong> (found it?) and <strong>precision@k</strong> (how much noise?). Re-run it after every change.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vector Databases · RAG · AI Engineer Roadmap</title>
+  <meta name="description" content="How vector databases store embeddings with metadata and find the nearest ones fast: brute-force kNN, IVF clusters and HNSW graphs, the recall vs speed trade-off, metadata filters, and the popular options.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗄️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="rag.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/vector-databases.js" defer></script>
+</head>
+<body data-course="rag" data-page="lesson" data-lesson="vector-databases">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Vector Databases</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A vector database stores each chunk's embedding together with its text and metadata, and uses a clever index to find the nearest vectors to a question without comparing it against every single one.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Describe what a vector database stores for each chunk.</li>
+        <li>Explain brute-force nearest-neighbour search and why it gets slow.</li>
+        <li>Explain, in plain words, how IVF clusters and HNSW graphs skip most of the work, and what they risk.</li>
+        <li>Read a recall-vs-speed trade-off, use metadata filters, and choose a store for a project.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="embeddings.html">Embeddings</a> the search was simple: compare the question with every stored vector and keep the closest. With 24 handbook chunks that's instant. With every circular a ministry has issued since 1972, cut into 20 million chunks, it isn't. This lesson is about finding the nearest meaning <em>fast</em>.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You're looking for your friend's flat in Dhaka. <strong>Brute force</strong> is knocking on every door in the city. You'll certainly find it, eventually.</p>
+      <p><strong>IVF</strong> is using the city's areas: first decide your friend is probably in Mirpur or Pallabi, then knock only on doors there. Much faster, but if the flat is just across the border in Kafrul, you'll miss it unless you also check the next area.</p>
+      <p><strong>HNSW</strong> is asking around. You take a bus to roughly the right part of town (the top layer: a few big landmarks), then ask a shopkeeper "which way is closer?", walk there, ask again, and keep going until nobody can point you anywhere closer. Usually you arrive in a few steps. Occasionally you get stuck at a "nearly right" street, which is why you ask a few more people (a wider search) when it matters.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-vd">
+      <div class="viz-head"><h3>Three ways to find the nearest neighbour</h3><span class="badge">Interactive</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <div class="seg" id="vd-method" role="group" aria-label="Search method">
+          <button type="button" data-m="brute" aria-pressed="false">Brute force</button>
+          <button type="button" data-m="ivf" aria-pressed="false">IVF cells</button>
+          <button type="button" data-m="hnsw" aria-pressed="true">HNSW graph</button>
+        </div>
+        <label class="control"><span class="row"><span id="vd-knob-label">Search width (ef)</span> <output></output></span>
+          <input type="range" id="vd-knob" min="1" max="32" step="1" value="1" aria-label="How hard the index searches"></label>
+        <label class="check-row"><input type="checkbox" id="vd-filter"> Filter: Bangla chunks only ◆</label>
+        <button class="btn ghost" id="vd-random" type="button">Random query</button>
+      </div>
+      <div class="viz-stage tall">
+        <canvas id="vd-canvas" aria-label="400 stored vectors drawn as dots (diamonds are Bangla chunks). A yellow star is the query. Highlighted dots are the ones the method actually compared. A green ring marks the true nearest neighbour; a dashed red ring marks the method's answer when it is wrong. In graph mode, faint lines are the neighbour links and a purple line is the walk."></canvas>
+        <span class="viz-hint">Drag the ★ query (or use arrow keys)</span>
+      </div>
+      <div class="readout">
+        <span class="stat">Distance checks <b id="vd-comps">–</b></span>
+        <span class="stat" id="vd-found-stat">Found the true nearest? <b id="vd-found">–</b></span>
+        <span class="stat">Its distance vs the best <b id="vd-dist">–</b></span>
+      </div>
+      <p class="challenge" id="ch-vd">Challenge: find a spot where IVF or the graph <strong>misses</strong> the true nearest neighbour (a dashed red ring appears), then, without moving the query, <strong>raise the knob</strong> until it finds the right one. (The starting spot is already a miss for the graph.)</p>
+      <figcaption>The three methods are real algorithms running on 400 random 2D points that stand in for chunk embeddings. <strong>IVF</strong> grouped the points into 16 cells with k-means (squares are cell centres) and scans only the cells nearest the query. The <strong>graph</strong> links each point to its nearest few; the search starts from a sparse top layer (circled points), walks downhill, then explores with a beam of width <em>ef</em>. Real vectors have hundreds of dimensions, where these shortcuts matter far more.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-curve">
+      <div class="viz-head"><h3>Recall vs work, over 60 random queries</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="vd-curve" aria-label="Line chart. Across: the share of brute-force distance checks each setting needs. Up: recall at 1, the share of 60 test queries where the true nearest neighbour was found. A blue line for IVF and a purple line for the graph, one dot per knob setting. A yellow ring marks your current setting; a green box marks the challenge zone."></canvas>
+      </div>
+      <div class="readout">
+        <span class="stat">Your setting: recall@1 <b id="vd2-rec">–</b></span>
+        <span class="stat">work <b id="vd2-work">–</b></span>
+      </div>
+      <p class="challenge" id="ch-curve">Challenge: with the controls above (no filter), land your setting inside the green box: <strong>recall at least 95%</strong> while doing <strong>at most 20%</strong> of brute force's work.</p>
+      <figcaption>Each dot is one knob setting, tested on the same 60 queries against the true answer from brute force. Turning the knob up moves you up and to the right: more right answers, more work. Tick the Bangla filter to see how filtering changes the picture.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Store a record per chunk.</strong> Each record holds an ID, the embedding vector, the chunk text and its metadata (source, page, language, date). The database keeps them together so a search can return text and citations, not just numbers.</li>
+      <li><strong>Exact search: brute force.</strong> <span class="term" data-def="k nearest neighbours: the k stored vectors closest to a query. Exact kNN compares the query with every stored vector.">kNN</span> by brute force compares the question with every vector. It's always right, and for up to tens of thousands of chunks it's often fast enough. But the work grows in step with the collection: 10× more chunks, 10× more work per question.</li>
+      <li><strong>Approximate search.</strong> <span class="term" data-def="Approximate nearest neighbour search: index tricks that find the nearest vectors (or nearly nearest) while checking only a small fraction of them.">ANN</span> indexes accept a small chance of missing the very nearest vector in exchange for checking only a small fraction of them. For RAG that's a good deal: the 2nd-nearest chunk is usually nearly as useful.</li>
+      <li><strong>IVF: search the nearest cells.</strong> An <span class="term" data-def="Inverted file index: vectors are grouped into clusters (cells) with k-means; a search scans only the few cells whose centres are closest to the query.">IVF index</span> groups the vectors into clusters ahead of time. At query time it finds the nearest cell centres, then scans only those cells. The number of cells scanned (<em>nprobe</em>) is your speed/accuracy dial.</li>
+      <li><strong>HNSW: walk a graph.</strong> An <span class="term" data-def="Hierarchical Navigable Small World: a layered graph where each vector links to its near neighbours. Search starts on a sparse top layer and greedily walks toward the query, layer by layer.">HNSW index</span> links every vector to its near neighbours, with a few long-range "express" layers on top. Search hops greedily toward the query, then explores a beam of candidates (<em>ef</em>) on the bottom layer. It's the most common index in vector databases today.</li>
+      <li><strong>Measure recall.</strong> <span class="term" data-def="For an ANN index: the share of queries (or of true top-k results) that the approximate search returns, compared with exact brute force.">Recall</span> here means: of the true nearest neighbours, how many did the index return? You tune the knob until recall is high enough (often 95–99%) at a speed you can afford.</li>
+      <li><strong>Filter by metadata.</strong> A <span class="term" data-def="Restricting a vector search to records whose metadata matches a condition, such as language = 'bn' or year ≥ 2024.">metadata filter</span> such as "Bangla only" or "circulars from 2024" narrows the search. Done well, the database applies the filter <em>during</em> the index walk; done naively (search first, filter after), you can end up with too few results.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: how much work does brute force do?</h3>
+      <p>A ministry's archive has <strong>2,000,000 chunks</strong>, each a <strong>768-dimension</strong> vector stored as 4-byte floats.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Quantity</th><th>Calculation</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Memory for the vectors</td><td>2,000,000 × 768 × 4 bytes</td><td>6,144,000,000 bytes ≈ <strong>6.1 GB</strong></td></tr>
+          <tr><td>Multiply-adds per question (brute force)</td><td>2,000,000 × 768</td><td><strong>1.536 billion</strong></td></tr>
+          <tr><td>Distance checks if the index looks at 1%</td><td>2,000,000 × 0.01</td><td><strong>20,000</strong> instead of 2,000,000</td></tr>
+        </tbody>
+      </table></div>
+      <p>A modern CPU can do the 1.5 billion multiply-adds in a fraction of a second, so brute force works for one user. With hundreds of users asking at once, an index that checks 1% of the vectors is 100× less work per question. That's why big collections use ANN and small ones often don't bother.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"I need a special vector database to do RAG."</strong> Not always. For a few thousand chunks, a NumPy array and a dot product (lesson 2's code) is enough, and it's exact. Many teams just add the <em>pgvector</em> extension to the Postgres database they already run. Reach for a dedicated vector database when you have millions of vectors, many users, or need features like filtering, replication and live updates at scale.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Inside the indexes, and the options</h3>
+      <p><strong>HNSW parameters.</strong> <em>M</em> is how many links each node keeps (more links: better recall, more memory). <em>ef_construction</em> controls how carefully the graph is built. <em>ef</em> (or ef_search) is the beam width at query time, the knob you played with. Higher layers hold exponentially fewer nodes, so the top-layer walk crosses the whole space in a few hops, like express trains before local buses. Search cost grows roughly with the logarithm of the collection size.</p>
+      <p><strong>IVF parameters.</strong> <em>nlist</em> is the number of cells (often around √N), <em>nprobe</em> how many to scan. IVF is often combined with <strong>product quantisation (PQ)</strong>, which compresses each vector into a few bytes so billions fit in memory, at some cost in accuracy.</p>
+      <p><strong>Updates and deletes.</strong> Graphs and clusters are built for a set of vectors. Adding is usually fine; heavy deleting and re-adding can degrade an index until it's rebuilt. Plan for re-indexing when documents change.</p>
+      <p><strong>Popular choices</strong> (all can serve RAG; pick by what you already run and how big you'll get):</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Option</th><th>What it is</th><th>Often chosen when…</th></tr></thead>
+        <tbody>
+          <tr><td>pgvector</td><td>Extension that adds a vector type and HNSW/IVF indexes to PostgreSQL</td><td>You already use Postgres and want vectors next to your normal tables</td></tr>
+          <tr><td>Chroma</td><td>Open-source embedded or client–server vector store</td><td>Prototypes and small apps in Python; very quick to start</td></tr>
+          <tr><td>FAISS</td><td>A library (not a server) of exact and ANN indexes, from Meta</td><td>You want fast in-process search and will handle storage yourself</td></tr>
+          <tr><td>Qdrant</td><td>Open-source vector database server, also offered as a hosted service</td><td>You need filtering-heavy search with a dedicated server</td></tr>
+          <tr><td>Weaviate</td><td>Open-source vector database with built-in hybrid search, also hosted</td><td>You want keyword + vector search and schema features in one place</td></tr>
+          <tr><td>Pinecone</td><td>Fully managed, hosted vector database</td><td>You'd rather not run any database infrastructure yourself</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Behind "search by meaning" in large help centres, product recommendations on shopping sites, reverse image search, music "more like this" features, and every company-wide RAG assistant. A Bangladeshi bank's chatbot might keep its FAQ vectors in Postgres with pgvector; a national archive project with tens of millions of scanned pages would more likely use a dedicated, sharded vector database.</p>
+    </div>
+
+    <details class="code"><summary>For coders: the same search three ways (NumPy, Chroma, pgvector)</summary>
+<pre><code># pip install sentence-transformers numpy chromadb
+import numpy as np
+import chromadb
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+chunks = [
+    {"id": "hb-p24-c1", "text": "The central library is open from 8 am to 10 pm.", "lang": "en", "page": 24},
+    {"id": "hb-p50-c1", "text": "লাইব্রেরি সকাল ৮টা থেকে রাত ১০টা পর্যন্ত খোলা থাকে।", "lang": "bn", "page": 50},
+    {"id": "hb-p30-c2", "text": "Hostel gates close at 10:30 pm.", "lang": "en", "page": 30},
+]
+vecs = model.encode([c["text"] for c in chunks], normalize_embeddings=True)
+q = model.encode("When does the library close?", normalize_embeddings=True)
+
+# 1) Brute force with NumPy: exact, perfect for small collections
+top = np.argsort(-(vecs @ q))[:2]
+print([chunks[i]["id"] for i in top])
+
+# 2) Chroma: stores vectors + text + metadata, with an HNSW index inside
+client = chromadb.Client()                          # in-memory; PersistentClient(path=...) saves to disk
+col = client.get_or_create_collection("handbook")
+col.add(ids=[c["id"] for c in chunks], embeddings=vecs.tolist(),
+        documents=[c["text"] for c in chunks],
+        metadatas=[{"lang": c["lang"], "page": c["page"]} for c in chunks])
+res = col.query(query_embeddings=[q.tolist()], n_results=1, where={"lang": "bn"})   # metadata filter
+print(res["ids"][0], res["documents"][0], res["distances"][0])
+# Note: Chroma's default distance is squared L2. For unit-length vectors it ranks
+# results exactly like cosine similarity (see the Embeddings lesson).
+</code></pre>
+<pre><code>-- 3) pgvector in PostgreSQL
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE chunks (
+  id        text PRIMARY KEY,
+  content   text NOT NULL,
+  lang      text,
+  page      int,
+  embedding vector(384)                 -- must match the embedding model's dimensions
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+
+-- $1 is the question's embedding; &lt;=&gt; is cosine distance (smaller = closer)
+SELECT id, content, page, 1 - (embedding &lt;=&gt; $1) AS similarity
+FROM chunks
+WHERE lang = 'bn'
+ORDER BY embedding &lt;=&gt; $1
+LIMIT 5;
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What does a vector database usually store for each chunk?</p>
+        <div class="opts">
+          <button class="opt">Only the embedding vector.</button>
+          <button class="opt">Only the original PDF file.</button>
+          <button class="opt">An ID, the vector, the chunk text and metadata such as source and page.</button>
+          <button class="opt">The LLM's answer to every possible question.</button>
+        </div>
+        <p class="explain">The vector is for finding; the text and metadata are what you paste into the prompt and cite. Keeping them together means one query returns everything you need.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>What's the trade-off when you use an ANN index instead of brute force?</p>
+        <div class="opts">
+          <button class="opt">Much less work per query, but occasionally the very nearest vector is missed.</button>
+          <button class="opt">It's slower but more accurate.</button>
+          <button class="opt">It needs no memory at all.</button>
+          <button class="opt">It only works for English text.</button>
+        </div>
+        <p class="explain">Approximate search skips most comparisons, so it's fast, but it can settle on a near-miss. You tune knobs like nprobe or ef to get the recall you need.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>In an IVF index, what happens when you raise <em>nprobe</em> from 1 to 4?</p>
+        <div class="opts">
+          <button class="opt">The vectors get more dimensions.</button>
+          <button class="opt">The index is rebuilt with 4 times as many cells.</button>
+          <button class="opt">Searches get faster and less accurate.</button>
+          <button class="opt">Each search scans the 4 nearest cells instead of 1: slower, but less likely to miss a neighbour just across a cell border.</button>
+        </div>
+        <p class="explain">nprobe is the number of cells scanned per query. More cells means more distance checks and better recall, which is exactly the curve you saw.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Your app has 3,000 FAQ chunks and already uses PostgreSQL. What's a sensible first choice?</p>
+        <div class="opts">
+          <button class="opt">Build a custom GPU cluster.</button>
+          <button class="opt">Store the vectors in Postgres with pgvector (or even search them with NumPy).</button>
+          <button class="opt">Fine-tune the LLM on the FAQ instead.</button>
+          <button class="opt">Don't store vectors; re-embed every chunk for every question.</button>
+        </div>
+        <p class="explain">3,000 vectors is small. Exact search is fast, and pgvector keeps everything in the database you already run. Move to a dedicated vector database if you grow by orders of magnitude.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A search with the filter "lang = bn" returns fewer results than you asked for. What's a likely cause?</p>
+        <div class="opts">
+          <button class="opt">Bangla text can't be embedded.</button>
+          <button class="opt">The vectors are too long.</button>
+          <button class="opt">The filter was applied after the approximate search, which had found mostly English chunks.</button>
+          <button class="opt">Cosine similarity doesn't work with filters.</button>
+        </div>
+        <p class="explain">"Search first, filter after" can throw most results away. Good vector databases apply filters during the index search, or let you widen the search (a bigger ef or nprobe) when filtering.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A vector database stores <strong>vector + text + metadata</strong> per chunk and answers "what's nearest to this?".</li>
+        <li><strong>Brute force</strong> is exact but its work grows with the collection; fine for thousands, slow for millions.</li>
+        <li><strong>IVF</strong> searches the nearest clusters; <strong>HNSW</strong> walks a neighbour graph. Both trade a little <strong>recall</strong> for a lot of speed, tuned by <em>nprobe</em> / <em>ef</em>.</li>
+        <li>Use <strong>metadata filters</strong> for language, date or source, and start simple: NumPy or pgvector before a dedicated service.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
