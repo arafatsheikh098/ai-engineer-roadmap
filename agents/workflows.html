@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Step Workflows · Agents · AI Engineer Roadmap</title>
+  <meta name="description" content="An animated gallery of LLM workflow patterns: prompt chaining, routing, parallelisation, orchestrator–workers, evaluator–optimizer, planning and human approval. Send a task through each one, then match real jobs to the simplest pattern that works.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="agents.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/workflows.js" defer></script>
+</head>
+<body data-course="agents" data-page="lesson" data-lesson="workflows">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Multi-Step Workflows</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Most "agent" jobs are best built from a handful of simple patterns (chains, routers, parallel calls, orchestrators, review loops, plans and human checkpoints), and the skill is picking the simplest one that does the job.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Draw and explain seven common patterns, and say who decides the path in each.</li>
+        <li>Estimate how many LLM calls and how much waiting each pattern costs.</li>
+        <li>Put a human approval step in front of risky actions.</li>
+        <li>Match a real task to the simplest pattern that works.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="what-is-an-agent.html">lesson 1</a> you saw the full agent loop, where the model decides everything. In between "one LLM call" and "fully autonomous agent" sits a toolbox of patterns. These names follow a widely shared write-up of how teams build LLM systems in practice; you'll see them in many frameworks.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of how a wedding gets organised in a big Bangladeshi family. Some jobs are a <strong>chain</strong>: book the hall, then print the cards with the hall's address, then send them. Some are <strong>routed</strong>: food questions go to Chacha, decoration to Apa. Some happen in <strong>parallel</strong>: three cousins shop in three markets at once. A planner-aunt plays <strong>orchestrator</strong>, deciding who does what as things come up. The <strong>evaluator</strong> is Nani tasting the biryani and sending it back until it's right. And nobody pays the ৳5 lakh deposit without Abbu's <strong>approval</strong>.</p>
+      <p>Nobody runs the whole wedding as one giant improvised loop. Each job gets the simplest arrangement that works.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-flow">
+      <div class="viz-head"><h3>Pattern gallery: send a task through</h3><span class="badge">Simulation</span></div>
+      <div class="pattern-tabs" id="flow-tabs" role="group" aria-label="Choose a pattern"></div>
+      <div class="controls top">
+        <div class="control" style="min-width:240px"><span class="row">Example task</span><span id="flow-task" style="color:var(--ink);font-weight:600"></span></div>
+        <div class="btn-row">
+          <button class="btn" id="flow-run">▶ Run task</button>
+          <button class="btn ghost" id="flow-reset">Reset</button>
+          <button class="btn" id="flow-yes" hidden>✓ Approve</button>
+          <button class="btn ghost" id="flow-no" hidden>✗ Reject</button>
+        </div>
+      </div>
+      <div class="viz-stage">
+        <canvas id="flow-canvas" aria-label="A diagram of the chosen workflow pattern: boxes for LLM calls, code steps, tools and people, joined by arrows. When the task runs, dots travel along the arrows and each box lights up as it finishes. Tap a box to read what it does."></canvas>
+        <span class="viz-hint">Tap a box to read what it does</span>
+      </div>
+      <div class="legend" style="padding:8px 16px;border-top:1px solid var(--line)">
+        <span><i style="background:var(--accent)"></i>LLM call</span>
+        <span><i style="background:var(--c4)"></i>Your code</span>
+        <span><i style="background:var(--c1)"></i>Tool</span>
+        <span><i style="background:var(--c5)"></i>Person</span>
+        <span><i style="background:var(--muted)"></i>Input / output</span>
+      </div>
+      <div class="pattern-about" id="flow-about"></div>
+      <div class="flow-log" id="flow-log" aria-live="polite"></div>
+      <div class="readout">
+        <span class="stat">LLM calls <b id="flow-calls">0</b></span>
+        <span class="stat">Steps in sequence <b id="flow-steps">0</b></span>
+        <span class="stat">Path decided by <b id="flow-who">–</b></span>
+      </div>
+      <p class="challenge" id="ch-flow"><span>Challenge: run <strong>all seven patterns</strong> to the end (tabs get a ✓). At the human checkpoint you must make the call yourself.</span></p>
+      <figcaption>A scripted simulation: each box's output is canned, but the shapes, the number of LLM calls and which steps can run at the same time are true to the pattern. "Steps in sequence" counts the waits you can't overlap, a rough stand-in for how long the user waits.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-match">
+      <div class="viz-head"><h3>Match each job to the simplest pattern</h3><span class="badge">Challenge</span></div>
+      <div class="match-list" id="match-list"></div>
+      <div class="controls">
+        <div class="btn-row"><button class="btn" id="match-check">Check my answers</button><button class="btn ghost" id="match-reset">Clear</button></div>
+        <span id="match-score" style="font-weight:600"></span>
+      </div>
+      <p class="challenge" id="ch-match"><span>Challenge: get all seven right. Pick the <strong>simplest</strong> pattern that does the job, not the fanciest one that could.</span></p>
+      <figcaption>Some jobs could be done several ways. The "right" answer is the one that is simplest, cheapest and easiest to test while still doing the job well.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Prompt chaining.</strong> Split a job into fixed steps, each an LLM call that works on the last one's output. Put a <span class="term" data-def="A check in your code between steps of a workflow, such as 'is the outline 3 points long?'. If it fails, stop or retry before wasting more calls.">gate</span> (a code check) between steps to catch problems early. Each call is easier, so quality goes up, at the cost of more waiting.</li>
+      <li><strong>Routing.</strong> A first call (often a small, cheap model) labels the input, and your code sends it to a specialised handler. <span class="term" data-def="A pattern where one LLM call classifies the input and your code sends it to a specialised prompt, model or tool set for that kind of input.">Routing</span> keeps each prompt focused: refund questions get the refund prompt and tools, nothing else.</li>
+      <li><strong>Parallelisation.</strong> Run independent calls at the same time. <em>Sectioning</em> splits a job into separate checks; <em>voting</em> asks the same question several times and takes the majority. With <span class="term" data-def="Running several independent LLM calls at the same time, then combining the results. Saves waiting time; costs the same number of calls.">parallelisation</span> you wait only as long as the slowest call.</li>
+      <li><strong>Orchestrator–workers.</strong> An <span class="term" data-def="A pattern where one LLM (the orchestrator) decides at run time which subtasks are needed, hands them to worker LLM calls, and combines their results.">orchestrator</span> LLM decides, at run time, which subtasks the job needs, sends each to a worker call, then combines the results. Unlike parallelisation, the subtasks aren't fixed in advance.</li>
+      <li><strong>Evaluator–optimizer.</strong> One call writes, another grades against clear criteria and gives feedback, and the writer tries again. This <span class="term" data-def="A loop where one LLM call produces a draft and another grades it against criteria and gives feedback, repeating until it passes or a round limit is hit.">evaluator–optimizer</span> loop needs a round limit, just like the agent loop needed a step limit.</li>
+      <li><strong>Planning.</strong> A <span class="term" data-def="An LLM call that writes a step-by-step plan (a checklist) before any action is taken. An executor then works through it, and can ask for a new plan if a step fails.">planner</span> writes a checklist first; an executor works through it with tools and asks for a new plan when a step fails. Writing the plan down makes progress visible and easier to check.</li>
+      <li><strong>Human-in-the-loop.</strong> Before anything risky (payments, deleting data, emailing customers), the workflow pauses and shows a person exactly what will happen. This <span class="term" data-def="A design where the system pauses at important points so a person can check, approve, edit or reject what the AI is about to do.">human-in-the-loop</span> step is cheap insurance.</li>
+      <li><strong>Choose the simplest pattern that works.</strong> Start with one call. Add a chain, a router or parallel calls when they clearly help. Reach for orchestrators and open-ended agents only when the steps truly can't be known in advance. Simpler systems are cheaper, faster and much easier to test.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: calls and waiting time</h3>
+      <p>Say every LLM call takes about <strong>2 seconds</strong> (an illustrative number). Count calls, then count the waits that can't overlap.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Job</th><th>Pattern</th><th>LLM calls</th><th>Waiting</th></tr></thead>
+        <tbody>
+          <tr><td>Check a review for spam, rudeness and a phone number</td><td>One after another</td><td>3</td><td>3 × 2 = <strong>6 s</strong></td></tr>
+          <tr><td>The same three checks</td><td>Parallel</td><td>3</td><td>max(2, 2, 2) = <strong>2 s</strong></td></tr>
+          <tr><td>Outline → check → Bangla post</td><td>Chain with a code gate</td><td>2</td><td>2 + 2 = <strong>4 s</strong> (the gate is instant)</td></tr>
+          <tr><td>Translate a notice, graded until it passes on round 3</td><td>Evaluator–optimizer</td><td>3 drafts + 3 grades = 6</td><td>6 × 2 = <strong>12 s</strong></td></tr>
+          <tr><td>Route one shop message</td><td>Routing</td><td>1 label + 1 answer = 2</td><td>2 + 2 = <strong>4 s</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Parallel calls don't save money (it's still 3 calls) but they cut the wait from 6 s to 2 s. The evaluator loop is the slowest here, so it's worth it only when quality really matters. And a router that uses a small model for the label call can cost much less than one big call that tries to handle everything.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"A real AI product needs a fully autonomous agent."</strong> Usually not. Many reliable products are workflows: fixed steps that your code controls, with an LLM inside some of them. They're easier to test, cheaper, and fail in predictable ways. Autonomy is a cost you pay only when the task's steps genuinely can't be planned ahead.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Picking and combining patterns</h3>
+      <p><strong>Latency maths.</strong> For calls with times <var>t</var><sub>1</sub>…<var>t</var><sub><var>n</var></sub>, a chain waits Σ<var>t</var><sub><var>i</var></sub>, while parallel calls wait max(<var>t</var><sub><var>i</var></sub>). An evaluator loop that passes on round <var>r</var> costs 2<var>r</var> calls in sequence. Cost (tokens) adds up either way.</p>
+      <p><strong>Voting.</strong> If each independent call is right with probability <var>p</var> = 0.8, a majority of 3 is right with probability <var>p</var><sup>3</sup> + 3<var>p</var><sup>2</sup>(1 − <var>p</var>) = 0.512 + 0.384 = 0.896. That gain assumes the calls make <em>different</em> mistakes; calls to the same model with the same prompt often fail the same way, so real gains are smaller.</p>
+      <p><strong>Patterns nest.</strong> A router can send hard cases to an orchestrator; an orchestrator's workers can be chains; any of them can end in a human approval step. Keep each piece small enough to test on its own, and log every step so you can see where a run went wrong. You'll measure these systems properly in <a href="../evals/index.html">Evals &amp; Guardrails</a>.</p>
+      <p><strong>Frameworks.</strong> Libraries exist for building these graphs, but every pattern above is a few lines of ordinary code around an API call, as the Python box shows. Learn the patterns first; then a framework is a convenience rather than a mystery.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Support desks route messages to specialised prompts. Content tools chain "outline → draft → edit". Moderation systems run several checks in parallel. Coding assistants act as orchestrators, splitting a change across files. Translation tools often use review loops. And banking or shopping assistants pause for your confirmation before moving money.</p>
+    </div>
+
+    <details class="code"><summary>For coders: four patterns in plain Python</summary>
+<pre><code># pip install anthropic   (reads your API key from the environment)
+import asyncio
+import anthropic
+
+client = anthropic.AsyncAnthropic()
+BIG, SMALL = "claude-opus-5-5", "claude-haiku-5-5"
+
+async def ask(prompt: str, model: str = BIG, system: str = "") -> str:
+    extra = {"system": system} if system else {}
+    response = await client.messages.create(
+        model=model, max_tokens=4000, **extra,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return "".join(b.text for b in response.content if b.type == "text")
+
+# 1. Prompt chaining: fixed steps, with a code gate in between
+async def facebook_post(topic: str) -> str:
+    outline = await ask(f"Write a 3-bullet outline for a Facebook post about {topic}.")
+    if outline.count("\n") &lt; 2:                             # gate: stop early
+        raise ValueError("Outline too short, not worth drafting")
+    return await ask(f"Write the post in Bangla from this outline:\n{outline}")
+
+# 2. Routing: a small model picks the branch, your code follows it
+HANDLERS = {
+    "refund": "You answer questions about refunds for a Daraz-style shop.",
+    "delivery": "You answer questions about deliveries and order tracking.",
+    "product": "You answer questions about products and stock.",
+}
+async def route(message: str) -> str:
+    label = await ask(f"Reply with one word: refund, delivery or product.\n\n{message}", SMALL)
+    system = HANDLERS.get(label.strip().lower(), HANDLERS["product"])
+    return await ask(message, BIG, system)
+
+# 3. Parallelisation: independent checks at the same time
+async def check_review(review: str) -> list[str]:
+    questions = ["Is this spam?", "Is this rude?", "Does it contain a phone number?"]
+    return await asyncio.gather(
+        *(ask(f"{q} Answer yes or no.\n\n{review}", SMALL) for q in questions))
+
+# 4. Evaluator-optimizer: improve until the grader passes it, with a round limit
+async def polish(task: str, max_rounds: int = 3) -> str:
+    draft = await ask(task)
+    for _ in range(max_rounds):
+        verdict = await ask(f"Task: {task}\n\nDraft:\n{draft}\n\n"
+                            "Reply PASS if it fully meets the task, otherwise list fixes.")
+        if verdict.strip().startswith("PASS"):
+            break
+        draft = await ask(f"Task: {task}\n\nDraft:\n{draft}\n\nApply these fixes:\n{verdict}")
+    return draft
+
+print(asyncio.run(route("When will I get my refund for the kettle?")))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>What's the key difference between parallelisation and orchestrator–workers?</p>
+        <div class="opts">
+          <button class="opt">Parallelisation uses more LLM calls.</button>
+          <button class="opt">In orchestrator–workers an LLM decides the subtasks at run time; in parallelisation your code fixes them in advance.</button>
+          <button class="opt">Orchestrator–workers can't use tools.</button>
+          <button class="opt">There is no difference.</button>
+        </div>
+        <p class="explain">Both can run work side by side. The difference is who decides what the pieces are: your code (parallelisation) or a model, per request (orchestrator).</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Three independent checks take 3 s, 2 s and 4 s. Run in parallel, about how long do you wait?</p>
+        <div class="opts">
+          <button class="opt">9 s</button>
+          <button class="opt">3 s</button>
+          <button class="opt">2 s</button>
+          <button class="opt">4 s</button>
+        </div>
+        <p class="explain">In parallel you wait for the slowest call: max(3, 2, 4) = 4 s. One after another would be 3 + 2 + 4 = 9 s.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why does an evaluator–optimizer loop need a round limit?</p>
+        <div class="opts">
+          <button class="opt">The grader might never be satisfied, so without a limit it could loop (and bill) forever.</button>
+          <button class="opt">The API rejects more than three calls.</button>
+          <button class="opt">Drafts always get worse after round 2.</button>
+        </div>
+        <p class="explain">Same lesson as the agent loop: any loop the model can keep going needs a stop rule in your code.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A shop bot drafts a ৳2,500 bKash refund. What should happen next?</p>
+        <div class="opts">
+          <button class="opt">Send it immediately; the model is usually right.</button>
+          <button class="opt">Ask a second LLM if it's OK and send if it says yes.</button>
+          <button class="opt">Pause and show a person exactly what will be sent, and only run it if they approve.</button>
+          <button class="opt">Cancel every refund to be safe.</button>
+        </div>
+        <p class="explain">Money can't easily come back. A human approval step is cheap insurance; a second model can help catch problems, but it doesn't replace a person for risky actions.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You need to fix typos in single sentences, thousands of times a day. Which design?</p>
+        <div class="opts">
+          <button class="opt">An orchestrator with spelling workers.</button>
+          <button class="opt">One LLM call per sentence.</button>
+          <button class="opt">An evaluator–optimizer loop for every sentence.</button>
+          <button class="opt">A fully autonomous agent with a dictionary tool.</button>
+        </div>
+        <p class="explain">The simplest thing that works: one clear job, one call. Extra steps would multiply cost and waiting for no gain.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Chain</strong> fixed steps, <strong>route</strong> by type, run independent work in <strong>parallel</strong>, and let an <strong>orchestrator</strong> split work only when the pieces aren't known in advance.</li>
+        <li><strong>Evaluator–optimizer</strong> and <strong>planning</strong> loops improve quality, and both need a round or step limit.</li>
+        <li>Put a <strong>human approval</strong> step before anything risky or irreversible.</li>
+        <li>Pick the <strong>simplest pattern that works</strong>; add autonomy only when you must.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
