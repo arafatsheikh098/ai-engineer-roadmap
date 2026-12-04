@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evals &amp; Guardrails · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 8 of the AI Engineer Roadmap: test every prompt with eval sets, grade answers with calibrated LLM judges, block bad answers with guardrails, and defend agents against prompt injection.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="evals.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="evals" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">🛡️ Step 8 of 10 · 4 lessons · about 1 hour</p>
+      <h1>Evals &amp; Guardrails</h1>
+      <p class="lead">An LLM feature that works in your demo can still tell a customer the wrong fee, leak someone's phone number, or obey an instruction hidden in an email. This module is about <strong>knowing</strong> your AI works: test every prompt change, grade answers fairly, block bad replies before users see them, and keep attackers from steering your agents.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone who has built (or is about to build) an LLM app, chatbot, RAG system or agent and wants it to be trustworthy. You only need what earlier steps covered: prompts, API calls and a little Python. Switch on <kbd>🔬 Detailed</kbd> mode for the maths and edge cases, and open the "For coders" boxes for runnable code.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Build an eval set with code checks (exact, regex, JSON schema, numeric tolerance), track the pass rate across prompt and model versions, and catch regressions in CI.</li>
+        <li>Write a rubric for an LLM judge, spot position and verbosity bias, and calibrate a cheap judge against human labels.</li>
+        <li>Design input and output guardrails, choose what happens when one fires, and balance safety against latency and cost.</li>
+        <li>Explain direct and indirect prompt injection and layer the defences that limit the damage.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before this:</strong> you built with <a href="../llm/index.html">LLMs</a>, grounded them with <a href="../rag/index.html">RAG</a>, and gave them tools as <a href="../agents/index.html">agents</a>. Each of those can fail in quiet ways, and you met the idea of measuring models with test sets in <a href="../ml/metrics.html">ML metrics</a>.</p>
+      <p><strong>This step</strong> turns "it seemed fine when I tried it" into numbers you can trust, and adds the safety checks that run on every real message. The running example is Sahayak, a support bot for a made-up mobile wallet called TakaGhor.</p>
+      <p><strong>Next:</strong> <a href="../prod/index.html">Production</a>, where you deploy, monitor and scale. Your evals become release gates, and your guardrail logs become the monitoring you watch.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this module → Production</span>
+      <p>Once you can measure quality and block bad answers, you're ready to ship: serving, caching, cost control, logging and monitoring a live AI system. <a href="../prod/index.html">Continue to Production →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

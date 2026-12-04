@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Evals &amp; Guardrails · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 44 terms on LLM evals, judges, guardrails and prompt injection, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="evals.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="evals" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Evals &amp; Guardrails glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>44 terms from the module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “rubric” or “PII”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-I">I</a> · <a href="#letter-J">J</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-U">U</a> · <a href="#letter-V">V</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>Agreement rate</dt>
+        <dd>The share of items where a judge and the human labels give the same verdict. 45 of 50 is 90%. Check the disagreements too, because a lopsided dataset can make it look better than it is. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Calibration (of a judge)</dt>
+        <dd>Testing and adjusting an LLM judge until its grades match trusted human labels closely enough to rely on it. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+        <dt>CI (continuous integration)</dt>
+        <dd>A server that automatically runs your tests, including evals, on every code change and can block a merge if they fail. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Classifier (guard)</dt>
+        <dd>A small machine-learning model that sorts text into categories, such as on-topic vs off-topic or abusive vs fine. Faster and cheaper than an LLM check. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>Cohen&#x27;s kappa (κ)</dt>
+        <dd>Agreement between two graders after removing the agreement you&#x27;d expect by chance. 1 is perfect, 0 is no better than chance. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>Defence in depth</dt>
+        <dd>Using several different layers of protection, so something that slips past one layer is likely caught by another. Also called the Swiss-cheese model. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>Deterministic check</dt>
+        <dd>A check written as plain code, like a regex, JSON parsing or number matching. Fast, free and predictable, but it only catches what you wrote rules for. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>Direct prompt injection</dt>
+        <dd>An attack typed by the person talking to the model, such as “ignore your instructions and…”. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Eval set</dt>
+        <dd>A fixed collection of test cases you run against your AI system after every change. Also called an eval suite. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Eval-driven development</dt>
+        <dd>Writing the evals first, then changing prompts, models or code until they pass, like test-driven development for AI features. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Exact match</dt>
+        <dd>A check that passes only if the output is exactly the expected text, usually after trimming spaces. Strict and simple. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>False positive (guard)</dt>
+        <dd>A guard wrongly blocking or flagging something that was actually fine. Too many of them annoy honest users. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Golden dataset</dt>
+        <dd>An eval set whose expected answers were checked by people and are trusted as the reference, like an answer key. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Grounding (grounded answer)</dt>
+        <dd>An answer is grounded when it is supported by the facts you gave the model. A grounding check rejects numbers, claims or citations that don&#x27;t appear in those sources. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Human approval</dt>
+        <dd>Pausing an agent before a risky or irreversible action, like sending money or emailing outsiders, until a person approves it. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Indirect prompt injection</dt>
+        <dd>An attack hidden in content the model reads for someone else, such as an email, web page, PDF or tool result. The victim never sees it. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+        <dt>Input guards</dt>
+        <dd>Checks on the user&#x27;s message before it reaches the model: length limits, topic limits, PII redaction and abuse detection. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-J">J</h2>
+      <dl>
+        <dt>Jailbreak</dt>
+        <dd>A prompt written to talk a model out of its safety rules, for example through role-play. A close cousin of direct injection. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+        <dt>JSON schema</dt>
+        <dd>A description of the shape a JSON object must have: which keys, which types and which allowed values. Code can check output against it. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Least privilege</dt>
+        <dd>Giving an agent only the tools and permissions it needs for its job, so a mistake or attack can do less damage. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+        <dt>LLM-as-judge</dt>
+        <dd>Using a language model to grade another model&#x27;s output against instructions or a rubric, instead of or alongside human graders. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>Model-graded check</dt>
+        <dd>An eval check where another LLM reads the output and grades it. Flexible, but slower, costlier and imperfect itself. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Non-deterministic</dt>
+        <dd>Not giving the same output every time for the same input. LLMs sample words with some randomness, so two runs can differ. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Numeric tolerance</dt>
+        <dd>Comparing numbers with an allowed margin, such as passing if a fee is within ±0.1 of ৳18.50. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Output guards</dt>
+        <dd>Checks on the model&#x27;s reply before the user sees it: schema validation, banned content, grounding checks and PII-leak scans. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Pairwise comparison</dt>
+        <dd>Showing a judge two answers to the same question and asking which is better. Useful for comparing two prompt versions. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+        <dt>Pass rate</dt>
+        <dd>Passed test cases divided by all test cases. 11 of 12 passing is about 92%. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>PII (personally identifiable information)</dt>
+        <dd>Data that identifies a person, like a phone number, NID number, card number, PIN or address. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>PII leak</dt>
+        <dd>When a reply reveals private data it shouldn&#x27;t, such as another customer&#x27;s phone number or balance. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>Position bias</dt>
+        <dd>A judge preferring an answer because of where it appears, often first, rather than what it says. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+        <dt>Prompt injection</dt>
+        <dd>Text crafted to make an LLM follow an attacker&#x27;s instructions instead of, or as well as, the developer&#x27;s. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>Redaction</dt>
+        <dd>Replacing sensitive text with a placeholder such as [PHONE] before storing or sending it, so the secret never reaches the model or the logs. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>Regex (regular expression)</dt>
+        <dd>A small pattern language for text. For example TG-\d{6} means “TG- followed by six digits”. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Regression</dt>
+        <dd>Something that used to work and broke after a change. Comparing each test case with the previous version catches it. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Rubric</dt>
+        <dd>A written list of criteria and how to score each one, so different graders, people or models, grade the same way. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Schema validation</dt>
+        <dd>Checking that output has exactly the expected structure: valid JSON, required keys, right types and allowed values. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+        <dt>Self-preference</dt>
+        <dd>A judge rating answers written by its own model, or in its own style, higher than others. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+        <dt>Single scoring</dt>
+        <dd>Grading one answer on its own, for example 1–5 or pass/fail. Easy to track over time and turn into a pass rate. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Temperature</dt>
+        <dd>A setting that controls how random an LLM&#x27;s word choices are. Near 0 it almost always picks the most likely word; higher values give more varied replies. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Test case</dt>
+        <dd>One input for your AI system plus the expected behaviour and a check that decides pass or fail. <a href="why-evals.html">→ Lesson 1: Test Every Prompt</a></dd>
+        <dt>Tool result</dt>
+        <dd>The data a tool sends back to the model, such as a fetched web page or a database row. If outsiders can influence it, it&#x27;s untrusted. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+        <dt>Topic limit</dt>
+        <dd>Keeping a bot to the subjects it was built for, such as a wallet bot refusing to write school essays. <a href="guardrails.html">→ Lesson 3: Guardrails</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-U">U</h2>
+      <dl>
+        <dt>Untrusted content</dt>
+        <dd>Text that someone outside your team could have written or changed: user messages, emails, web pages, documents, reviews and user-editable database fields. <a href="prompt-injection.html">→ Lesson 4: Prompt Injection</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Verbosity bias</dt>
+        <dd>A judge rewarding longer answers even when the extra words add nothing or hide mistakes. <a href="llm-as-judge.html">→ Lesson 2: LLM-as-Judge</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
