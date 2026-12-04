@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 4 of the AI Engineer Roadmap: neural networks, backpropagation, training, Transformers and PyTorch, in five short visual lessons with hands-on interactive visuals.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="dl.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="dl" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">🧠 Step 4 of 10 · 5 lessons · about 1 hour</p>
+      <h1>Deep Learning</h1>
+      <p class="lead">A neural network is a stack of tiny "weighted sum, then squash" units. Train enough of them on enough examples and they can read handwriting, translate Bangla, or write code. In this module you'll build one from a single neuron up to the Transformer, the architecture inside every LLM, and then write it all in PyTorch.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>You've done the Python, Maths and Machine Learning steps, or you're comfortable with Python, vectors and the idea of a loss. No calculus beyond "slope" is needed. Switch on <kbd>🔬 Detailed</kbd> mode for the equations, and open the "For coders" boxes for real PyTorch code.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Compute a neuron's output by hand, trace a forward pass, and count a network's parameters.</li>
+        <li>Run backpropagation on a small computational graph and make a gradient-descent update.</li>
+        <li>Train a network and tune the learning rate, batch size and optimizer, and spot and fix overfitting.</li>
+        <li>Explain attention (queries, keys, values, softmax) and name every part of a Transformer block.</li>
+        <li>Write a complete PyTorch training loop and debug shape errors.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before:</strong> <a href="../maths/index.html">Maths</a> gave you vectors, dot products, matrices and gradients, and <a href="../ml/index.html">Machine Learning</a> gave you training data, loss, overfitting and metrics. Deep learning reuses all of it.</p>
+      <p><strong>After:</strong> the <a href="../llm/index.html">LLMs</a> step starts where the Transformers lesson ends: a decoder-only Transformer predicting the next token. You won't train LLMs from scratch as an AI engineer, but knowing what's inside helps you reason about tokens, context windows, cost and failures.</p>
+      <p>Every lesson has the same shape: summary, everyday analogy, a visual to play with and a 🎯 challenge, then the steps, a worked example, a "For coders" box and a quiz. Dotted words like <span class="term" data-def="Like this! Hover or tap to see a one-line meaning. They're all collected in the glossary.">this</span> show a definition, and the <a href="glossary.html">glossary</a> collects them all.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">Next on the roadmap → LLMs</span>
+      <p>Once you can read a Transformer block and a PyTorch loop, you're ready for large language models: tokens, context windows, sampling, prompting and calling model APIs. <a href="../llm/index.html">Continue to Step 5: LLMs →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

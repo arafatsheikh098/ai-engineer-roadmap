@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Deep Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 62 deep learning terms, from activation function to XOR, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="dl.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="dl" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Deep Learning glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>62 terms from the module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “softmax” or “epoch”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-K">K</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-Q">Q</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-V">V</a> · <a href="#letter-W">W</a> · <a href="#letter-X">X</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>Activation function</dt>
+        <dd>A simple bending function applied to a neuron's weighted sum, such as ReLU, sigmoid, tanh or GELU. Without it, any stack of layers collapses into one straight-line model. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Adam</dt>
+        <dd>An optimizer that combines momentum with a separate, adaptive step size for every weight. Adam and its variant AdamW are the default for most deep learning, including Transformers. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>Autograd</dt>
+        <dd>PyTorch's automatic differentiation engine. It records operations on tensors that require gradients and runs backpropagation when you call <code>.backward()</code>. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>Backpropagation</dt>
+        <dd>The algorithm that finds the gradient of the loss for every weight by applying the chain rule backwards through the computational graph. It computes blame. The optimizer then changes the weights. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Bias</dt>
+        <dd>An extra learned number added to a neuron's weighted sum. It shifts how easily the neuron fires, like a personal threshold. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Causal mask</dt>
+        <dd>A mask that stops each token attending to tokens after it, so a model trained to predict the next token can't peek at the answer. GPT-style models use it. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>Chain rule</dt>
+        <dd>To find how A affects C through B, multiply how A affects B by how B affects C. Backpropagation applies it node by node. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Computational graph</dt>
+        <dd>A diagram of a calculation where each node is one simple operation and edges show which values feed which. PyTorch builds one automatically as your code runs. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Cross-entropy</dt>
+        <dd>The standard loss for classification. It is small when the model gives the right class a high probability and large when it is confidently wrong. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>Decoder-only</dt>
+        <dd>A Transformer made only of causally masked blocks and trained to predict the next token. GPT, Llama, Claude and most chat LLMs are decoder-only. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>Device</dt>
+        <dd>Where a tensor lives and is computed: <code>"cpu"</code>, <code>"cuda"</code> (an NVIDIA GPU) or <code>"mps"</code> (Apple silicon). Model and data must be on the same device. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>Dropout</dt>
+        <dd>A regularisation trick: during training, randomly switch off a fraction of neurons on each step so the network can't rely on any single one. It is turned off for predictions. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>dtype</dt>
+        <dd>The number type stored in a tensor, such as float32 for weights, bfloat16 for big models, or int64 for labels and token IDs. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Early stopping</dt>
+        <dd>Keeping the weights from the epoch where validation loss was lowest, before overfitting sets in. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>Embedding</dt>
+        <dd>A vector of numbers that represents a token. Tokens with similar meanings end up with similar vectors. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>Epoch</dt>
+        <dd>One complete pass through the whole training set. With 200 examples and batch size 32, one epoch is 7 weight updates. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>Exploding gradients</dt>
+        <dd>Gradients that grow larger and larger as they flow back through many layers, so updates become huge and the loss turns into NaN. Gradient clipping and a lower learning rate help. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>Forward pass</dt>
+        <dd>Running inputs through the network, layer by layer, to get a prediction. No learning happens during it. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>GELU</dt>
+        <dd>Gaussian Error Linear Unit: a smooth version of ReLU used inside GPT, BERT and most Transformers. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Gradient</dt>
+        <dd>The slope of the loss with respect to a parameter. Its sign says which way increases the loss, and its size says how strongly. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Gradient descent</dt>
+        <dd>Repeatedly nudging every parameter a small step against its gradient, so the loss goes down. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Hidden layer</dt>
+        <dd>Any layer between the input and the output. Its values aren't given in the data. The network invents them. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-K">K</h2>
+      <dl>
+        <dt>Key</dt>
+        <dd>In attention, the vector a token offers to be matched against: "what do I contain?" Queries are compared with keys. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Layer</dt>
+        <dd>A row of neurons that all read the same inputs, each with its own weights and bias. A whole layer is one matrix multiply. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Layer norm</dt>
+        <dd>Rescales each token's vector to mean 0 and spread 1, then applies a learned scale and shift. It keeps numbers healthy through deep stacks. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>Learning rate</dt>
+        <dd>How big each gradient-descent step is. Too small is slow. Too big overshoots and can blow up. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Local derivative</dt>
+        <dd>How much one node's output changes when one of its inputs changes a tiny bit. For u = w × x, the local derivative with respect to w is x. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Logits</dt>
+        <dd>Raw, unnormalised scores a model outputs, one per class or vocabulary token. Softmax turns them into probabilities. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>Loss function</dt>
+        <dd>One number that says how wrong the model's predictions are, such as MSE or cross-entropy. Training tries to make it as small as possible. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>Mini-batch</dt>
+        <dd>A small group of training examples (often 16 to 512) processed together. Their gradients are averaged for one weight update. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>MLP (multi-layer perceptron)</dt>
+        <dd>Layers of neurons where every neuron connects to every neuron in the next layer. Also called a feed-forward network. Every Transformer block contains one. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>model.eval()</dt>
+        <dd>Switches layers such as dropout and batch norm to inference behaviour. Use it with <code>torch.no_grad()</code> when evaluating. <code>model.train()</code> switches back. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>Momentum</dt>
+        <dd>An optimizer trick that keeps a running average of past gradients, like a ball rolling downhill, so steps speed up in consistent directions and zig-zag less. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>MSE (mean squared error)</dt>
+        <dd>The average of (prediction − truth)². The standard loss for predicting numbers. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+        <dt>Multi-head attention</dt>
+        <dd>Several attention operations side by side, each with its own query, key and value weights, so different heads can track different relationships. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Neuron</dt>
+        <dd>The basic unit of a neural network: a weighted sum of inputs plus a bias, passed through an activation function. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>nn.CrossEntropyLoss</dt>
+        <dd>PyTorch's classification loss. It takes raw logits of shape (B, classes) and integer labels of shape (B,), and applies softmax inside. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>nn.Module</dt>
+        <dd>The base class for every PyTorch model and layer. Create layers in <code>__init__</code> and describe the data flow in <code>forward()</code>. It tracks all parameters for you. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>nn.Sequential</dt>
+        <dd>A ready-made module that runs its layers one after another. Good for simple stacks with no branches. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Overfitting</dt>
+        <dd>When a model memorises its training data, noise included, so training loss keeps falling while validation loss rises. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Parameter</dt>
+        <dd>A number inside a model that training adjusts: every weight and every bias. Model size is quoted as a parameter count. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Positional encoding</dt>
+        <dd>Information added to each token's embedding that says where the token sits in the sequence. Without it, attention would treat text as a bag of words. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-Q">Q</h2>
+      <dl>
+        <dt>Query</dt>
+        <dd>In attention, the vector a token uses to ask "what am I looking for?" It is compared with every key. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>ReLU</dt>
+        <dd>Rectified Linear Unit: max(0, z). It passes positive values through and turns negatives into 0. The default for hidden layers. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Residual connection</dt>
+        <dd>A shortcut that adds a block's input to its output (x + f(x)). Gradients flow straight back along it, which makes very deep networks trainable. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Self-attention</dt>
+        <dd>A layer where each token scores every other token (query · key), turns the scores into weights with softmax, and takes a weighted mix of their values. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>SGD (stochastic gradient descent)</dt>
+        <dd>Gradient descent where each update uses a random mini-batch instead of the whole dataset. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>Shape</dt>
+        <dd>The size of each dimension of a tensor, such as (32, 1, 28, 28) for 32 greyscale 28×28 images. Read it with <code>x.shape</code>. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>Sigmoid</dt>
+        <dd>The S-shaped curve 1 ÷ (1 + e^(−z)). It squashes any number into the range 0 to 1, so it suits probabilities. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Softmax</dt>
+        <dd>Turns a list of scores into positive weights that add up to 1. Bigger scores get exponentially bigger shares. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>state_dict</dt>
+        <dd>A dictionary of a model's parameters by name. Save it with <code>torch.save(model.state_dict(), path)</code> and restore it with <code>load_state_dict()</code>. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Tanh</dt>
+        <dd>The hyperbolic tangent: an S-shaped curve like sigmoid but from −1 to 1, centred on 0. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Tensor</dt>
+        <dd>PyTorch's array: a grid of numbers with any number of dimensions, plus a dtype and a device. It can live on a GPU and track gradients. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>Token</dt>
+        <dd>A chunk of text the model reads as one unit: a word, part of a word or a punctuation mark. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>torch.no_grad()</dt>
+        <dd>A context manager that turns off gradient tracking, saving memory and time during evaluation and inference. <a href="pytorch.html">→ Lesson 5: Deep Learning in PyTorch</a></dd>
+        <dt>Transformer block</dt>
+        <dd>The repeated unit of a Transformer: layer norm, multi-head attention and a residual add, then layer norm, an MLP and another residual add. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Validation set</dt>
+        <dd>Data held back from training and used to check the model while training, for choosing settings and when to stop. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+        <dt>Value</dt>
+        <dd>In attention, the information a token hands over when another token attends to it. <a href="transformers.html">→ Lesson 4: Transformers &amp; Attention</a></dd>
+        <dt>Vanishing gradient</dt>
+        <dd>Gradients that shrink towards zero as they flow back through many layers, so the early layers barely learn. ReLU, normalisation and residual connections fix it. <a href="backprop.html">→ Lesson 2: Backpropagation</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-W">W</h2>
+      <dl>
+        <dt>Weight</dt>
+        <dd>A number on a connection that says how strongly one input pushes the neuron. Learned during training. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+        <dt>Weight decay</dt>
+        <dd>A penalty that pulls every weight a little towards zero on each step. It keeps the model simpler and reduces overfitting. <a href="training.html">→ Lesson 3: Training a Network</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-X">X</h2>
+      <dl>
+        <dt>XOR</dt>
+        <dd>Exclusive OR: output 1 when exactly one of two inputs is 1. No single straight line can separate its 1s from its 0s, so it needs a hidden layer. <a href="neural-networks.html">→ Lesson 1: Neural Networks</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
