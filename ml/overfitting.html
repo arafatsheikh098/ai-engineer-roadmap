@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overfitting &amp; Underfitting · Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Memorising vs learning: underfit, good fit and overfit curves, the U-shaped validation error, regularisation, more data, cross-validation and data leakage.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/overfitting.js" defer></script>
+</head>
+<body data-course="ml" data-page="lesson" data-lesson="overfitting">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Overfitting &amp; Underfitting</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A model that is too simple misses the pattern (underfitting), a model that is too flexible memorises the noise (overfitting), and only validation data tells you which one you have.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Spot underfitting and overfitting from training and validation errors.</li>
+        <li>Read the U-shaped validation curve and pick the right model size.</li>
+        <li>Name three cures: regularisation, more data, and a simpler model.</li>
+        <li>Use cross-validation, and catch data leakage before it fools you.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Two friends prepare for the varsity admission test with the same 10 past papers. Rumi <strong>memorises every answer</strong>, word for word. She scores 100% on those papers. Tanvir <strong>learns the methods</strong> behind them and scores 85%.</p>
+      <p>On exam day the questions are new. Rumi is lost; Tanvir does fine. Rumi <em>overfitted</em> the past papers. A third friend who only skimmed one chapter would do badly on both: that's <em>underfitting</em>. The past papers are your training set, and the real exam is new data.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-of">
+      <div class="viz-head"><h3>Karim's tea stall: cups sold through the day</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="of-canvas" aria-label="Cups of tea sold at each hour of the day. Filled dots are training data, hollow dots are validation data. A polynomial curve of the chosen degree is fitted to the training dots."></canvas>
+        <span class="viz-hint">Move the degree slider</span>
+      </div>
+      <div class="viz-stage short">
+        <canvas id="of-chart" aria-label="Line chart of training error and validation error for every polynomial degree from 1 to 15. Training error keeps falling while validation error forms a U shape."></canvas>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Curve flexibility (polynomial degree) <output></output></span>
+          <input type="range" id="of-degree" min="1" max="15" step="1" value="1"></label>
+        <label class="control"><span class="row">Regularisation <output id="of-lam-out" data-manual>off</output></span>
+          <input type="range" id="of-lam" min="0" max="8" step="1" value="0" aria-label="Regularisation strength"></label>
+        <div class="btn-row">
+          <button class="btn" id="of-more">+ Add 8 more days of data</button>
+          <button class="btn ghost" id="of-reset">Back to 12 points</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Training points <b id="of-n">12</b></span>
+        <span class="stat">Train error <b id="of-train">–</b></span>
+        <span class="stat" id="of-val-stat">Validation error <b id="of-val">–</b></span>
+        <span class="stat" id="of-verdict-stat">Verdict <b id="of-verdict">–</b></span>
+      </div>
+      <p class="challenge" id="ch-of"><span>Challenge, in two parts. (1) With regularisation off and 12 points, find the degree at the <strong>bottom of the U</strong>. (2) Now push the degree to <strong>12 or more</strong> and tame it: get the validation error under <strong>9.5 cups</strong> using regularisation or more data.</span></p>
+      <figcaption>Errors are the "typical miss in cups" (RMSE), and the chart uses a log scale. Training error only goes <em>down</em> as the curve gets more flexible. Validation error goes down, then shoots up. Regularisation here charges the curve for wiggling, so even a degree-15 curve stays smooth. Illustrative data.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Every model has a flexibility dial.</strong> A straight line (degree 1) can only tilt. A degree-15 curve can bend 14 times. A deep tree or k-NN with k = 1 is also very flexible. How many shapes a model can take is its <span class="term" data-def="How flexible a model is: how many different shapes or patterns it can represent. More capacity can fit more, including noise.">capacity</span>.</li>
+      <li><strong>Too stiff: underfitting.</strong> A line can't follow the morning rush and the evening adda. It is wrong on training <em>and</em> validation data. This is <span class="term" data-def="When a model is too simple to capture the real pattern. Errors are high on both training and validation data.">underfitting</span>.</li>
+      <li><strong>Too bendy: overfitting.</strong> A degree-15 curve threads through every training dot, so training error is almost zero. But it swings wildly between them, so validation error explodes. That is <span class="term" data-def="When a model learns the noise and quirks of its training data instead of the general pattern. Training error is low but validation error is high.">overfitting</span>: memorising, not learning. The random wobble in each data point is <span class="term" data-def="Random variation in the data that has no pattern behind it, such as one day's extra tea sales because a cricket match was on.">noise</span>, and you can't predict it.</li>
+      <li><strong>Pick the bottom of the U.</strong> Plot validation error against flexibility and you get a U. The best model sits at the bottom. The fancy name for this balance is the <span class="term" data-def="Simple models are wrong in a consistent way (high bias). Very flexible models swing a lot with the exact training data (high variance). The best model balances the two.">bias–variance trade-off</span>.</li>
+      <li><strong>Three cures for overfitting.</strong> (a) <span class="term" data-def="Adding a penalty to the loss for model complexity, such as large or wiggly weights, so the model prefers simpler answers. Ridge (L2) and Lasso (L1) are common types.">Regularisation</span>: add a penalty for big, wiggly weights, so the model only bends when the data really demands it. (b) More data: noise averages out when there are more points to fit. (c) A simpler model, or fewer features. You can also stop training early, which deep learning uses a lot.</li>
+      <li><strong>Don't trust one lucky split: cross-validate.</strong> With little data, one validation set can be lucky or unlucky. <span class="term" data-def="Splitting the data into k parts (folds), training k times with a different fold held out each time, and averaging the k validation scores.">Cross-validation</span> splits the data into <var>k</var> folds, trains <var>k</var> times with a different fold held out, and averages the scores. The spread tells you how much to trust the average.</li>
+      <li><strong>Watch for leaks.</strong> <span class="term" data-def="When information from the validation or test data (or from the future) sneaks into training, making scores look far better than they will be in real use.">Data leakage</span> means information from the validation data sneaks into training. Common causes are duplicate rows in both piles, scaling with statistics from all the data, or a feature that is only known <em>after</em> the thing you're predicting. A leak gives brilliant scores that fall apart in production.</li>
+    </ol>
+
+    <figure class="viz" id="viz-cv">
+      <div class="viz-head"><h3>5-fold cross-validation on 20 days of sales</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <label class="control"><span class="row">Model</span>
+          <select id="cv-deg">
+            <option value="1">Straight line (degree 1)</option>
+            <option value="4" selected>Gentle curve (degree 4)</option>
+            <option value="12">Very wiggly (degree 12)</option>
+          </select></label>
+        <label class="control"><span class="row">🙈 Leak: let validation days into training <input type="checkbox" id="cv-leak"></span></label>
+        <div class="btn-row">
+          <button class="btn" id="cv-next">Run next fold</button>
+          <button class="btn ghost" id="cv-all">Run all 5</button>
+          <button class="btn ghost" id="cv-clear">Clear</button>
+        </div>
+      </div>
+      <div class="cv-wrap" id="cv-rows" aria-live="polite"></div>
+      <div class="readout">
+        <span class="stat">Average validation error <b id="cv-avg">–</b></span>
+        <span class="legend"><span><i style="background:color-mix(in srgb, var(--c1) 55%, transparent);border-radius:3px"></i>train days</span><span><i style="background:var(--c2);border-radius:3px"></i>validation days</span></span>
+      </div>
+      <div class="cv-summary" id="cv-summary"></div>
+      <p class="challenge" id="ch-cv"><span>Challenge: run all 5 folds for <strong>all three models</strong> with the leak switched off, and see which one wins. Notice that the wiggly model gets one or two lucky folds. Then switch the leak on for the wiggly model and watch it look like a champion.</span></p>
+      <figcaption>Each row is one training run: 16 days to train (blue), 4 held-out days to score (orange). Every day is held out exactly once. Scores are typical misses in cups. With the leak on, the model has already seen the days it's tested on, so its score is a lie.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: reading a cross-validation result</h3>
+      <p>These are the fold scores (typical miss in cups) from the visual above, leak off:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model</th><th class="num">F1</th><th class="num">F2</th><th class="num">F3</th><th class="num">F4</th><th class="num">F5</th><th class="num">Average</th></tr></thead>
+        <tbody>
+          <tr><td>Degree 1</td><td class="num">18.1</td><td class="num">18.2</td><td class="num">22.1</td><td class="num">13.5</td><td class="num">28.5</td><td class="num">100.4 ÷ 5 ≈ 20.1</td></tr>
+          <tr><td>Degree 4</td><td class="num">7.0</td><td class="num">6.5</td><td class="num">5.8</td><td class="num">8.1</td><td class="num">5.0</td><td class="num">32.4 ÷ 5 ≈ <strong>6.5</strong></td></tr>
+          <tr><td>Degree 12</td><td class="num">35.8</td><td class="num">9.2</td><td class="num">64.7</td><td class="num">7.3</td><td class="num">52.4</td><td class="num">169.4 ÷ 5 ≈ 33.9</td></tr>
+        </tbody>
+      </table></div>
+      <p>Degree 4 wins clearly, and its five scores are close together (5.0 to 8.1), so the result is stable. Look at degree 12 on fold 4: <strong>7.3</strong>, almost as good as degree 4. If fold 4 had been your only validation set, you might have shipped the wiggly model. Its other folds (up to 64.7) show the truth. With the leak on, degree 12 averages about <strong>2.8</strong>, which looks "better" than the honest winner. That should make you suspicious, not happy.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Training accuracy is 99.8%, so the model is great." Training scores only tell you the model <em>can fit</em> the data, and a model that memorises everything gets near 100%. Always report a validation or test score. And if a score looks too good to be true (say 99% on a hard problem), hunt for a leak before you celebrate.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Regularisation and the error decomposition</h3>
+      <div class="formula">loss = <sup>1</sup>⁄<sub><var>n</var></sub> Σ (<var>ŷ</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>)² + <var class="hl1">λ</var> Σ<sub><var>j</var></sub> <var>w</var><sub><var>j</var></sub>²</div>
+      <p>This is <strong>ridge</strong> (L2) regularisation: <var>λ</var> sets how much big weights cost. <strong>Lasso</strong> (L1) uses Σ|<var>w</var><sub><var>j</var></sub>| instead and pushes useless weights to exactly zero, which also selects features. In scikit-learn the strength is <code>alpha</code> for <code>Ridge</code>/<code>Lasso</code>, but <code>C</code> = 1/strength for <code>LogisticRegression</code>, so a <em>smaller</em> <code>C</code> means <em>more</em> regularisation. The visual uses a smoothness penalty that charges higher-order terms more (<var>λ</var>·<var>k</var>⁴ on the <var>k</var>-th coefficient), which is why it tames wiggles so well.</p>
+      <p>For squared error, the expected error on new data splits into three parts: <strong>bias²</strong> (wrong on average), <strong>variance</strong> (how much the fit changes if you redraw the training data), and <strong>irreducible noise</strong>. Flexibility trades bias for variance. More data lowers variance without raising bias, which is why the "add data" button helps so much.</p>
+      <p>Leak-proof practice: put preprocessing inside a <code>Pipeline</code> so scalers are fitted on each training fold only. For time series, use <code>TimeSeriesSplit</code> (train on the past, validate on the future), never a random shuffle. Use <code>GroupKFold</code> when one customer or patient has many rows, so the same person can't be in both piles. Modern deep networks can sometimes be huge and still generalise well (the "double descent" effect), but the rule stays: trust the validation curve, not your intuition.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>A credit model that memorised last year's customers fails on this year's. A Kaggle team tops the public leaderboard, then drops 500 places on the hidden test set. The same idea returns with LLMs: if your eval questions leaked into a model's training data, its benchmark score is inflated (people call this "contamination"), and if you tune your prompt against only five test questions, you overfit your prompt. You'll build bigger, cleaner <a href="../evals/why-evals.html">eval sets</a> in Step 8.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import MinMaxScaler, PolynomialFeatures, StandardScaler
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import KFold, cross_val_score
+
+rng = np.random.default_rng(0)
+hours = rng.uniform(6, 22, size=(20, 1))          # 20 days of illustrative data
+cups = (12 + 40 * np.exp(-((hours[:, 0] - 8) / 1.8) ** 2)
+        + 55 * np.exp(-((hours[:, 0] - 18.5) / 2.2) ** 2) + rng.normal(0, 6, 20))
+
+cv = KFold(n_splits=5, shuffle=True, random_state=0)
+for degree in [1, 6, 15]:
+    for alpha in [1e-9, 0.1]:                     # (almost) no regularisation vs some
+        # every step lives INSIDE the pipeline, so each fold is scaled with its own training rows
+        model = make_pipeline(MinMaxScaler((-1, 1)), PolynomialFeatures(degree),
+                              StandardScaler(), Ridge(alpha=alpha))
+        rmse = -cross_val_score(model, hours, cups, cv=cv, scoring="neg_root_mean_squared_error")
+        print(f"degree {degree:2d}, alpha {alpha:g}: {rmse.mean():6.1f} ± {rmse.std():.1f} cups")
+# degree 1 underfits (~16), degree 6 is good (~8),
+# degree 15 explodes (~180) until Ridge regularisation tames it (~7)
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>Training error is 2%, validation error is 30%. What's happening?</p>
+        <div class="opts">
+          <button class="opt">Underfitting</button>
+          <button class="opt">Overfitting</button>
+          <button class="opt">A perfect fit</button>
+        </div>
+        <p class="explain">A huge gap between training and validation error is the signature of overfitting: the model memorised the training data.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Training error is 25% and validation error is 26%. What should you try?</p>
+        <div class="opts">
+          <button class="opt">Stronger regularisation</button>
+          <button class="opt">Fewer features</button>
+          <button class="opt">Stop training earlier</button>
+          <button class="opt">A more flexible model or better features</button>
+        </div>
+        <p class="explain">Both errors are high and close together: underfitting. The model is too simple, so give it more capacity or more useful features. The other three options make a model simpler.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Why use 5-fold cross-validation instead of one validation split?</p>
+        <div class="opts">
+          <button class="opt">Every row gets used for validation once, and the average is less affected by one lucky split.</button>
+          <button class="opt">It trains the final model five times faster.</button>
+          <button class="opt">It removes the need for a test set.</button>
+        </div>
+        <p class="explain">Averaging five held-out scores gives a steadier estimate, and the spread shows how much it wobbles. It is slower, not faster, and you still keep a final test set aside.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A model predicting tomorrow's flood level uses a feature "rescue boats deployed tomorrow". Validation accuracy is 99%. What's wrong?</p>
+        <div class="opts">
+          <button class="opt">Nothing, it's a great model.</button>
+          <button class="opt">It needs more regularisation.</button>
+          <button class="opt">Data leakage: the feature is only known after the flood happens.</button>
+          <button class="opt">The test set is too big.</button>
+        </div>
+        <p class="explain">The feature comes from the future, so it won't exist when you need to predict. That's leakage, and it's why the score is too good to be true.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>Underfitting</strong>: both errors high. <strong>Overfitting</strong>: training low, validation high.</li>
+        <li>Validation error against flexibility makes a <strong>U</strong>. Pick the bottom.</li>
+        <li>Cures for overfitting: <strong>regularisation, more data, a simpler model</strong>.</li>
+        <li><strong>Cross-validation</strong> averages several splits so one lucky fold can't fool you.</li>
+        <li>A score that looks too good usually means <strong>data leakage</strong>. Check before you trust it.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metrics · Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Measure a model properly: confusion matrix, why accuracy lies on imbalanced data, precision, recall, F1, the threshold trade-off, ROC and AUC, and MAE, RMSE and R² for regression.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/metrics.js" defer></script>
+</head>
+<body data-course="ml" data-page="lesson" data-lesson="metrics">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Metrics</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>One number like "99% accurate" can hide a useless model, so pick metrics that count the mistakes you actually care about, and measure before you trust.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Fill in a confusion matrix and compute accuracy, precision, recall and F1 from it.</li>
+        <li>Explain why accuracy lies when one class is rare.</li>
+        <li>Move a threshold to trade precision against recall, on purpose.</li>
+        <li>Report a regression model with MAE, RMSE and R², and know what each one hides.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A security guard at a Dhaka shopping mall checks bags. Out of 1,000 shoppers, maybe 10 are shoplifters. A lazy guard who waves <em>everyone</em> through is "right" about 990 people: <strong>99% accurate</strong>, and he catches nobody.</p>
+      <p>A nervous guard who stops everyone catches all 10 thieves, but annoys 990 honest shoppers. To judge a guard you need to ask two separate questions: <strong>of the people he stopped, how many were thieves?</strong> And <strong>of all the thieves, how many did he stop?</strong> Those are precision and recall.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-mt">
+      <div class="viz-head"><h3>A bKash-style fraud detector and its threshold</h3><span class="badge">Interactive</span></div>
+      <div class="split">
+        <div class="viz-stage">
+          <p class="viz-sub">Every transaction by its fraud score</p>
+          <canvas id="mt-scores" aria-label="Transactions spread by fraud score from 0 to 1: frauds in the top band, honest ones in the bottom band. A vertical threshold line marks which are blocked. Drag to move it."></canvas>
+        </div>
+        <div class="viz-stage">
+          <p class="viz-sub">Confusion matrix (1 dot = 1 transaction)</p>
+          <canvas id="mt-matrix" aria-label="A 2 by 2 confusion matrix drawn as dots: caught fraud, missed fraud, false alarms, and honest transactions let through."></canvas>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Threshold: block if score ≥ <output data-digits="2"></output></span>
+          <input type="range" id="mt-t" min="0" max="1" step="0.01" value="0.5" data-digits="2"></label>
+        <label class="control"><span class="row">Data</span>
+          <select id="mt-data">
+            <option value="practice">Practice: 200 transactions, 10% fraud</option>
+            <option value="real">Real life: 1,000 transactions, 1% fraud</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn ghost" id="mt-lazy">😴 Lazy model: block nothing</button>
+          <button class="btn ghost" id="mt-reset">Threshold back to 0.5</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Accuracy <b id="mt-acc">–</b></span>
+        <span class="stat" id="mt-prec-stat">Precision <b id="mt-prec">–</b></span>
+        <span class="stat" id="mt-rec-stat">Recall <b id="mt-rec">–</b></span>
+        <span class="stat">F1 <b id="mt-f1">–</b></span>
+        <span class="legend"><span><i style="background:var(--c2)"></i>fraud</span><span><i style="background:var(--c1)"></i>honest</span></span>
+      </div>
+      <p class="challenge" id="ch-mt"><span>Challenge: switch to <strong>Real life</strong>. Find a threshold that catches <strong>at least 8 of the 10 frauds</strong> (recall ≥ 80%) while <strong>at least half of the blocked payments really are fraud</strong> (precision ≥ 50%). Then press the lazy model and look at its accuracy.</span></p>
+      <figcaption>Slide the threshold left: recall goes up (fewer missed frauds) but precision drops (more honest people blocked). Slide it right: the opposite. In "Real life", accuracy barely moves, because 99% of payments are honest whatever you do. Scores are simulated for illustration.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Sort every prediction into four boxes.</strong> Caught fraud is a <span class="term" data-def="True Positive: the model said 'yes' (e.g. fraud) and it really was yes.">true positive</span> (TP). Missed fraud is a <span class="term" data-def="False Negative: the model said 'no' but the answer was really yes. A miss.">false negative</span> (FN). A false alarm is a <span class="term" data-def="False Positive: the model said 'yes' but the answer was really no. A false alarm.">false positive</span> (FP). Honest payments let through are true negatives (TN). Together they make the <span class="term" data-def="A table counting TP, FP, FN and TN, which shows exactly which kinds of mistake a classifier makes.">confusion matrix</span>.</li>
+      <li><strong>Accuracy = correct ÷ everything.</strong> <span class="term" data-def="The share of all predictions that were correct: (TP + TN) ÷ total. Easy to read, but it misleads badly when one class is rare.">Accuracy</span> is easy to read but hides <em>which</em> mistakes happen. With <span class="term" data-def="Data where one class is much rarer than the other, like 1 fraud in 100 payments. Accuracy is misleading on it.">imbalanced data</span> (1% fraud), a model that never blocks anything still scores 99%.</li>
+      <li><strong>Precision = TP ÷ everything blocked.</strong> "When the alarm rings, how often is it real?" Low <span class="term" data-def="TP ÷ (TP + FP): of everything the model flagged, the share that really was positive.">precision</span> means many honest customers get blocked.</li>
+      <li><strong>Recall = TP ÷ all real frauds.</strong> "Of all the thieves, how many did we stop?" Low <span class="term" data-def="TP ÷ (TP + FN): of all the real positives, the share the model found. Also called sensitivity or true positive rate.">recall</span> means fraud slips through. <span class="term" data-def="The harmonic mean of precision and recall, 2PR ÷ (P + R). It is only high when both are high.">F1</span> combines them into one number that's only high when <em>both</em> are high.</li>
+      <li><strong>The threshold sets the trade-off.</strong> Lower threshold: more blocked, higher recall, lower precision. Higher threshold: the opposite. Which matters more is a business choice. For a cancer screen, missing a case is terrible, so favour recall. For blocking someone's salary payment, false alarms are costly, so favour precision.</li>
+      <li><strong>For numbers, measure the size of the misses.</strong> <span class="term" data-def="Mean Absolute Error: the average size of the misses, ignoring sign. In the same units as the label, e.g. taka.">MAE</span> is the average miss in taka. <span class="term" data-def="Root Mean Squared Error: the square root of MSE. Same units as the label, but big misses count extra.">RMSE</span> is the square root of MSE, so big misses count extra. <span class="term" data-def="The share of the label's variation the model explains, compared with always guessing the average. 1 is perfect, 0 is no better than the average, below 0 is worse.">R²</span> compares your model with "always guess the average": 1 is perfect, 0 is no better than the average.</li>
+    </ol>
+
+    <figure class="viz" id="viz-rm">
+      <div class="viz-head"><h3>MAE, RMSE and R² on eight test rides</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="rm-canvas" aria-label="Eight test rickshaw rides plotted by distance and real fare, with the fare line from the regression lesson. Lines from each ride to the prediction show the errors. Drag a ride up or down to change its real fare."></canvas>
+        <span class="viz-hint">Drag a ride up or down</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Compare with "always guess the average" <input type="checkbox" id="rm-base"></span></label>
+        <div class="btn-row">
+          <button class="btn ghost" id="rm-outlier">🌧️ Storm surcharge on one ride</button>
+          <button class="btn ghost" id="rm-reset">Reset rides</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">MAE <b id="rm-mae">–</b></span>
+        <span class="stat">RMSE <b id="rm-rmse">–</b></span>
+        <span class="stat" id="rm-ratio-stat">RMSE ÷ MAE <b id="rm-ratio">–</b></span>
+        <span class="stat" id="rm-r2-stat">R² <b id="rm-r2">–</b></span>
+      </div>
+      <p class="challenge" id="ch-rm"><span>Challenge: with the model line (not the average), make <strong>RMSE at least twice the MAE</strong>. One very surprising ride is enough. Then tick the "average" box: what is R² exactly?</span></p>
+      <figcaption>The model is the fare line you fitted in the <a href="regression.html">Regression</a> lesson, and it doesn't change. Only the real fares move. MAE grows evenly as a miss grows; RMSE jumps, because it squares each miss first. When RMSE is much bigger than MAE, a few rides have huge errors.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: the 99% accurate model that catches nothing</h3>
+      <p>The "Real life" data at threshold 0.5: 1,000 payments, 10 frauds. The model blocks 21 payments.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th class="num">Model blocked</th><th class="num">Model let through</th></tr></thead>
+        <tbody>
+          <tr><td>Really fraud (10)</td><td class="num">TP = 8</td><td class="num">FN = 2</td></tr>
+          <tr><td>Really honest (990)</td><td class="num">FP = 13</td><td class="num">TN = 977</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>Accuracy</strong> = (8 + 977) ÷ 1000 = <strong>98.5%</strong></li>
+        <li><strong>Precision</strong> = 8 ÷ (8 + 13) = 8 ÷ 21 ≈ <strong>38%</strong></li>
+        <li><strong>Recall</strong> = 8 ÷ (8 + 2) = <strong>80%</strong></li>
+        <li><strong>F1</strong> = 2 × 0.38 × 0.80 ÷ (0.38 + 0.80) ≈ <strong>0.52</strong></li>
+      </ul>
+      <p>The lazy model that blocks nothing: accuracy = 990 ÷ 1000 = <strong>99%</strong>, recall = 0 ÷ 10 = <strong>0%</strong>. By accuracy alone, the useless model "wins". <strong>Regression:</strong> four misses of ৳2, −2, 4, −4 give MAE = 12 ÷ 4 = ৳3 and RMSE = √((4 + 4 + 16 + 16) ÷ 4) = √10 ≈ ৳3.2. Change one miss to ৳40 and MAE becomes 48 ÷ 4 = ৳12, but RMSE becomes √(1624 ÷ 4) ≈ ৳20.1.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Precision and recall are the same thing." They divide the same TP by different totals. Precision asks "of my alarms, how many were right?" Recall asks "of the real cases, how many did I find?" A model can have 100% precision (it flagged one sure case) with 10% recall (it missed nine), or the other way round.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>ROC and AUC: every threshold at once</h3>
+      <p>Plot, for every threshold, the share of frauds caught (true positive rate = recall) against the share of honest payments blocked (false positive rate = FP ÷ (FP + TN)). That curve is the <strong>ROC curve</strong>. The area under it, <strong>AUC</strong>, is the chance that a random fraud gets a higher score than a random honest payment: 1.0 is a perfect ranking, 0.5 is a coin flip. AUC ignores the threshold, which makes it good for comparing models and bad for choosing a threshold.</p>
+      <figure class="viz" id="viz-roc">
+        <div class="viz-head"><h3>ROC curve, linked to the threshold above</h3><span class="badge">Interactive</span></div>
+        <div class="viz-stage">
+          <canvas id="mt-roc" aria-label="ROC curve: fraud caught (true positive rate) against honest blocked (false positive rate). The current threshold is an orange dot on the curve. Drag along the curve to pick a threshold."></canvas>
+          <span class="viz-hint">Drag along the curve</span>
+        </div>
+        <div class="readout">
+          <span class="stat">Fraud caught (TPR) <b id="mt-tpr">–</b></span>
+          <span class="stat">Honest blocked (FPR) <b id="mt-fpr">–</b></span>
+          <span class="stat">AUC <b id="mt-auc">–</b></span>
+        </div>
+        <p class="challenge" id="ch-roc"><span>Challenge: put the dot inside the dashed green box: catch at least 90% of frauds while blocking at most 10% of honest payments. (It is easier with one of the two datasets.)</span></p>
+      </figure>
+      <div class="formula">MAE = <sup>1</sup>⁄<sub><var>n</var></sub> Σ |<var>ŷ</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>| &nbsp;&nbsp; RMSE = √( <sup>1</sup>⁄<sub><var>n</var></sub> Σ (<var>ŷ</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>)² ) &nbsp;&nbsp; R² = 1 − Σ(<var>y</var><sub><var>i</var></sub> − <var>ŷ</var><sub><var>i</var></sub>)² ⁄ Σ(<var>y</var><sub><var>i</var></sub> − <var>ȳ</var>)²</div>
+      <p>RMSE ≥ MAE always, and they are equal only when every miss is the same size. With very rare positives, ROC can look flattering because the huge number of true negatives keeps FPR tiny. The <strong>precision–recall curve</strong> (and its average precision) is often more honest there. Also check <strong>calibration</strong>: when the model says 70%, is it right about 70% of the time?</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Banks tune fraud thresholds against the cost of each missed fraud and each angry customer. Medical tests report sensitivity (recall) and specificity. Delivery apps track MAE in minutes for arrival estimates. The same habit, <strong>measure before you trust it</strong>, is the heart of working with LLMs: in <a href="../evals/why-evals.html">Step 8 · Evals</a> you'll build test sets for prompts and score pass rates, and a RAG system's retriever is judged with recall too (did it find the right documents?).</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>import numpy as np
+from sklearn.metrics import (confusion_matrix, accuracy_score, precision_score,
+                             recall_score, f1_score, roc_auc_score, classification_report,
+                             mean_absolute_error, root_mean_squared_error, r2_score)
+
+y_true  = np.array([1, 1, 0, 0, 0, 0, 0, 1, 0, 0])            # 1 = fraud
+y_score = np.array([.9, .4, .2, .1, .7, .3, .05, .8, .2, .1])  # model's fraud score
+y_pred  = (y_score >= 0.5).astype(int)                         # your threshold
+
+tn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel()
+print(tp, fp, fn, tn)                                          # 2 1 1 6
+print(accuracy_score(y_true, y_pred), precision_score(y_true, y_pred),
+      recall_score(y_true, y_pred), f1_score(y_true, y_pred))
+print("AUC:", roc_auc_score(y_true, y_score))                  # uses scores, not labels
+print(classification_report(y_true, y_pred, target_names=["honest", "fraud"]))
+
+fares_true = [38, 40, 57, 60]
+fares_pred = [34.7, 42.5, 54.4, 62.2]
+print(mean_absolute_error(fares_true, fares_pred),
+      root_mean_squared_error(fares_true, fares_pred),        # scikit-learn 1.4+
+      r2_score(fares_true, fares_pred))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A model flags 50 payments; 40 are really fraud. There were 80 frauds in total. What are its precision and recall?</p>
+        <div class="opts">
+          <button class="opt">Precision 50%, recall 80%</button>
+          <button class="opt">Precision 40%, recall 50%</button>
+          <button class="opt">Precision 80%, recall 50%</button>
+          <button class="opt">Precision 80%, recall 80%</button>
+        </div>
+        <p class="explain">Precision = 40 ÷ 50 flagged = 80%. Recall = 40 ÷ 80 real frauds = 50%.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Only 1 in 200 loan applicants defaults. A model reports 99.5% accuracy. What should you check first?</p>
+        <div class="opts">
+          <button class="opt">Its recall on defaulters: it may simply predict "no default" for everyone.</button>
+          <button class="opt">Nothing. 99.5% is excellent.</button>
+          <button class="opt">Its training accuracy.</button>
+        </div>
+        <p class="explain">Predicting "no default" every time gives exactly 99.5% here. Look at the confusion matrix and the recall for the rare class.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You lower the fraud threshold from 0.7 to 0.3. What usually happens?</p>
+        <div class="opts">
+          <button class="opt">Precision and recall both rise.</button>
+          <button class="opt">Recall rises, precision falls.</button>
+          <button class="opt">Precision rises, recall falls.</button>
+        </div>
+        <p class="explain">A lower bar blocks more payments: you catch more fraud (recall up) but more of the blocked ones are honest (precision down).</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Your fare model has MAE ৳5 but RMSE ৳25. What does that tell you?</p>
+        <div class="opts">
+          <button class="opt">The model is perfect.</button>
+          <button class="opt">Every ride is off by about ৳25.</button>
+          <button class="opt">R² must be negative.</button>
+          <button class="opt">Most misses are small, but a few are very large.</button>
+        </div>
+        <p class="explain">RMSE squares the misses, so a handful of big ones push it far above MAE. Go and look at those outlier rides.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>What R² does a model get if it always predicts the average of the test labels?</p>
+        <div class="opts">
+          <button class="opt">1</button>
+          <button class="opt">0.5</button>
+          <button class="opt">0</button>
+          <button class="opt">−1</button>
+        </div>
+        <p class="explain">R² compares your errors with the "always guess the average" errors. If you <em>are</em> that guess, the ratio is 1 and R² = 1 − 1 = 0. Tick the box in the second visual to see it.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Start with the <strong>confusion matrix</strong>: TP, FP, FN, TN.</li>
+        <li><strong>Accuracy lies on imbalanced data.</strong> Use precision, recall and F1 for the rare class.</li>
+        <li>The <strong>threshold</strong> trades precision for recall. Pick it from the cost of each mistake.</li>
+        <li>For numbers: <strong>MAE</strong> (typical miss), <strong>RMSE</strong> (punishes big misses), <strong>R²</strong> (better than guessing the average?).</li>
+        <li><strong>Measure before you trust it.</strong> You'll use the same habit for LLM evals.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
