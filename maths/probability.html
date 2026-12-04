@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Probability · Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="Probability for AI: roll dice until the averages settle, see a bell curve appear, test Bayes' rule on 1000 mobile-money payments, and turn model scores into probabilities with softmax.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/probability.js" defer></script>
+</head>
+<body data-course="maths" data-page="lesson" data-lesson="probability">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Probability</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A probability is the share of times something happens if you could repeat it again and again, and AI models speak almost entirely in probabilities.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Read a probability as a long-run frequency, and a distribution as the full list of chances.</li>
+        <li>Compute an expected value (the long-run average).</li>
+        <li>Use conditional probability and Bayes' rule, and explain why base rates matter.</li>
+        <li>Turn a model's raw scores into probabilities with softmax.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>The weather app says "70% chance of rain in Sylhet tomorrow". Tomorrow will either rain or not, so what does 70% mean? It means: <strong>out of many days that looked just like this one, it rained on about 7 in 10.</strong></p>
+      <p>A cricket fan does the same thing in her head: "Shakib gets out to spin maybe 1 time in 4." Nobody knows the next ball, but over a season the shares settle down. Probability is the maths of those shares.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-dice">
+      <div class="viz-head"><h3>Roll it a lot: chances settle down</h3><span class="badge">Simulation</span></div>
+      <div class="split">
+        <div><p class="viz-sub">Share of each outcome</p><div class="viz-stage short"><canvas id="dice-hist" aria-label="Bar chart of how often each outcome came up, with the true probability marked on each bar."></canvas></div></div>
+        <div><p class="viz-sub">Running average vs number of rolls</p><div class="viz-stage short"><canvas id="dice-run" aria-label="Line chart of the running average of all rolls so far, with the expected value as a dashed line."></canvas></div></div>
+      </div>
+      <div class="controls">
+        <label class="control" style="flex:0 1 230px"><span class="row">What to roll</span>
+          <select id="dice-mode">
+            <option value="coin">A coin (heads = 1, tails = 0)</option>
+            <option value="d1" selected>One die</option>
+            <option value="d2">Sum of two dice</option>
+            <option value="d10">Sum of ten dice</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn" data-roll="1">Roll 1</button>
+          <button class="btn" data-roll="10">×10</button>
+          <button class="btn" data-roll="100">×100</button>
+          <button class="btn" data-roll="1000">×1000</button>
+          <button class="btn ghost" id="dice-reset">Reset</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Rolls <b id="dice-n">0</b></span>
+        <span class="stat">Last roll <b id="dice-last">–</b></span>
+        <span class="stat">Running average <b id="dice-mean">–</b></span>
+        <span class="stat">Expected value <b id="dice-ev">–</b></span>
+      </div>
+      <p class="challenge" id="ch-dice">Challenge: with <strong>one die</strong>, roll at least 1,000 times and get the running average within 0.05 of 3.5.</p>
+      <figcaption>With a few rolls the bars jump around. With thousands they settle onto the true chances (the dark marks). Try "Sum of ten dice": the shape becomes a bell curve, the normal distribution. Rolls use your browser's random numbers.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-bayes">
+      <div class="viz-head"><h3>Bayes with 1,000 payments: is a flagged payment really fraud?</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="bayes-canvas" aria-label="A grid of 1000 dots, one per payment, coloured by whether it is fraud and whether the checker flagged it."></canvas>
+      </div>
+      <div class="legend" id="bayes-legend">
+        <span><i style="background:var(--bad)"></i>fraud, flagged (caught)</span>
+        <span><i class="ring"></i>fraud, not flagged (missed)</span>
+        <span><i style="background:var(--c5)"></i>honest, flagged (false alarm)</span>
+        <span><i style="background:var(--line)"></i>honest, not flagged</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">How common fraud is <output data-digits="1" data-suffix="%"></output></span>
+          <input type="range" id="by-base" min="0.5" max="20" step="0.5" value="2" data-digits="1"></label>
+        <label class="control"><span class="row">Frauds it catches <output data-suffix="%"></output></span>
+          <input type="range" id="by-sens" min="50" max="100" step="1" value="90"></label>
+        <label class="control"><span class="row">Honest payments it wrongly flags <output data-digits="1" data-suffix="%"></output></span>
+          <input type="range" id="by-fpr" min="0" max="20" step="0.5" value="5" data-digits="1"></label>
+      </div>
+      <div class="readout">
+        <span class="stat">Frauds <b id="by-f">–</b></span>
+        <span class="stat">Flagged <b id="by-flag">–</b></span>
+        <span class="stat">Real frauds among flagged <b id="by-tp">–</b></span>
+        <span class="stat" id="by-post-stat">P(fraud | flagged) <b id="by-post">–</b></span>
+      </div>
+      <p class="challenge" id="ch-bayes">Challenge: get P(fraud | flagged) above <strong>50%</strong>. Which slider helps most?</p>
+      <figcaption>A made-up fraud checker for a mobile-money app, applied to 1,000 payments. Even a checker that catches 90% of frauds is wrong most of the time it raises an alarm, because honest payments vastly outnumber frauds. Only the flagged dots (filled colour) matter for the question.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-softmax">
+      <div class="viz-head"><h3>Softmax: scores in, probabilities out</h3><span class="badge">Interactive</span></div>
+      <p class="viz-note">A language model has read "<strong>I drank a cup of hot …</strong>" and gives each candidate next word a raw score (a <em>logit</em>). Move the scores and the temperature.</p>
+      <div class="sm-rows" id="sm-rows"></div>
+      <div class="controls">
+        <label class="control"><span class="row">Temperature <output data-digits="1"></output></span>
+          <input type="range" id="sm-temp" min="0.1" max="3" step="0.1" value="1" data-digits="1"></label>
+        <div class="btn-row"><button class="btn ghost" id="sm-reset">Reset</button></div>
+      </div>
+      <div class="readout"><span class="stat">Sum of probabilities <b id="sm-sum">–</b></span><span class="stat">Most likely <b id="sm-top">–</b></span></div>
+      <p class="challenge" id="ch-softmax">Challenge: without moving any score, use the temperature alone to give "tea" more than <strong>90%</strong>.</p>
+      <figcaption>Softmax makes every score positive (with e<sup>score</sup>) and then divides by the total, so the bars always add up to 100%. Low temperature sharpens the gaps; high temperature flattens them. (Illustrative scores, not from a real model.)</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Probability = long-run share.</strong> A fair coin lands heads with <span class="term" data-def="A number from 0 (never) to 1 (certain) for how likely something is. Read it as the share of times it would happen over many repeats.">probability</span> 0.5: flip it 10,000 times and about half will be heads. Probabilities run from 0 (never) to 1 (always).</li>
+      <li><strong>A distribution lists every chance.</strong> A <span class="term" data-def="The full list of possible outcomes and the probability of each. The probabilities add up to 1.">probability distribution</span> covers all outcomes and adds up to 1. A fair die is <span class="term" data-def="A distribution where every outcome is equally likely, like a fair die: each face has probability 1/6.">uniform</span> (1/6 each). Add up many dice and you get the bell-shaped <span class="term" data-def="The bell-curve distribution: most values near the average, fewer and fewer further out. Sums of many small random effects tend to follow it.">normal distribution</span>.</li>
+      <li><strong>Expected value = the long-run average.</strong> Multiply each outcome by its chance and add. For a die: (1+2+3+4+5+6) × 1/6 = <strong>3.5</strong>. That's the <span class="term" data-def="The long-run average of a random quantity: each outcome times its probability, all added up. For a fair die it is 3.5.">expected value</span>, even though you can never roll 3.5.</li>
+      <li><strong>Conditional probability narrows the crowd.</strong> P(fraud | flagged), read "fraud <em>given</em> flagged", only looks at the flagged payments. This <span class="term" data-def="The probability of A when you already know B happened, written P(A | B). It only counts the cases where B is true.">conditional probability</span> is usually very different from P(flagged | fraud).</li>
+      <li><strong>Bayes' rule flips the condition, using the base rate.</strong> <span class="term" data-def="A rule for updating a probability with new evidence: P(A | B) = P(B | A) × P(A) ÷ P(B).">Bayes' rule</span> turns "how often the checker flags fraud" into "how often a flag means fraud". The <span class="term" data-def="How common something is before you look at any evidence, like the share of all payments that are fraud. Also called the prior.">base rate</span> matters hugely: when fraud is rare, most alarms are false.</li>
+      <li><strong>Softmax turns scores into a distribution.</strong> Models output raw scores called <span class="term" data-def="The raw scores a model gives each option before softmax. They can be any number, positive or negative.">logits</span>. <span class="term" data-def="A function that turns a list of scores into probabilities: raise e to each score, then divide by the total so they add to 1.">Softmax</span> computes e<sup>score</sup> for each and divides by the total. A <span class="term" data-def="A setting that divides the logits before softmax. Below 1 makes the top choice more certain; above 1 spreads probability out more evenly.">temperature</span> setting stretches or flattens the result (see <a href="../llm/sampling.html">Sampling</a>).</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p><strong>Expected value of two dice.</strong> Each die averages 3.5, so the sum averages 3.5 + 3.5 = <strong>7</strong>. The most likely sum is also 7: 6 of the 36 equal combinations give it, so P(7) = 6/36 ≈ 0.167.</p>
+      <p><strong>Bayes, counting 1,000 payments</strong> (the default sliders: 2% fraud, 90% caught, 5% false alarms):</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Flagged</th><th>Not flagged</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr><td>Fraud</td><td>20 × 0.90 = <strong>18</strong></td><td>2</td><td>20</td></tr>
+          <tr><td>Honest</td><td>980 × 0.05 = <strong>49</strong></td><td>931</td><td>980</td></tr>
+          <tr><td>Total</td><td>67</td><td>933</td><td>1,000</td></tr>
+        </tbody>
+      </table></div>
+      <p>P(fraud | flagged) = 18 ÷ 67 ≈ <strong>0.27</strong>. Only about 1 flag in 4 is real fraud, even though the checker catches 90% of frauds.</p>
+      <p><strong>Softmax</strong> of the scores [2, 1, 0]:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Score</th><th>e<sup>score</sup></th><th>÷ total (11.11)</th></tr></thead>
+        <tbody>
+          <tr><td>2</td><td>7.389</td><td class="vec">0.665</td></tr>
+          <tr><td>1</td><td>2.718</td><td class="vec">0.245</td></tr>
+          <tr><td>0</td><td>1.000</td><td class="vec">0.090</td></tr>
+        </tbody>
+      </table></div>
+      <p>They add up to 1.000. Halve the temperature (scores become [4, 2, 0]) and the top share jumps to 54.6 ÷ 63.0 ≈ 0.867.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"The test is 90% accurate, so a positive result means 90% chance I have it." That confuses P(positive | ill) with P(ill | positive). The same maths applies to medical screening: for a rare disease, most positive results are false alarms, which is why doctors confirm with a second test. Another one: "After five heads in a row, tails is due." A fair coin has no memory; the chance is still 0.5.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <div class="formula">E[<var>X</var>] = Σ<sub><var>x</var></sub> <var>x</var> · P(<var>x</var>) &nbsp;&nbsp;&nbsp; P(<var>A</var> | <var>B</var>) = P(<var>B</var> | <var>A</var>) P(<var>A</var>) ⁄ P(<var>B</var>)</div>
+      <p>For the fraud checker: P(flag) = P(flag | fraud)P(fraud) + P(flag | honest)P(honest) = 0.9 × 0.02 + 0.05 × 0.98 = 0.018 + 0.049 = 0.067, so P(fraud | flag) = 0.018 ÷ 0.067 ≈ 0.269.</p>
+      <div class="formula">softmax(<var>z</var>)<sub><var>i</var></sub> = <var>e</var><sup><var>z</var><sub><var>i</var></sub> ⁄ <var>T</var></sup> ⁄ Σ<sub><var>j</var></sub> <var>e</var><sup><var>z</var><sub><var>j</var></sub> ⁄ <var>T</var></sup></div>
+      <p>Adding the same number to every logit doesn't change softmax (it cancels top and bottom), so code subtracts the largest logit first to avoid overflow. As <var>T</var> → 0 softmax picks the top score with certainty (greedy decoding); as <var>T</var> → ∞ it becomes uniform. The <span class="term" data-def="The idea that the average of many independent repeats gets closer and closer to the expected value as the number of repeats grows.">law of large numbers</span> explains the dice: the running mean wanders less as rolls pile up, with typical error shrinking like 1/√<var>n</var>. The central limit theorem explains the bell: sums of many independent pieces approach a normal distribution. Models are trained by making the probability of the correct answer high; the loss is −log P(correct), called cross-entropy.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Every chatbot reply is sampled one token at a time from a softmax distribution over tens of thousands of possible tokens; the temperature setting in an API changes how adventurous it is (see <a href="../llm/sampling.html">Sampling</a>). Spam filters and fraud systems output probabilities and choose a cut-off with base rates in mind. Classifiers end with a softmax layer (see <a href="../ml/classification.html">Classification</a>). Weather forecasts, cricket win-predictors and insurance prices are all expected values and distributions.</p></div>
+
+    <details class="code"><summary>For coders: simulation, Bayes and softmax in NumPy</summary>
+<pre><code>import numpy as np
+
+rng = np.random.default_rng(42)
+rolls = rng.integers(1, 7, size=100_000)       # 100k fair dice (7 is excluded)
+print(rolls.mean())                            # close to 3.5
+print(np.bincount(rolls)[1:] / len(rolls))     # each close to 0.1667
+
+# Bayes for the fraud checker
+p_fraud, p_flag_if_fraud, p_flag_if_honest = 0.02, 0.90, 0.05
+p_flag = p_flag_if_fraud * p_fraud + p_flag_if_honest * (1 - p_fraud)
+print(round(p_flag_if_fraud * p_fraud / p_flag, 3))   # 0.269
+
+def softmax(z, temperature=1.0):
+    z = np.asarray(z, dtype=float) / temperature
+    e = np.exp(z - z.max())                   # subtract max: same answer, no overflow
+    return e / e.sum()
+
+print(softmax([2, 1, 0]).round(3))            # [0.665 0.245 0.09 ]
+print(softmax([2, 1, 0], 0.5).round(3))       # [0.867 0.117 0.016]
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>A game pays ৳10 with probability 0.2 and ৳0 otherwise. What is its expected value?</p>
+        <div class="opts">
+          <button class="opt">৳10</button>
+          <button class="opt">৳2</button>
+          <button class="opt">৳5</button>
+          <button class="opt">৳0.2</button>
+        </div>
+        <p class="explain">10 × 0.2 + 0 × 0.8 = 2. Over many plays you'd average ৳2 per game.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A coin landed heads 7 times in 10 flips. What's the best conclusion?</p>
+        <div class="opts">
+          <button class="opt">The coin is definitely biased.</button>
+          <button class="opt">The next flip will probably be tails.</button>
+          <button class="opt">10 flips is too few to tell; small samples wobble a lot.</button>
+        </div>
+        <p class="explain">7 out of 10 happens quite often with a fair coin (about 12% of the time for exactly 7). Shares only settle down over many repeats, as the simulator shows.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Fraud is 1 in 1,000 payments. A checker catches every fraud but also flags 1% of honest payments. Out of 100,000 payments, roughly what share of flags are real fraud?</p>
+        <div class="opts">
+          <button class="opt">About 9%</button>
+          <button class="opt">About 99%</button>
+          <button class="opt">About 50%</button>
+        </div>
+        <p class="explain">100 frauds, all flagged. 99,900 honest × 1% ≈ 999 false alarms. 100 ÷ (100 + 999) ≈ 9%. The low base rate swamps the good test.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Softmax of the scores [3, 3, 3] gives…</p>
+        <div class="opts">
+          <button class="opt">[3, 3, 3]</button>
+          <button class="opt">[1, 1, 1]</button>
+          <button class="opt">[1, 0, 0]</button>
+          <button class="opt">[1/3, 1/3, 1/3]</button>
+        </div>
+        <p class="explain">Equal scores give equal probabilities, and softmax always makes them add up to 1. So each gets one third.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You lower the temperature from 1.0 to 0.2 when sampling from an LLM. What happens?</p>
+        <div class="opts">
+          <button class="opt">Replies become more random and creative.</button>
+          <button class="opt">The top-scoring tokens get almost all the probability, so replies become more predictable.</button>
+          <button class="opt">Nothing; temperature only affects speed.</button>
+        </div>
+        <p class="explain">Dividing scores by a small temperature stretches the gaps between them, so softmax piles probability onto the top choice.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A <strong>probability</strong> is a long-run share; a <strong>distribution</strong> lists all of them and adds to 1.</li>
+        <li><strong>Expected value</strong> = Σ outcome × chance: the long-run average.</li>
+        <li><strong>Bayes</strong>: P(A | B) is not P(B | A). Always ask about the base rate.</li>
+        <li><strong>Softmax</strong> turns model scores into probabilities; <strong>temperature</strong> sharpens or flattens them.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

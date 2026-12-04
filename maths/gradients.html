@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gradients · Maths · AI Engineer Roadmap</title>
+  <meta name="description" content="Slopes, derivatives and gradients as 'how much does the output change if I nudge the input'. Drag a point along a curve, then click around a loss map and walk downhill with gradient descent.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="maths.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/gradients.js" defer></script>
+</head>
+<body data-course="maths" data-page="lesson" data-lesson="gradients">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Gradients</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A gradient tells you which way is uphill and how steep it is, so a model can improve by taking small steps the opposite way, downhill on its error.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain a derivative as "how much does the output change if I nudge the input".</li>
+        <li>Combine partial derivatives into a gradient vector that points uphill.</li>
+        <li>Run gradient descent by hand, and spot a learning rate that is too small or too big.</li>
+        <li>Describe the chain rule, the idea behind backpropagation.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You are walking down the hills of Bandarban in thick fog. You can't see the valley, but you can feel the ground under your feet. So you do the sensible thing: <strong>feel which way slopes down most steeply, take one step that way, and repeat.</strong></p>
+      <p>That is exactly how a neural network learns. Its "height" is its error (the loss). The gradient is the feel of the slope under its feet. Each training step moves its numbers a little bit downhill.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-slope">
+      <div class="viz-head"><h3>Slope at a point: nudge and see</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="slope-canvas" tabindex="0" aria-label="A curvy loss curve with a draggable point. The tangent line at the point shows its slope. Use the left and right arrow keys to move the point."></canvas>
+        <span class="viz-hint">Drag the dot along the curve · or use ← →</span>
+      </div>
+      <div class="controls">
+        <div class="btn-row">
+          <button class="btn ghost" id="sl-left">◀ nudge</button>
+          <button class="btn ghost" id="sl-right">nudge ▶</button>
+          <button class="btn" id="sl-down">Take one step downhill</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">x <b id="sl-x">–</b></span>
+        <span class="stat">f(x) <b id="sl-f">–</b></span>
+        <span class="stat" id="sl-slope-stat">slope f′(x) <b id="sl-slope">–</b></span>
+        <span class="stat">nudge test <b id="sl-nudge">–</b></span>
+        <span class="stat"><b id="sl-say">–</b></span>
+      </div>
+      <p class="challenge" id="ch-slope">Challenge: find a place where the slope is zero (between −0.15 and 0.15) that is <strong>not</strong> the bottom of a valley.</p>
+      <figcaption>The straight line touching the curve is the tangent; its steepness is the slope (the derivative). The little triangle shows "go 0.5 right, and the line rises by slope × 0.5". Downhill is always the opposite sign of the slope.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-descent">
+      <div class="viz-head"><h3>Gradient descent on a loss map</h3><span class="badge">Interactive</span></div>
+      <div class="split">
+        <div><p class="viz-sub">Loss map (click to choose a start)</p><div class="viz-stage"><canvas id="gd-map" aria-label="A contour map of a bowl-shaped loss over two weights w1 and w2. Click to choose a starting point; the path shows each gradient descent step."></canvas></div></div>
+        <div><p class="viz-sub">Loss after each step (log scale)</p><div class="viz-stage"><canvas id="gd-loss" aria-label="Line chart of the loss after each step, on a log scale."></canvas></div></div>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Learning rate <output data-digits="2"></output></span>
+          <input type="range" id="gd-lr" min="0.01" max="0.25" step="0.01" value="0.05" data-digits="2"></label>
+        <div class="btn-row">
+          <button class="btn" id="gd-step">Step</button>
+          <button class="btn" id="gd-run">Run 10 steps</button>
+          <button class="btn ghost" id="gd-reset">Reset</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Steps <b id="gd-n">0</b></span>
+        <span class="stat">w₁, w₂ <b id="gd-w">–</b></span>
+        <span class="stat c2">gradient <b id="gd-g">–</b></span>
+        <span class="stat" id="gd-loss-stat">loss <b id="gd-l">–</b></span>
+      </div>
+      <p class="challenge" id="ch-descent">Challenge: from the starting point (press Reset), reach a loss below <strong>0.02</strong> in <strong>10 steps or fewer</strong>. Too small a learning rate crawls; too big a one zigzags.</p>
+      <figcaption>The loss here is L(w₁, w₂) = (w₁ − 1)² + 5(w₂ − 0.5)², a long, narrow bowl with its lowest point at [1, 0.5]. The orange arrow is the gradient (uphill); each step moves learning rate × gradient the other way. Try 0.05, then 0.19, then 0.21.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Slope = rise ÷ run.</strong> On a straight line the <span class="term" data-def="How steep a line is: how much it goes up for each 1 step to the right (rise ÷ run). Negative means it goes down.">slope</span> is the same everywhere. On a curve it changes, so we ask for the slope at one point: the slope of the <span class="term" data-def="The straight line that just touches a curve at one point and has the same steepness there.">tangent</span> line there.</li>
+      <li><strong>The derivative is the nudge rule.</strong> The <span class="term" data-def="The slope of a function at a point: how much the output changes per tiny nudge of the input. Written f′(x) or df/dx.">derivative</span> f′(x) answers "if I nudge x by a tiny amount, how much does f change, per unit of nudge?" For f(x) = x², the derivative is 2x: at x = 3, a nudge of 0.01 changes f by about 0.06.</li>
+      <li><strong>Many inputs: one partial derivative each.</strong> A model's <span class="term" data-def="One number that measures how wrong a model is on its training data. Training tries to make it small.">loss</span> depends on many weights. A <span class="term" data-def="The derivative with respect to one input while all the other inputs are held still. Written ∂L/∂w.">partial derivative</span> nudges just one weight and holds the rest still.</li>
+      <li><strong>Stack them into the gradient.</strong> Put all the partial derivatives in a vector and you get the <span class="term" data-def="The vector of all partial derivatives. It points in the direction where the function goes up fastest; its length says how steep that is.">gradient</span>. It points in the steepest <em>uphill</em> direction, and its length says how steep.</li>
+      <li><strong>Step the other way, repeat.</strong> <span class="term" data-def="The training loop: compute the gradient of the loss, move every weight a small step in the opposite direction, and repeat.">Gradient descent</span>: new weights = old weights − <span class="term" data-def="The step-size multiplier in gradient descent. Too small and training crawls; too big and it overshoots, zigzags or blows up.">learning rate</span> × gradient. Too small and it crawls; too big and it overshoots and can <span class="term" data-def="When training gets worse and worse instead of settling, usually because the learning rate is too big.">diverge</span>.</li>
+      <li><strong>Chain rule: slopes multiply through a chain.</strong> If y depends on u and u depends on x, then dy/dx = dy/du × du/dx. A network is a long chain of layers, and the <span class="term" data-def="The rule for the slope of a function inside a function: multiply the slopes of each link. dy/dx = dy/du × du/dx.">chain rule</span> lets <span class="term" data-def="The algorithm that computes the gradient of the loss for every weight in a network by applying the chain rule backwards, from the output to the input.">backpropagation</span> pass slopes backwards through every layer (see <a href="../dl/backprop.html">Backpropagation</a>).</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p><strong>Nudge test.</strong> f(x) = x² at x = 3: f(3) = 9 and f(3.01) = 9.0601. The change is 0.0601, and 0.0601 ÷ 0.01 = 6.01, very close to the derivative 2 × 3 = <strong>6</strong>.</p>
+      <p><strong>Gradient descent by hand</strong> on f(w) = w², starting at w = 3 with learning rate 0.1:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Step</th><th>w</th><th>slope 2w</th><th>new w = w − 0.1 × slope</th><th>f(new w)</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>3</td><td>6</td><td>3 − 0.6 = 2.4</td><td>5.76</td></tr>
+          <tr><td>2</td><td>2.4</td><td>4.8</td><td>2.4 − 0.48 = 1.92</td><td>3.6864</td></tr>
+          <tr><td>3</td><td>1.92</td><td>3.84</td><td>1.92 − 0.384 = 1.536</td><td>≈ 2.359</td></tr>
+        </tbody>
+      </table></div>
+      <p>Each step multiplies w by 0.8, so it slides steadily towards the bottom at 0. With learning rate 1.1 instead, each step multiplies w by −1.2: 3 → −3.6 → 4.32 → … it bounces further out every time and diverges.</p>
+      <p><strong>Partial derivatives.</strong> L(w₁, w₂) = w₁² + 3w₂² at [1, 2]: ∂L/∂w₁ = 2w₁ = 2 and ∂L/∂w₂ = 6w₂ = 12. The gradient is [2, 12]: the loss is far more sensitive to w₂ here.</p>
+      <p><strong>Chain rule.</strong> y = (3x + 1)² at x = 1. Let u = 3x + 1 = 4. dy/du = 2u = 8 and du/dx = 3, so dy/dx = 8 × 3 = <strong>24</strong>. (Check: y = 9x² + 6x + 1, so dy/dx = 18x + 6 = 24.)</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"The gradient points to the minimum." No: it points <em>uphill</em>, and only along the steepest direction right where you stand. That's why we subtract it, and why the path curves in a narrow valley instead of heading straight for the bottom. Also, a zero gradient doesn't guarantee the best answer: hilltops, flat shelves and small dips (local minima) have zero slope too, as the first visual shows.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <div class="formula"><var>f</var>′(<var>x</var>) = lim<sub><var>h</var>→0</sub> [<var>f</var>(<var>x</var> + <var>h</var>) − <var>f</var>(<var>x</var>)] ⁄ <var>h</var> &nbsp;&nbsp;&nbsp; ∇<var>L</var> = [∂<var>L</var>/∂<var>w</var><sub>1</sub>, …, ∂<var>L</var>/∂<var>w</var><sub><var>n</var></sub>] &nbsp;&nbsp;&nbsp; <var>w</var> ← <var>w</var> − η ∇<var>L</var>(<var>w</var>)</div>
+      <p>The curve in the first visual is <var>f</var>(<var>x</var>) = <var>x</var>⁴/4 + <var>x</var>³/6 − 1.5<var>x</var>² + 4, with <var>f</var>′(<var>x</var>) = <var>x</var>³ + 0.5<var>x</var>² − 3<var>x</var> = <var>x</var>(<var>x</var> + 2)(<var>x</var> − 1.5). The slope is zero at −2 (the lowest valley), 0 (a hilltop) and 1.5 (a shallower valley, a <span class="term" data-def="A low point that is lower than everything nearby but not the lowest point overall.">local minimum</span>). The second derivative <var>f</var>″(<var>x</var>) = 3<var>x</var>² + <var>x</var> − 3 tells them apart: positive in a valley, negative on a hilltop.</p>
+      <p>For the bowl <var>L</var> = (<var>w</var><sub>1</sub> − 1)² + 5(<var>w</var><sub>2</sub> − 0.5)², the gradient is [2(<var>w</var><sub>1</sub> − 1), 10(<var>w</var><sub>2</sub> − 0.5)]. Each step multiplies the error in <var>w</var><sub>1</sub> by (1 − 2η) and the error in <var>w</var><sub>2</sub> by (1 − 10η). The steep direction becomes unstable once |1 − 10η| &gt; 1, that is η &gt; 0.2, while the shallow direction still crawls. This mismatch is why optimisers like momentum and Adam exist. Real training uses <em>stochastic</em> gradient descent: each gradient is estimated from a small batch of examples, not the whole dataset.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Every neural network, from a mango-ripeness classifier to GPT-style LLMs, is trained by gradient descent (or a cousin like Adam) on a loss. PyTorch's <code>loss.backward()</code> runs backpropagation to get the gradient of every weight, and <code>optimizer.step()</code> takes the downhill step. When a training run "blows up" with NaN losses, a too-large learning rate is the first suspect (see <a href="../dl/training.html">Training</a>).</p></div>
+
+    <details class="code"><summary>For coders: gradient descent in NumPy, then autograd in PyTorch</summary>
+<pre><code>import numpy as np
+
+def loss(w):            # the bowl from the visual
+    return (w[0] - 1) ** 2 + 5 * (w[1] - 0.5) ** 2
+
+def grad(w):            # its partial derivatives
+    return np.array([2 * (w[0] - 1), 10 * (w[1] - 0.5)])
+
+w = np.array([-2.2, 2.2])
+lr = 0.15
+for step in range(10):
+    w = w - lr * grad(w)            # step downhill
+print(w.round(3), round(loss(w), 4))   # [0.91  0.502] 0.0082
+
+# PyTorch works out the gradient for you (autograd = automatic chain rule)
+import torch
+x = torch.tensor(1.0, requires_grad=True)
+y = (3 * x + 1) ** 2
+y.backward()
+print(x.grad)                       # tensor(24.)
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>At some weight, the loss has slope +4. Which way should gradient descent move that weight?</p>
+        <div class="opts">
+          <button class="opt">Up, because the slope is positive.</button>
+          <button class="opt">It should not move.</button>
+          <button class="opt">Down, opposite to the slope.</button>
+        </div>
+        <p class="explain">A positive slope means the loss rises as the weight grows, so we lower the weight. Descent always moves against the gradient.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>w = 2, slope = 10, learning rate = 0.05. What is the new w?</p>
+        <div class="opts">
+          <button class="opt">1.5</button>
+          <button class="opt">2.5</button>
+          <button class="opt">−8</button>
+          <button class="opt">1.95</button>
+        </div>
+        <p class="explain">new w = 2 − 0.05 × 10 = 2 − 0.5 = 1.5.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Training loss jumps around and then shoots up to huge numbers. What's the most likely cause?</p>
+        <div class="opts">
+          <button class="opt">The learning rate is too small.</button>
+          <button class="opt">The model has reached the minimum.</button>
+          <button class="opt">The gradient is zero.</button>
+          <button class="opt">The learning rate is too big, so steps overshoot the valley.</button>
+        </div>
+        <p class="explain">Big steps jump past the bottom to a higher point on the other side, again and again, growing each time. Try learning rate 0.21+ in the loss-map visual.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>u = 2x and y = u³. What is dy/dx at x = 1?</p>
+        <div class="opts">
+          <button class="opt">6</button>
+          <button class="opt">24</button>
+          <button class="opt">12</button>
+        </div>
+        <p class="explain">u = 2, dy/du = 3u² = 12, du/dx = 2, so dy/dx = 12 × 2 = 24. (Check: y = 8x³, dy/dx = 24x² = 24.)</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>What does the gradient vector of a loss tell you?</p>
+        <div class="opts">
+          <button class="opt">Where the lowest point is.</button>
+          <button class="opt">The current loss value.</button>
+          <button class="opt">The direction in which the loss increases fastest, and how steeply.</button>
+        </div>
+        <p class="explain">The gradient is local: it only knows the slope right here, pointing uphill. Repeated small steps against it are what eventually find a low point.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A <strong>derivative</strong> is the slope: how much the output changes per tiny nudge of the input.</li>
+        <li>The <strong>gradient</strong> is the vector of partial derivatives; it points uphill.</li>
+        <li><strong>Gradient descent</strong>: w ← w − learning rate × gradient, repeated. The learning rate must be "just right".</li>
+        <li>The <strong>chain rule</strong> multiplies slopes along a chain; backpropagation uses it to train every layer.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
