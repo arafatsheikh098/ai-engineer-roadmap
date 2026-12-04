@@ -11,6 +11,25 @@
   const pad2 = (n) => String(n).padStart(2, "0");
   const totalMin = (c) => c.lessons.reduce((s, l) => s + l.minutes, 0);
 
+  // Each topic chip links to the lesson that teaches it (best match on slug, title, then summary).
+  // A step with a single broad topic links to its module home instead.
+  const STOP = new Set(["and", "the", "with", "in", "of", "a", "to", "every", "real", "three"]);
+  const words = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length > 2 && !STOP.has(w));
+  const stem = (w) => w.replace(/s$/, "");
+  function topicHref(c, t) {
+    let best = null, bestScore = 0;
+    if (c.topics.length > 1) {
+      const tw = words(t);
+      const score = (text, wt) => wt * tw.filter((w) => words(text).some((x) => x.startsWith(stem(w)) || w.startsWith(stem(x)))).length;
+      for (const l of c.lessons) {
+        const sc = (l.title.toLowerCase().includes(t.toLowerCase()) ? 20 : 0) + score(l.slug, 3) + score(l.title, 2) + score(l.summary, 1);
+        if (sc > bestScore) { best = l.slug; bestScore = sc; }
+      }
+    }
+    return L.url(`${c.id}/${best || "index"}.html`);
+  }
+  const chip = (c, t) => h("a", { href: topicHref(c, t) }, t);
+
   // ---------- stats ----------
   const lessons = steps.reduce((s, c) => s + c.lessons.length, 0);
   const mins = steps.reduce((s, c) => s + totalMin(c), 0);
@@ -33,7 +52,7 @@
   bar.replaceChildren(...segs);
 
   const items = steps.map((c, i) => {
-    const chips = c.topics.map((t) => h("span", {}, t));
+    const chips = c.topics.map((t) => chip(c, t));
     const li = h("li", { style: `--step:var(--sb-${c.id});--step-ink:var(--sb-${c.id})` },
       h("span", { class: "rm-num", "aria-hidden": "true" }, String(i + 1)),
       h("button", { type: "button", class: "rm-row", "aria-label": `Step ${i + 1}: ${c.title}. Show topics.`, onclick: () => go(i, true) },
@@ -58,9 +77,10 @@
       num.textContent = i < cur ? "✓" : String(i + 1);
     });
     const shown = playing ? Math.min(items[cur]._chips.length, 1 + Math.floor(el / CHIP_MS)) : items[cur]._chips.length;
+    const revealing = playing && el < items[cur]._chips.length * CHIP_MS;
     items[cur]._chips.forEach((s, k) => {
       s.classList.toggle("in", k < shown);
-      s.classList.toggle("latest", k === shown - 1);
+      s.classList.toggle("latest", revealing && k === shown - 1);   // highlight only while chips are appearing
     });
     segs.forEach((s, i) => {
       s.className = i < cur ? "done" : i === cur ? "on" : "";
@@ -70,6 +90,7 @@
   }
 
   function go(i, user) {
+    items[cur]._chips.forEach((s) => s.classList.remove("latest"));   // clear the step we leave
     cur = (i + steps.length) % steps.length;
     t0 = performance.now();
     if (user) setPlaying(false);
@@ -120,7 +141,7 @@
         h("div", {},
           h("h3", {}, h("a", { href: L.url(`${c.id}/index.html`) }, `Step ${i + 1} · ${c.title}`)),
           h("p", { class: "sub" }, c.blurb),
-          h("div", { class: "chips" }, c.topics.map((t) => h("span", {}, t))),
+          h("div", { class: "chips" }, c.topics.map((t) => chip(c, t))),
           h("details", { "data-id": c.id, open: openIds.has(c.id) || null },
             h("summary", {},
               `${total} lessons · ~${totalMin(c)} min`,

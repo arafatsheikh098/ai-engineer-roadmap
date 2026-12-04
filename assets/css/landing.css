@@ -146,12 +146,15 @@ body[data-page="landing"] { --step-on: #fff; --s-python: #2f5fb3; --s-maths: #b0
 .rm-card .k { font: 700 .72rem var(--mono); color: var(--rm-dim); letter-spacing: .06em; }
 .rm-card h3 { margin: 2px 0 8px; font-size: clamp(1.4rem, 2.6vw, 1.9rem); letter-spacing: -.02em; color: #fff; }
 .rm-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
-.rm-chips span {
+.rm-chips a {
+  text-decoration: none; cursor: pointer;
   font-size: .82rem; font-weight: 700; padding: 4px 11px; border-radius: 99px; border: 1px solid #34363e; color: #f3f3f0; background: #121318;
   opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .25s, background .25s, color .25s;
 }
-.rm-chips span.in { opacity: 1; transform: none; }
-.rm-chips span.latest { background: #f3f3f0; color: #0c0d10; border-color: #f3f3f0; }
+.rm-chips a.in { opacity: 1; transform: none; }
+.rm-chips a.latest,
+.rm-chips a.in:hover, .rm-chips a.in:focus-visible { background: #f3f3f0; color: #0c0d10; border-color: #f3f3f0; }
+.rm-chips a:focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
 .rm-card .go { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: .85rem; font-weight: 700; color: var(--step-ink); text-decoration: none; }
 .rm-card .go:hover { text-decoration: underline; }
 .rm-card .go small { color: var(--rm-dim); font-weight: 600; }
@@ -173,7 +176,8 @@ body[data-page="landing"] { --step-on: #fff; --s-python: #2f5fb3; --s-maths: #b0
 .path h3 a:hover { color: var(--step); }
 .path .sub { margin: 2px 0 8px; color: var(--ink-2); font-size: .95rem; }
 .path .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.path .chips span { font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 2px 10px; background: color-mix(in srgb, var(--step) 12%, transparent); color: var(--step); }
+.path .chips a { font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 2px 10px; background: color-mix(in srgb, var(--step) 12%, transparent); color: var(--step); text-decoration: none; transition: background .2s, color .2s; }
+.path .chips a:hover, .path .chips a:focus-visible { background: var(--step); color: #fff; }
 .path details > summary { cursor: pointer; font-size: .88rem; font-weight: 700; color: var(--ink-2); list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .path details > summary::-webkit-details-marker { display: none; }
 .path details > summary::before { content: "▸"; color: var(--step); transition: transform .15s; }
@@ -196,6 +200,6 @@ body[data-page="landing"] { --step-on: #fff; --s-python: #2f5fb3; --s-maths: #b0
   .path .badge-n { margin-bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rm-chips span { transition: none; }
+  .rm-chips a { transition: none; }
   .rm-list li.now .rm-card { animation: none; }
 }
