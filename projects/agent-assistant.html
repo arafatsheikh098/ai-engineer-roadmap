@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Tool-Using Agent · Projects · AI Engineer Roadmap</title>
+  <meta name="description" content="Build a trip and expense agent with safe local tools, a real tool-calling loop, a step limit, JSON logs, conversation memory and human confirmation before any booking.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧳</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="projects.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/agent-assistant.js" defer></script>
+</head>
+<body data-course="projects" data-page="lesson" data-lesson="agent-assistant">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Project 2: A Tool-Using Agent</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>You'll build a trip assistant that decides which tools to call, reads the results and keeps going until it can answer, with a step limit, a log of every step, memory of the conversation and a human "yes" before anything is booked.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write safe tools as plain Python functions and describe them to the model with strict JSON schemas.</li>
+        <li>Write the agent loop yourself: call the model, run the tools it asks for, send results back, repeat.</li>
+        <li>Add the four guard rails every agent needs: a <strong>step limit</strong>, <strong>logging</strong>, <strong>memory</strong> and <strong>human confirmation</strong>.</li>
+        <li>Test the whole loop offline with a scripted fake model.</li>
+      </ul>
+    </div>
+
+    <div class="build-card">
+      <div><b>You'll build</b>A terminal trip &amp; expense agent</div>
+      <div><b>Tools</b>currency · weather · budget · buses · booking</div>
+      <div><b>Time</b>One weekend</div>
+      <div><b>Starter code</b><a href="code/agent-assistant/README.md">code/agent-assistant/</a></div>
+    </div>
+
+    <p>This project turns <a href="../agents/index.html">Step 7: Agents</a> into running code. You'll also use <a href="../python/functions.html">functions</a> from Step 1, <a href="../llm/model-apis.html">model APIs</a> from Step 5 and <a href="../evals/guardrails.html">guardrails</a> from Step 8. All the tools read made-up local data, so nothing real is ever bought.</p>
+
+    <div class="file-tree" aria-label="Project files">
+      <ul>
+        <li><span class="dir">agent-assistant/</span>
+          <ul>
+            <li><a href="code/agent-assistant/README.md">README.md</a> · <a href="code/agent-assistant/requirements.txt">requirements.txt</a> · <a href="code/agent-assistant/.env.example">.env.example</a> · <a href="code/agent-assistant/Dockerfile">Dockerfile</a></li>
+            <li><span class="dir">agent/</span>
+              <ul>
+                <li><a href="code/agent-assistant/agent/tools.py">tools.py</a><span class="why">5 tools + their JSON schemas</span></li>
+                <li><a href="code/agent-assistant/agent/loop.py">loop.py</a><span class="why">the agent loop and its guard rails</span></li>
+                <li><a href="code/agent-assistant/agent/cli.py">cli.py</a><span class="why">chat in the terminal, confirm bookings</span></li>
+                <li><span class="dir">data/</span> <a href="code/agent-assistant/agent/data/rates.json">rates.json</a> · <a href="code/agent-assistant/agent/data/timetable.json">timetable.json</a> · <a href="code/agent-assistant/agent/data/weather.json">weather.json</a></li>
+              </ul></li>
+            <li><span class="dir">tests/</span> <a href="code/agent-assistant/tests/fakes.py">fakes.py</a> · <a href="code/agent-assistant/tests/test_loop.py">test_loop.py</a> · <a href="code/agent-assistant/tests/test_tools.py">test_tools.py</a><span class="why">11 offline tests</span></li>
+          </ul></li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Your family sends a cousin to Gabtoli bus terminal to sort out an Eid trip to Sylhet. He checks the weather on his phone, walks along the counters noting times and fares, adds up the costs on a calculator, and works out the total in dollars for your uncle abroad. That's thinking, using tools and reading the results, again and again.</p>
+      <p>But before he hands over ৳1,950 for three tickets, he calls home: "Padma Express at 6:30, ৳650 each. Shall I buy?" He only pays after a clear yes. And if he's still wandering the terminal after two hours, someone tells him to come home. Your agent works the same way: <strong>tools for facts</strong>, <strong>a call home before spending</strong>, and <strong>a limit on how long it can go on</strong>.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-trace">
+      <div class="viz-head"><h3>Step through the finished agent</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">max_steps (model calls allowed) <output data-digits="0"></output></span>
+          <input type="range" id="tr-max" min="1" max="8" step="1" value="6" aria-label="Maximum number of model calls"></label>
+        <div class="btn-row">
+          <button class="btn" id="tr-next">Next step ▸</button>
+          <button class="btn ghost" id="tr-run">Run to the end</button>
+          <button class="btn ghost" id="tr-reset">Reset</button>
+        </div>
+      </div>
+      <div class="trace-wrap">
+        <ol class="trace" id="tr-list" aria-live="polite" aria-label="Agent trace"></ol>
+        <div class="side-panel">
+          <div><h4>Model calls</h4><div id="tr-steps" class="mono">0 / 6</div></div>
+          <div><h4>Memory: the messages sent next time</h4><ul class="mem-list" id="tr-mem"></ul></div>
+          <div><h4>Log (one JSON line per step)</h4><div class="log-box" id="tr-log" tabindex="0" aria-label="Log lines"></div></div>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Status <b id="tr-status">ready</b></span>
+        <span class="stat">Tokens (illustrative) <b id="tr-tokens">0</b></span>
+        <span class="stat">Booking <b id="tr-booking">none</b></span>
+      </div>
+      <p class="challenge" id="ch-trace">Challenge: find the <strong>smallest</strong> max_steps that still lets the agent finish the whole job, and <strong>approve</strong> the booking when it asks. (Count the model calls, not the tool calls.)</p>
+      <figcaption>A scripted simulation of the starter code with Claude. The request: <em>"Plan a 2-day Sylhet trip for 3 friends from Dhaka this Friday. Our budget is ৳6,000 each. What's the weather, what is our total budget in USD, and please book the cheapest morning bus."</em> Try Deny at the booking step, and try max_steps = 2.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-loop">
+      <div class="viz-head"><h3>The loop, as a diagram</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="loop-canvas" aria-label="Diagram of the agent loop. User message goes to a model call. If the model asks for a tool, a side-effect check may ask the human, then the tool runs and its result is added to memory, and the loop returns to the model unless the step limit is reached. If the model asks for no tool, its text is the final answer."></canvas>
+        <span class="viz-hint">Highlights follow the trace above</span>
+      </div>
+      <div class="controls"><div class="chip-row" id="loop-nodes" aria-label="Loop parts"></div></div>
+      <div class="loop-info" id="loop-info" aria-live="polite">Click a part of the loop to see what the code does there.</div>
+      <figcaption>Every agent framework, from the SDK's tool runner to hosted agent platforms, runs some version of this loop. Writing it once by hand means you'll understand what they do for you.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Write the tools as plain functions.</strong> <code>convert_currency</code>, <code>get_weather</code>, <code>calculate_budget</code>, <code>find_buses</code> and <code>book_bus_seat</code> read made-up JSON files and return dicts. When something is wrong (an unknown city, too few seats), they raise <code>ToolError</code> with a message the model can read and act on.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/tools.py">agent/tools.py</a><a class="pill" href="../python/functions.html">Lesson: Functions</a></div>
+        <p class="check"><code>convert_currency(18000, "BDT", "USD")</code> returns <code>150.0</code> at the example rate of ৳120 per dollar.</p></li>
+      <li><strong>Describe them with strict schemas.</strong> The model never sees your Python. It sees a name, a description and a <span class="term" data-def="A JSON description of the inputs a tool takes: their names, types and which are required.">JSON schema</span> for each tool. With <code>"strict": true</code> the API guarantees the model's inputs match the schema exactly. Good descriptions matter: "Use this instead of doing sums yourself" stops the model doing arithmetic in its head.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/tools.py">TOOL_SPECS</a><a class="pill" href="../agents/tool-calling.html">Lesson: Tool Calling</a></div></li>
+      <li><strong>Write the loop.</strong> Call the model with the tools and the messages. If the reply contains <span class="term" data-def="A content block in the model's reply that asks your code to run one tool, with an id, the tool name and its inputs.">tool_use</span> blocks, run each one, and send all the results back in <em>one</em> user message as <span class="term" data-def="The block you send back after running a tool. Its tool_use_id must match the id of the request it answers.">tool_result</span> blocks with matching ids. If the reply has no tool calls, its text is the answer.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/loop.py">TripAgent.ask</a><a class="pill" href="../agents/what-is-an-agent.html">Lesson: What is an Agent?</a></div></li>
+      <li><strong>Add a step limit.</strong> The loop is a <code>for</code> loop over <code>range(max_steps)</code>, not a <code>while True</code>. If the model keeps asking for tools, the agent stops politely and closes the turn with an assistant message, so the history stays valid for the next question. This is the cheapest protection against a runaway bill.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/loop.py">max_steps</a><a class="pill" href="../prod/cost.html">Lesson: Cost Control</a></div></li>
+      <li><strong>Turn errors into results.</strong> A failing tool doesn't crash the agent. Its error message goes back as a <code>tool_result</code> with <code>is_error: true</code>, and the model usually fixes its call on the next step, for example by picking a city that exists.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/loop.py">_run_tool_block</a></div></li>
+      <li><strong>Ask a human before side effects.</strong> Each tool has a <code>needs_confirmation</code> flag. Booking has it, the read-only tools don't. The loop calls <code>confirm(name, args)</code> and only runs the tool on a clear yes. The safe default, <code>deny_all</code>, means a forgotten setting can never spend money. This is <span class="term" data-def="Design where a person must approve an action (paying, sending, deleting) before the AI system carries it out.">human-in-the-loop</span> control.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/cli.py">ask_human</a><a class="pill" href="../evals/guardrails.html">Lesson: Guardrails</a></div></li>
+      <li><strong>Keep memory.</strong> <code>self.messages</code> holds the whole conversation, including tool calls and results, and is resent on every call. That is <span class="term" data-def="What the agent remembers within one conversation: the message history sent to the model on each call.">short-term memory</span>, and it's why "book that bus" works after the agent listed the buses. It also means every step costs more input tokens than the last.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/loop.py">self.messages</a><a class="pill" href="../agents/memory.html">Lesson: Memory</a></div></li>
+      <li><strong>Log every step.</strong> <code>_log()</code> writes one JSON line per model call and per tool call: what ran, its inputs, status, milliseconds and tokens. When a user says "it booked the wrong bus", this <span class="term" data-def="A record of every step an agent took, in order: model calls, tool calls, inputs, outputs and timings.">trace</span> is how you find out why.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/agent/loop.py">TripAgent._log</a><a class="pill" href="../prod/monitoring.html">Lesson: Monitoring</a></div>
+        <p class="check"><code>python -m agent.cli --verbose</code> prints a JSON line for every step.</p></li>
+      <li><strong>Test with a fake model.</strong> <code>FakeClient</code> returns scripted replies, so tests can check that results go back with the right ids, the step limit ends the loop, a declined booking changes nothing, and memory carries over. No key, no cost, under a second.
+        <div class="ms-meta"><a class="pill c1" href="code/agent-assistant/tests/fakes.py">tests/fakes.py</a><a class="pill c1" href="code/agent-assistant/tests/test_loop.py">tests/test_loop.py</a><a class="pill" href="../evals/why-evals.html">Lesson: Test Every Prompt</a></div>
+        <p class="check"><code>pytest -q</code> shows 11 passed.</p></li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: what the model sees, and what it costs</h3>
+      <p>After the first model call, memory holds three messages. Notice how the ids pair up:</p>
+<pre><code>[{"role": "user", "content": "Plan a 2-day Sylhet trip for 3 friends…"},
+ {"role": "assistant", "content": [
+     {"type": "text", "text": "Let me check the weather and buses."},
+     {"type": "tool_use", "id": "toolu_01", "name": "get_weather", "input": {"city": "Sylhet"}},
+     {"type": "tool_use", "id": "toolu_02", "name": "find_buses",
+      "input": {"from_city": "Dhaka", "to_city": "Sylhet"}}]},
+ {"role": "user", "content": [                       # both results in ONE message
+     {"type": "tool_result", "tool_use_id": "toolu_01", "content": "{\"city\": \"Sylhet\", …}"},
+     {"type": "tool_result", "tool_use_id": "toolu_02", "content": "{\"buses\": […]}"}]}]</code></pre>
+      <p>Because memory is resent each time, input grows with every call. Illustrative token counts for this trip, at the starter code's example prices for Claude Opus 5.5 ($4 input / $20 output per million tokens):</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model call</th><th>Input tokens</th><th>Output tokens</th></tr></thead>
+        <tbody>
+          <tr><td>1 · weather + buses</td><td>1,200</td><td>120</td></tr>
+          <tr><td>2 · budget + currency</td><td>1,650</td><td>160</td></tr>
+          <tr><td>3 · book the bus</td><td>2,050</td><td>90</td></tr>
+          <tr><td>4 · final answer</td><td>2,300</td><td>230</td></tr>
+          <tr><td><strong>Total</strong></td><td><strong>7,200</strong></td><td><strong>600</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Input: 7,200 × $4 ÷ 1,000,000 = $0.0288. Output: 600 × $20 ÷ 1,000,000 = $0.012. Total ≈ <strong>$0.04</strong> for the whole trip plan, about ৳5 at an example rate of ৳120 per dollar. A step limit of 8 caps the worst case at roughly double that.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"The model runs the tools."</strong> It doesn't. The model only <em>asks</em> for a tool by writing a tool_use block. <strong>Your code</strong> decides whether to run it, runs it, and reports back. That's exactly why you can put a confirmation step, a permission check or a log line in between.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Edge cases the loop handles</h3>
+      <p><strong>Parallel calls.</strong> One reply may hold several tool_use blocks. Run them all, then return all results in a single user message. Splitting them across messages teaches the model to stop calling tools in parallel.</p>
+      <p><strong>Stop reasons.</strong> <code>tool_use</code> means run tools; <code>end_turn</code> means finished; <code>refusal</code> means a safety classifier declined (the starter code sets server-side <code>fallbacks</code> so a decline is first retried on another model, and returns a polite message if it is still declined). Always append the model's <em>whole</em> <code>content</code> to memory, including thinking blocks, not just its text.</p>
+      <p><strong>Why not trim memory?</strong> Cutting old messages out of the middle of a conversation can break the pairing of tool calls and results, and changes the prompt the model's earlier reasoning was tied to. The safe options are to start a new conversation (<code>reset()</code>) or to summarise old turns into a fresh one.</p>
+      <p><strong>Schemas as a contract.</strong> Strict mode needs <code>"additionalProperties": false</code> and every property in <code>"required"</code>. The test <code>test_every_spec_has_a_function_and_a_strict_schema</code> checks this, so a new tool can't quietly break the rule.</p>
+      <p><strong>Shortcuts.</strong> The Anthropic SDK has a beta tool runner that writes this loop for you, with hooks for approval steps. Hosted agent platforms run the loop and a sandbox for you. Both are good choices once you know what the loop is doing.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Airline and bus booking assistants, banking bots that check a balance before suggesting a transfer, coding agents that read files and run tests, and customer-service agents that look up an order before replying. In every serious one, anything that moves money or sends a message needs a person's approval, and every step is logged.</p>
+    </div>
+
+    <details class="code"><summary>For coders: the loop, with its guard rails (agent/loop.py)</summary>
+<pre><code>def ask(self, user_text: str) -> str:
+    self.messages.append({"role": "user", "content": user_text})          # memory
+    for step in range(1, self.max_steps + 1):                              # step limit
+        response = self._call_model()
+        self.messages.append({"role": "assistant", "content": response.content})
+        tool_blocks = [b for b in response.content if b.type == "tool_use"]
+        self._log(kind="model", step=step, stop_reason=response.stop_reason,
+                  tools=[b.name for b in tool_blocks])                     # logging
+        if response.stop_reason == "refusal":
+            return "Sorry, I can't help with that request."
+        if not tool_blocks:                                                 # final answer
+            return "".join(b.text for b in response.content if b.type == "text").strip()
+        results = [self._run_tool_block(b) for b in tool_blocks]           # confirmation inside
+        self.messages.append({"role": "user", "content": results})        # all results, one message
+    note = f"I stopped after {self.max_steps} steps without finishing."
+    self.messages.append({"role": "assistant", "content": note})          # keep history valid
+    return note
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>The model's reply contains two tool_use blocks. What should your code send back?</p>
+        <div class="opts">
+          <button class="opt">Two separate user messages, one result each.</button>
+          <button class="opt">One user message with both tool_result blocks, each with the matching tool_use_id.</button>
+          <button class="opt">Only the result of the first tool.</button>
+          <button class="opt">Nothing: the model ran the tools itself.</button>
+        </div>
+        <p class="explain">All results go back together in one user message, each matched to its request by id. Splitting them works less well, and the model never runs tools itself.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which tool in this project needs human confirmation?</p>
+        <div class="opts">
+          <button class="opt">get_weather</button>
+          <button class="opt">convert_currency</button>
+          <button class="opt">find_buses</button>
+          <button class="opt">book_bus_seat</button>
+        </div>
+        <p class="explain">Only booking has a side effect (it would spend money and use seats). Reading weather, rates or timetables changes nothing, so asking each time would just annoy the user.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>A tool raises "No forecast for 'Sylet'". What does the starter code do?</p>
+        <div class="opts">
+          <button class="opt">Sends the message back as a tool_result with is_error: true, so the model can fix the spelling and try again.</button>
+          <button class="opt">Crashes, so a developer notices.</button>
+          <button class="opt">Silently returns an empty forecast.</button>
+        </div>
+        <p class="explain">Errors are information. The model reads "Known cities: Dhaka, Sylhet…" and corrects itself on the next step. A crash would lose the whole conversation; a silent empty result would invite the model to make up weather.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Why is the loop <code>for step in range(max_steps)</code> instead of <code>while True</code>?</p>
+        <div class="opts">
+          <button class="opt">for loops are faster in Python.</button>
+          <button class="opt">The API rejects more than 8 calls.</button>
+          <button class="opt">So the agent always stops, even if the model keeps asking for tools, which caps time and cost.</button>
+          <button class="opt">So the model thinks less.</button>
+        </div>
+        <p class="explain">A model can get stuck, for example calling the same failing tool again and again. The step limit guarantees an end and a maximum bill.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Each model call resends the whole conversation. What's the effect?</p>
+        <div class="opts">
+          <button class="opt">The model gets slower at maths.</button>
+          <button class="opt">The agent remembers earlier steps, but each call uses more input tokens than the one before.</button>
+          <button class="opt">Nothing, because the API remembers for you.</button>
+          <button class="opt">The tools run twice.</button>
+        </div>
+        <p class="explain">Memory is just the message list. Resending it is what lets "book that bus" work, and it's also why long conversations get more expensive per step.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>An agent is a loop: <strong>model call → run requested tools → send results back</strong>, until the model answers without a tool.</li>
+        <li>The model only <em>asks</em> for tools. <strong>Your code runs them</strong>, so your code can check, log and refuse.</li>
+        <li>Four guard rails: <strong>max_steps</strong>, <strong>a log line per step</strong>, <strong>memory</strong> in the message list, and <strong>human confirmation</strong> before side effects.</li>
+        <li>Tool errors go back as <code>is_error</code> results the model can recover from.</li>
+        <li>A scripted fake client lets you <strong>test the loop without an API key</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

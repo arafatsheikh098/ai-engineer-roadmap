@@ -1,0 +1,4 @@
+anthropic>=1.0      # a recent release: the code uses output_config, strict tools and server-side fallbacks
+
+# Tests
+pytest>=8.0

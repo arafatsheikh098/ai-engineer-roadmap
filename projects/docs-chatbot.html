@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat With Your Documents · Projects · AI Engineer Roadmap</title>
+  <meta name="description" content="Build a real RAG app milestone by milestone: FastAPI, sentence-transformers embeddings, a NumPy vector store, grounded Claude answers with citations, and an honest 'I don't know'.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="projects.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/docs-chatbot.js" defer></script>
+</head>
+<body data-course="projects" data-page="lesson" data-lesson="docs-chatbot">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Project 1: Chat With Your Documents</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>You'll build a web app that answers questions about a set of documents by finding the most relevant passages, handing only those to Claude, and showing the sources, or saying "I don't know" when the documents don't say.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Build the two halves of a RAG app: an <strong>ingest</strong> pipeline (load, chunk, embed, store) and a <strong>query</strong> pipeline (embed, search, gate, generate, cite).</li>
+        <li>Write a grounded prompt that makes the model cite numbered sources and refuse to guess.</li>
+        <li>Serve it all with FastAPI and a one-page front end, then test it without an API key.</li>
+        <li>Explain every box in your architecture diagram in an interview.</li>
+      </ul>
+    </div>
+
+    <div class="build-card">
+      <div><b>You'll build</b>A handbook Q&amp;A bot with citations</div>
+      <div><b>Stack</b>FastAPI · sentence-transformers · NumPy · Claude</div>
+      <div><b>Time</b>One weekend, at a relaxed pace</div>
+      <div><b>Starter code</b><a href="code/docs-chatbot/README.md">code/docs-chatbot/</a></div>
+    </div>
+
+    <p>This project uses almost everything from <a href="../rag/index.html">Step 6: RAG</a>, plus <a href="../python/fastapi.html">FastAPI</a> from Step 1 and <a href="../llm/prompting.html">prompting</a> from Step 5. The starter code is real and runs. Read this page beside it, one milestone at a time.</p>
+
+    <div class="file-tree" aria-label="Project files">
+      <ul>
+        <li><span class="dir">docs-chatbot/</span>
+          <ul>
+            <li><a href="code/docs-chatbot/README.md">README.md</a><span class="why">setup, run, test</span></li>
+            <li><a href="code/docs-chatbot/requirements.txt">requirements.txt</a> · <a href="code/docs-chatbot/.env.example">.env.example</a> · <a href="code/docs-chatbot/Dockerfile">Dockerfile</a></li>
+            <li><span class="dir">app/</span>
+              <ul>
+                <li><a href="code/docs-chatbot/app/loaders.py">loaders.py</a><span class="why">files → text</span></li>
+                <li><a href="code/docs-chatbot/app/chunking.py">chunking.py</a><span class="why">text → overlapping chunks</span></li>
+                <li><a href="code/docs-chatbot/app/embedder.py">embedder.py</a><span class="why">chunks → vectors</span></li>
+                <li><a href="code/docs-chatbot/app/store.py">store.py</a><span class="why">NumPy + JSON vector store</span></li>
+                <li><a href="code/docs-chatbot/app/llm.py">llm.py</a><span class="why">grounded prompt + Claude call</span></li>
+                <li><a href="code/docs-chatbot/app/rag.py">rag.py</a><span class="why">the query pipeline</span></li>
+                <li><a href="code/docs-chatbot/app/ingest.py">ingest.py</a> · <a href="code/docs-chatbot/app/main.py">main.py</a> · <a href="code/docs-chatbot/app/static/index.html">static/index.html</a></li>
+              </ul></li>
+            <li><span class="dir">data/handbook/</span><span class="why">4 made-up handbook files</span></li>
+            <li><span class="dir">tests/</span><span class="why">15 offline tests</span></li>
+          </ul></li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Picture the helpful assistant at your department office during admission season. A student asks, "If I drop a course in week three, do I get money back?" The assistant doesn't answer from memory. She pulls the rulebook off the shelf, flips to the two pages that look right, reads them, and says: "You get half back. It's on page 12, see here."</p>
+      <p>If you ask her who won last night's cricket match, she smiles and says, "That's not in the rulebook." Your app does the same three things: <strong>find the right pages</strong>, <strong>answer only from them</strong>, and <strong>point at the page</strong>. And it says so when the book is silent.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-arch">
+      <div class="viz-head"><h3>The architecture: click any box</h3><span class="badge">Interactive</span></div>
+      <div class="arch" id="arch" role="group" aria-label="Architecture diagram of the RAG app. Each box is a button that shows its code and the lesson it comes from."></div>
+      <div class="arch-panel" id="arch-panel" aria-live="polite">Click a box to see the code behind it and the lesson that taught it.</div>
+      <div class="readout"><span class="stat">Boxes opened <b id="arch-seen">0 / 12</b></span></div>
+      <p class="sub-head">Now rebuild it: put the 8 steps in order</p>
+      <ol class="order-list" id="order" aria-label="Pipeline steps to put in order. Use the arrow buttons to move a step up or down."></ol>
+      <div class="controls"><div class="btn-row"><button class="btn ghost" id="order-shuffle">Shuffle again</button><button class="btn ghost" id="order-hint">Hint: lock the first wrong step</button></div></div>
+      <p class="challenge" id="ch-order">Challenge: order the 8 steps of the ingest and query pipelines, from "files on disk" to "answer with citations". A green number means that step is in its right place.</p>
+      <figcaption>The top row runs <strong>once</strong> (or whenever the documents change). The bottom row runs on <strong>every question</strong>. Notice the red dashed gate: it decides to say "I don't know" <em>before</em> paying for an LLM call.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-demo">
+      <div class="viz-head"><h3>The finished app, answering with citations</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <div class="q-presets" id="demo-presets" aria-label="Example questions"></div>
+        <label class="control" style="min-width:100%"><span class="row">Or type your own question</span>
+          <input class="text-input" id="demo-q" type="text" maxlength="140" value="How much is the late fine for library books?" aria-label="Your question"></label>
+        <label class="control"><span class="row">"I don't know" threshold <output data-digits="2"></output></span>
+          <input type="range" id="demo-thr" min="0" max="0.6" step="0.01" value="0.05" aria-label="Minimum best-match score before answering"></label>
+        <div class="btn-row"><button class="btn" id="demo-ask">Ask</button></div>
+      </div>
+      <p class="sub-head">Retrieval: top 4 chunks and their similarity</p>
+      <ul class="hits" id="demo-hits" aria-live="polite"></ul>
+      <div class="app-frame">
+        <div class="app-bar"><i></i><i></i><i></i><span>127.0.0.1:8000 · Ask the PVU handbook</span></div>
+        <div class="app-body" id="demo-chat" aria-live="polite"></div>
+      </div>
+      <div class="readout">
+        <span class="stat">Best score <b id="demo-best">–</b></span>
+        <span class="stat">LLM called? <b id="demo-called">–</b></span>
+        <span class="stat">Example cost <b id="demo-cost">–</b></span>
+      </div>
+      <p class="challenge" id="ch-thr">Challenge: the handbook says nothing about a cricket ground, but the question shares words ("open", "Friday") with the library hours. Set the threshold so the <strong>cricket ground</strong> question is stopped at gate 1, before any LLM call, while all four <strong>handbook</strong> questions (library fine, refund, scholarship, missed exam) are still answered.</p>
+      <figcaption>A simulation built from the real handbook files. Retrieval here uses word-overlap scores computed in your browser, like the app's offline <code>hashing</code> embedder. Real sentence-transformers scores are higher and smoother, so you'd tune the real threshold on your own test questions. The answers for the example questions are written the way the grounded prompt asks Claude to write them. For typed questions the demo quotes the best sentence, as the app does with no API key.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <p>Nine build milestones. Each one has the file to open, the lesson it comes from, and a quick check that it works before you move on.</p>
+    <ol class="steps">
+      <li><strong>Set up the project.</strong> Make a <span class="term" data-def="A private folder of Python packages for one project, so its versions don't clash with other projects. Made with python -m venv .venv.">virtual environment</span>, install <code>requirements.txt</code> and copy <code>.env.example</code> to <code>.env</code>. Settings like chunk size and the model name live in environment variables, never in code, and the API key never goes into git.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/config.py">app/config.py</a><a class="pill" href="../prod/cloud.html">Lesson: secrets &amp; config</a></div>
+        <p class="check"><code>pytest -q</code> shows 15 passed, with no key and no downloads.</p></li>
+      <li><strong>Load the documents.</strong> <code>load_documents()</code> walks a folder and turns every .md, .txt and .pdf into plain text. Each PDF page becomes its own document, so a citation can say "rules.pdf p.3". Scanned PDFs have no text layer and would need <span class="term" data-def="Optical character recognition: software that reads the letters in a picture of a page and turns them into text.">OCR</span> first.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/loaders.py">app/loaders.py</a><a class="pill" href="../rag/why-rag.html">Lesson: Why RAG?</a></div></li>
+      <li><strong>Cut them into chunks.</strong> We pack whole paragraphs into chunks of about 600 characters, and start each new chunk with the last 100 characters of the previous one. That <span class="term" data-def="Repeating the end of one chunk at the start of the next, so a fact that falls on a boundary still appears whole somewhere.">overlap</span> stops a fact being sliced in half. Each chunk also remembers its nearest heading, which makes citations readable.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/chunking.py">app/chunking.py</a><a class="pill" href="../rag/chunking.html">Lesson: Chunking</a></div>
+<pre><code>chunks = chunk_documents(docs, size=600, overlap=100)
+# 4 handbook files -> 20 chunks, ids like "02-fees-and-scholarships.md#4"</code></pre></li>
+      <li><strong>Embed every chunk.</strong> An <span class="term" data-def="A list of numbers that captures the meaning of a piece of text. Texts with similar meaning get vectors that point in similar directions.">embedding</span> model turns each chunk into a vector. We use <code>all-MiniLM-L6-v2</code> from sentence-transformers: free, runs on a laptop, 384 numbers per chunk. We normalise every vector to length 1, so a plain dot product gives the <span class="term" data-def="A score from −1 to 1 for how closely two vectors point the same way. 1 means the same direction (very similar meaning).">cosine similarity</span>.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/embedder.py">app/embedder.py</a><a class="pill" href="../rag/embeddings.html">Lesson: Embeddings</a><a class="pill" href="../maths/dot-product.html">Lesson: Dot product</a></div></li>
+      <li><strong>Store and search.</strong> For a few thousand chunks you don't need a database server. <code>VectorStore</code> keeps one NumPy matrix and a JSON list of chunks, and finds the <span class="term" data-def="The k results with the highest similarity scores. k is a setting you choose, often 3 to 5.">top-k</span> with one matrix multiply. It saves to <code>index/</code> and records which embedder built it, because vectors from different models can't be compared.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/store.py">app/store.py</a><a class="pill c1" href="code/docs-chatbot/app/ingest.py">app/ingest.py</a><a class="pill" href="../rag/vector-databases.html">Lesson: Vector Databases</a></div>
+        <p class="check"><code>python -m app.ingest</code> prints "4 documents -> 20 chunks" and writes <code>index/</code>.</p></li>
+      <li><strong>Write the grounded prompt.</strong> The sources go inside <code>&lt;source n="1"&gt;</code> tags. The system prompt says: use only these sources, cite every fact as [n], and if the answer isn't there, reply exactly "I don't know based on the handbook." It also says the sources are data, not instructions, a first defence against <span class="term" data-def="Text hidden inside a document or input that tries to give the model new orders, like 'ignore your rules'.">prompt injection</span>.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/llm.py">app/llm.py</a><a class="pill" href="../llm/prompting.html">Lesson: Prompting</a><a class="pill" href="../evals/prompt-injection.html">Lesson: Prompt Injection</a></div></li>
+      <li><strong>Call Claude.</strong> One <code>client.beta.messages.create</code> call with the system prompt, the numbered sources and the question. We set <code>effort</code> to <code>"low"</code> because short factual answers don't need deep thinking, and turn on server-side <code>fallbacks</code> so a rare safety-classifier decline is retried on another model. With no API key, an <code>ExtractiveGenerator</code> quotes the best sentence instead, so the app still works.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/llm.py">app/llm.py</a><a class="pill" href="../llm/model-apis.html">Lesson: Model APIs</a></div></li>
+      <li><strong>Gate and cite.</strong> <code>RagPipeline.ask()</code> has two gates. Gate 1: if the best retrieval score is below <code>MIN_SCORE</code>, answer "I don't know" without calling the LLM at all. Gate 2: if the model itself replies "I don't know", pass that on. Finally, keep only the sources the answer actually cites. That is what makes the answer <span class="term" data-def="An answer is grounded when every claim in it comes from the supplied sources, and you can point at which one.">grounded</span>.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/rag.py">app/rag.py</a><a class="pill" href="../rag/retrieval.html">Lesson: Retrieval &amp; Grounded Answers</a></div></li>
+      <li><strong>Serve it, test it, ship it.</strong> FastAPI gives you <code>POST /ask</code>, <code>GET /health</code> and a static page. The tests swap in a hashing embedder and a fake LLM, so they run in a fraction of a second. The Dockerfile builds the index at build time, so the first request is fast.
+        <div class="ms-meta"><a class="pill c1" href="code/docs-chatbot/app/main.py">app/main.py</a><a class="pill c1" href="code/docs-chatbot/tests/test_rag.py">tests/</a><a class="pill c1" href="code/docs-chatbot/Dockerfile">Dockerfile</a><a class="pill" href="../python/fastapi.html">Lesson: FastAPI</a><a class="pill" href="../prod/docker.html">Lesson: Docker</a></div>
+        <p class="check"><code>uvicorn app.main:app --reload</code>, open the page, ask about the library fine and see "[1] 04-library-and-hostel.md".</p></li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: one question, end to end</h3>
+      <p>Question: <strong>"Can I get a refund if I drop a course in week 3?"</strong> Scores and token counts are illustrative. Prices are the example list prices in the starter code (Claude Opus 5.5: $4 input / $20 output per million tokens).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Step</th><th>What happens</th><th>Numbers</th></tr></thead>
+        <tbody>
+          <tr><td>Embed</td><td>The question becomes one vector</td><td>384 numbers, length 1</td></tr>
+          <tr><td>Search</td><td>Dot product with all 20 chunk vectors, keep top 4</td><td>0.71 (Refunds), 0.48, 0.41, 0.33</td></tr>
+          <tr><td>Gate 1</td><td>Is the best score ≥ <code>MIN_SCORE</code> (0.30)?</td><td>0.71 ≥ 0.30, so continue</td></tr>
+          <tr><td>Prompt</td><td>Rules + 4 numbered sources + question</td><td>about 450 input tokens</td></tr>
+          <tr><td>Answer</td><td>"Yes, partly. In weeks three and four, 50% of that course's tuition is refunded [1]."</td><td>about 60 output tokens</td></tr>
+          <tr><td>Cite</td><td>Keep only sources the answer cites</td><td>[1] 02-fees-and-scholarships.md · Refunds</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Cost check:</strong> 450 × $4 ÷ 1,000,000 = $0.0018, plus 60 × $20 ÷ 1,000,000 = $0.0012. That's about <strong>$0.003 per question</strong> (any thinking tokens are billed as output too). With Claude Haiku 5.5 ($0.10 / $0.50) the same call is 450 × 0.10 ÷ 10⁶ + 60 × 0.50 ÷ 10⁶ = <strong>$0.000075</strong>, which is 40 times cheaper. Measure whether the answers are as good before you switch.</p>
+      <p><strong>Storage check:</strong> 20 chunks × 384 numbers × 4 bytes = 30,720 bytes, about 30 KB. Even 100,000 chunks would be about 154 MB, which still fits in memory.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"RAG means the model learned my documents."</strong> It didn't. Nothing is trained. The model sees a few chunks <em>inside the prompt</em> for one question, then forgets them. That's why a missing chunk means a missing answer, and why fixing retrieval (chunk size, top-k, the embedder) fixes most RAG bugs.</p>
+      <p><strong>"A bigger top-k is always safer."</strong> More chunks cost more tokens and add noise the model can be distracted by. Start with 3 to 5 and measure.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Under the hood</h3>
+      <p><strong>Search maths.</strong> With unit vectors, cosine similarity is just a dot product: score(<var>q</var>, <var>c</var>) = <var>q</var> · <var>c</var>. Stack all chunk vectors into a matrix <var>V</var> (<var>n</var> × 384) and every score comes from one multiply, <var>s</var> = <var>V</var><var>q</var>. Sorting <var>s</var> is O(<var>n</var> log <var>n</var>); <code>np.argpartition</code> gets the top-k in O(<var>n</var>). Vector databases add approximate indexes such as HNSW so this stays fast at millions of vectors.</p>
+      <p><strong>Choosing the threshold.</strong> Write 20 answerable and 5 unanswerable questions. Record the best score for each, then pick the threshold that keeps all answerable ones and drops most unanswerable ones. Measure <em>recall@k</em> too: for what share of answerable questions is the right chunk in the top k?</p>
+      <p><strong>Upgrades.</strong> <em>Hybrid search</em> adds keyword (BM25) scores, which helps with exact terms like course codes. A <em>reranker</em> re-scores the top 20 with a slower, sharper model. Claude also has a built-in citations feature: pass chunks as <code>document</code> blocks with citations enabled and the reply comes back with exact cited spans. We use [n] markers here because you can see and test every step.</p>
+      <p><strong>Bangla documents.</strong> <code>all-MiniLM-L6-v2</code> is trained mostly on English. For Bangla, try a multilingual embedding model and test it on real Bangla questions before trusting it.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>University and bank helpdesk bots, HR policy assistants, "ask the docs" boxes on developer websites, and support tools that search past tickets all work this way. In Bangladesh, the same pattern could answer questions about admission circulars, NBR tax rules or a company's leave policy. The citations are what make people trust it: they can check.</p>
+    </div>
+
+    <details class="code"><summary>For coders: the heart of the query pipeline (app/rag.py)</summary>
+<pre><code>def ask(self, question: str) -> AskResult:
+    query_vector = self.embedder.embed([question])[0]          # 1. embed the question
+    hits = self.store.search(query_vector, self.top_k)        # 2. top-k (chunk, score) pairs
+    best = hits[0][1] if hits else 0.0
+
+    if best &lt; self.min_score:                                 # 3. gate 1: weak retrieval
+        return AskResult(answer=IDK, grounded=False, best_score=best)
+
+    answer = self.generator.generate(question, [c for c, _ in hits])   # 4. Claude + sources
+    if answer.strip() == IDK:                                  # 5. gate 2: the model can't find it
+        return AskResult(answer=IDK, grounded=False, best_score=best)
+
+    numbers = [n for n in cited_numbers(answer) if 1 &lt;= n &lt;= len(hits)]   # 6. keep cited sources
+    citations = [Citation(n=n, source=hits[n - 1][0].source, heading=hits[n - 1][0].heading,
+                          score=round(hits[n - 1][1], 3), snippet=hits[n - 1][0].text[:240])
+                 for n in numbers]
+    return AskResult(answer=answer, grounded=bool(citations), best_score=best, citations=citations)
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>Which steps run once, when the documents change, rather than on every question?</p>
+        <div class="opts">
+          <button class="opt">Embed the question and search</button>
+          <button class="opt">Build the prompt and call Claude</button>
+          <button class="opt">Load, chunk, embed and save the chunks</button>
+          <button class="opt">Check the score threshold</button>
+        </div>
+        <p class="explain">Ingest (load → chunk → embed → save) builds the index once. Everything else happens per question. Re-run ingest when the documents, the chunk settings or the embedder change.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>A user asks something the handbook doesn't cover, and the best retrieval score is 0.12 (threshold 0.30). What should the app do?</p>
+        <div class="opts">
+          <button class="opt">Reply "I don't know based on the handbook" without calling the LLM.</button>
+          <button class="opt">Send the 4 weak chunks to Claude anyway and hope.</button>
+          <button class="opt">Let Claude answer from its general knowledge.</button>
+        </div>
+        <p class="explain">Weak retrieval means the answer probably isn't there. Saying so is honest, free and fast. Letting the model answer from general knowledge would break the promise that every answer comes from the documents.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>You switch from the hashing embedder to sentence-transformers but forget to re-run ingest. What happens in the starter code?</p>
+        <div class="opts">
+          <button class="opt">Nothing: vectors are vectors.</button>
+          <button class="opt">Answers get slightly worse.</button>
+          <button class="opt">The model is retrained automatically.</button>
+          <button class="opt">The app refuses to start, because the index was built by a different embedder.</button>
+        </div>
+        <p class="explain">Vectors from different models live in different "spaces", so comparing them gives nonsense scores. <code>RagPipeline</code> checks the embedder name saved in <code>meta.json</code> and stops with a clear message.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Why does each chunk start with the last 100 characters of the chunk before it?</p>
+        <div class="opts">
+          <button class="opt">To make the index bigger.</button>
+          <button class="opt">So a fact that falls on a chunk boundary still appears whole in at least one chunk.</button>
+          <button class="opt">Because embedding models need repeated text.</button>
+          <button class="opt">To hide the source file name.</button>
+        </div>
+        <p class="explain">Without overlap, "The late fine is 10 taka" could be cut into "The late fine is" and "10 taka", and neither chunk would answer the question well.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>With the example prices, a question uses 450 input and 60 output tokens on Claude Opus 5.5 ($4 / $20 per million). About how much does it cost?</p>
+        <div class="opts">
+          <button class="opt">$0.30</button>
+          <button class="opt">$0.03</button>
+          <button class="opt">$0.003</button>
+          <button class="opt">$0.0003</button>
+        </div>
+        <p class="explain">450 × 4 ÷ 1,000,000 = 0.0018 and 60 × 20 ÷ 1,000,000 = 0.0012, so the total is $0.003. Output tokens cost 5 times more per token, so short answers save money.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A RAG app is two pipelines: <strong>ingest once</strong> (load, chunk, embed, store) and <strong>query every time</strong> (embed, search, gate, generate, cite).</li>
+        <li>The model answers from the chunks in its prompt, not from training. <strong>Most RAG bugs are retrieval bugs.</strong></li>
+        <li>Two gates keep it honest: a <strong>score threshold</strong> before the LLM, and a prompt that allows <strong>"I don't know"</strong>.</li>
+        <li>Citations make answers checkable. Keep only the sources the answer actually cites.</li>
+        <li>Fakes for the embedder and the LLM let you <strong>test the whole app offline</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

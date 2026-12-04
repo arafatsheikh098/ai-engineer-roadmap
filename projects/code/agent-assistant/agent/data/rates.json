@@ -1,0 +1,5 @@
+{
+  "note": "Fixed EXAMPLE rates for learning only. Not real exchange rates.",
+  "base": "BDT",
+  "bdt_per_unit": {"BDT": 1.0, "USD": 120.0, "EUR": 130.0, "GBP": 152.0, "INR": 1.4, "MYR": 27.0}
+}

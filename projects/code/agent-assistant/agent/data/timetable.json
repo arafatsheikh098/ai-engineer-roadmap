@@ -1,0 +1,22 @@
+{
+  "note": "Made-up bus operators and times for learning only.",
+  "routes": {
+    "Dhaka-Sylhet": [
+      {"bus_id": "PX-101", "operator": "Padma Express", "depart": "06:30", "arrive": "12:30", "ac": false, "fare_bdt": 650, "seats_left": 9},
+      {"bus_id": "MT-205", "operator": "Meghna Travels", "depart": "08:00", "arrive": "13:45", "ac": true, "fare_bdt": 1200, "seats_left": 4},
+      {"bus_id": "SC-330", "operator": "Shapla Coach", "depart": "14:00", "arrive": "20:00", "ac": false, "fare_bdt": 700, "seats_left": 15},
+      {"bus_id": "PX-109", "operator": "Padma Express", "depart": "23:00", "arrive": "05:00", "ac": true, "fare_bdt": 1100, "seats_left": 2}
+    ],
+    "Dhaka-Cox's Bazar": [
+      {"bus_id": "SC-510", "operator": "Shapla Coach", "depart": "07:00", "arrive": "17:30", "ac": false, "fare_bdt": 1000, "seats_left": 11},
+      {"bus_id": "MT-520", "operator": "Meghna Travels", "depart": "22:30", "arrive": "08:30", "ac": true, "fare_bdt": 2200, "seats_left": 6}
+    ],
+    "Dhaka-Chattogram": [
+      {"bus_id": "PX-201", "operator": "Padma Express", "depart": "07:15", "arrive": "13:00", "ac": false, "fare_bdt": 680, "seats_left": 20},
+      {"bus_id": "MT-240", "operator": "Meghna Travels", "depart": "15:00", "arrive": "21:00", "ac": true, "fare_bdt": 1250, "seats_left": 3}
+    ],
+    "Chattogram-Cox's Bazar": [
+      {"bus_id": "SC-610", "operator": "Shapla Coach", "depart": "09:00", "arrive": "13:00", "ac": false, "fare_bdt": 450, "seats_left": 18}
+    ]
+  }
+}

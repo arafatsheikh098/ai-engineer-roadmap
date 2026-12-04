@@ -1,0 +1,16 @@
+# Web service
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+
+# Retrieval
+numpy>=1.26
+sentence-transformers>=3.0      # downloads a ~90 MB model the first time (skip with EMBEDDING_BACKEND=hashing)
+pypdf>=4.0                      # only needed if you add PDF files
+
+# LLM (only used when ANTHROPIC_API_KEY is set)
+anthropic>=1.0                  # a recent release: the code uses output_config and server-side fallbacks
+
+# Tests
+pytest>=8.0
+httpx>=0.27                     # FastAPI's TestClient needs it

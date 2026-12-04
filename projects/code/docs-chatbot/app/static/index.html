@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handbook chatbot</title>
+  <style>
+    :root { --bg:#f7f7f4; --card:#fff; --ink:#1d1d1b; --muted:#6b6b64; --line:#e2e0d8; --accent:#0e7490; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#121311; --card:#1b1c1a; --ink:#ecebe6; --muted:#9a998f; --line:#2f302c; --accent:#36c5e0; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+    button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    .msg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+    .q { font-weight: 600; }
+    .idk { border-left: 4px solid #d64545; }
+    .cite { font-size: .85rem; color: var(--muted); border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; }
+    .cite b { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ask the PVU handbook</h1>
+  <p style="color:var(--muted)">Answers come only from the handbook files, with sources. If the handbook doesn't say, the bot says so.</p>
+  <form id="ask-form">
+    <input id="q" value="How much is the late fee for library books?" aria-label="Your question" autocomplete="off">
+    <button id="send">Ask</button>
+  </form>
+  <div id="log" aria-live="polite"></div>
+</main>
+<script>
+  const form = document.getElementById("ask-form"), input = document.getElementById("q");
+  const button = document.getElementById("send"), log = document.getElementById("log");
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (question.length < 3) return;
+    button.disabled = true;
+    const card = el("div", "msg");
+    card.append(el("div", "q", question), el("div", "", "Thinking…"));
+    log.prepend(card);
+    try {
+      const res = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.statusText);
+      card.lastChild.textContent = data.answer;            // textContent, never innerHTML: model output is untrusted
+      if (!data.grounded) card.classList.add("idk");
+      for (const c of data.citations) {
+        const line = el("div", "cite");
+        line.append(el("b", "", `[${c.n}] ${c.source}`), ` · ${c.heading} · score ${c.score.toFixed(2)}`);
+        card.append(line);
+      }
+    } catch (err) {
+      card.lastChild.textContent = "Error: " + err.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
