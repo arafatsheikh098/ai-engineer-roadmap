@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What is an Agent? · Agents · AI Engineer Roadmap</title>
+  <meta name="description" content="Step through a simulated AI agent planning a Dhaka to Cox's Bazar trip: think, call a tool, look at the result, repeat. See why every agent needs a stop rule, and when a simple LLM call or workflow is the better choice.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔄</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="agents.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/what-is-an-agent.js" defer></script>
+</head>
+<body data-course="agents" data-page="lesson" data-lesson="what-is-an-agent">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>What is an Agent?</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>An agent is an LLM running in a loop: it decides which tool to use next, reads the result, and repeats until the job is done or a stop rule ends it.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Tell a plain chatbot, a fixed workflow and an agent apart, and say who decides the steps in each.</li>
+        <li>Trace the agent loop (think → act → observe → repeat → answer) one turn at a time.</li>
+        <li>Explain why every agent needs a stop rule, and pick a sensible step limit.</li>
+        <li>Spot tasks that should <em>not</em> be agents, because a single call or a workflow is cheaper and safer.</li>
+      </ul>
+    </div>
+
+    <p>In the <a href="../llm/index.html">LLM module</a> you sent a prompt and got text back. In <a href="../rag/index.html">RAG</a> your code fetched documents first. Both times, <strong>your code</strong> decided every step. An agent hands some of those decisions to the model.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You ask your cousin Tanvir to sort out a weekend trip from Dhaka to Cox's Bazar for you and a friend. He doesn't answer straight from memory. He thinks "first, buses", calls the bus counter, listens, then thinks "now the weather", checks his phone, then adds up the costs on a calculator. Each answer changes what he does next. When he has enough, he calls you back with a plan.</p>
+      <p>A sensible cousin also knows when to give up. If every bus is sold out, he doesn't ring the same counter fifty times. After a few tries he calls you: "Friday is full. Shall I look at Saturday?" That <strong>loop plus a stop rule</strong> is exactly what an agent is.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-loop">
+      <div class="viz-head"><h3>Step through an agent's loop</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:220px"><span class="row">Task for the travel helper</span>
+          <select id="loop-task" aria-label="Choose the agent's task">
+            <option value="happy">Plan a Friday trip for 2, budget ৳15,000</option>
+            <option value="sold">Eid Friday trip (every bus is sold out)</option>
+          </select></label>
+        <label class="control"><span class="row">Max steps (stop rule) <output id="loop-max-out" data-manual>8</output></span>
+          <input type="range" id="loop-max" min="1" max="16" step="1" value="8" aria-label="Maximum number of model turns before your code stops the agent. The far right means no limit."></label>
+        <div class="btn-row">
+          <button class="btn" id="loop-step">Step ▸</button>
+          <button class="btn ghost" id="loop-run">Run ▶</button>
+          <button class="btn ghost" id="loop-reset">Reset</button>
+        </div>
+      </div>
+      <div class="viz-stage">
+        <canvas id="loop-canvas" aria-label="The agent loop drawn as a circle of three boxes: Think, Act (call a tool) and Observe (read the result). Two exits lead out of Think: Answer, when the model says it is done, and Stop rule, when your code ends the loop. The current phase is highlighted and the step count is shown in the middle."></canvas>
+      </div>
+      <div class="trace" id="loop-trace" aria-live="polite"></div>
+      <div class="readout">
+        <span class="stat">Model turns <b id="loop-turns">0</b></span>
+        <span class="stat">Tool calls <b id="loop-tools">0</b></span>
+        <span class="stat">Tokens used <b id="loop-tokens">0</b></span>
+        <span class="stat" id="loop-status-stat">Status <b id="loop-status">ready</b></span>
+      </div>
+      <p class="challenge" id="ch-loop"><span>Challenge: find <strong>one max-steps setting</strong> where the normal Friday trip still <strong>finishes with an answer</strong>, <em>and</em> the sold-out Eid trip <strong>stops by itself within 6 model turns</strong>. Run both tasks with the same setting. (Try "no limit" on the sold-out task first to see why this matters.)</span></p>
+      <figcaption>A scripted simulation: the "model" thoughts and tool results are canned, but the loop, the step counter and the stop rule work like real agent code. Token counts are illustrative. Notice that each turn costs more than the last, because the whole conversation so far is sent again every turn.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-dial">
+      <div class="viz-head"><h3>How much should the model decide?</h3><span class="badge">Interactive</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:220px"><span class="row">Job</span>
+          <select id="dial-task" aria-label="Choose a job">
+            <option value="0">Translate a bus-counter notice into Bangla</option>
+            <option value="1">Every night, summarise 200 shop reviews into a report</option>
+            <option value="2">"Cheapest way to Cox's Bazar this weekend?" (live bus, train and weather lookups)</option>
+            <option value="3">Book the cheapest Friday seats and pay with bKash</option>
+          </select></label>
+        <label class="control"><span class="row">Autonomy level <output id="dial-out" data-manual>0</output></span>
+          <input type="range" id="dial" min="0" max="3" step="1" value="0" aria-label="Autonomy level from 0, one LLM call, to 3, an agent that can act with approval"></label>
+        <div class="btn-row"><button class="btn" id="dial-check">Check this choice</button></div>
+      </div>
+      <div class="viz-stage short">
+        <canvas id="dial-canvas" aria-label="A diagram of the chosen design. Level 0: user, one LLM call, reply. Level 1: a fixed chain of steps chosen by your code. Level 2: an agent loop with read-only tools. Level 3: an agent loop that can also book and pay, with a human approval gate before risky actions."></canvas>
+      </div>
+      <div class="meters" id="dial-meters"></div>
+      <div class="verdict" id="dial-verdict" aria-live="polite"></div>
+      <div class="task-ticks" id="dial-ticks" aria-label="Jobs matched so far"></div>
+      <p class="challenge" id="ch-dial"><span>Challenge: for <strong>all four jobs</strong>, choose the <strong>lowest</strong> autonomy level that can still do the job, and press <em>Check</em>. Too little fails; too much works but wastes money and adds risk.</span></p>
+      <figcaption>The bars are rough, relative judgements, not measurements. The pattern is the point: as the model gets more say, the system gets more flexible but less predictable, slower, costlier, and riskier when something goes wrong.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Give the model tools.</strong> Along with the user's request, your code sends a list of <span class="term" data-def="A function your code offers to the model, such as search_buses or get_weather. The model can ask for it to be run; your code actually runs it.">tools</span> it may use, each with a name, a description and the inputs it takes.</li>
+      <li><strong>Think.</strong> The model reads everything so far and decides what to do next. It might write a short plan ("buses first, then weather"). This is the model's own reasoning, not a fixed script.</li>
+      <li><strong>Act.</strong> Instead of a final answer, the model replies with a <span class="term" data-def="A structured request from the model to run one of your tools with specific inputs, for example search_buses(from='Dhaka', to='Cox's Bazar').">tool call</span>: "run <code>search_buses</code> with these inputs". Your code runs the real function.</li>
+      <li><strong>Observe.</strong> Your code adds the tool's result to the conversation as an <span class="term" data-def="The result of a tool call, sent back to the model so it can decide the next step.">observation</span> and calls the model again. The model now knows something new.</li>
+      <li><strong>Repeat.</strong> Think → act → observe goes round again. This repeating cycle is the <span class="term" data-def="The repeating cycle at the heart of every agent: the model thinks, calls a tool, reads the result, and goes round again until it answers or a stop rule fires.">agent loop</span>. Every turn is another paid model call, and the conversation it re-reads keeps growing.</li>
+      <li><strong>Stop.</strong> The loop ends when the model gives a final answer, or when a <span class="term" data-def="A rule in your code that ends the agent loop even if the model hasn't finished: a maximum number of steps, a time or money budget, or a repeated-action check.">stop rule</span> fires: a <span class="term" data-def="The most common stop rule: the maximum number of model turns an agent may take before your code ends the loop.">step limit</span>, a time or cost budget, or "the same failing call three times in a row". The stop rule lives in <strong>your code</strong>, because a confused model can't be trusted to stop itself.</li>
+    </ol>
+
+    <h3>Chatbot, workflow or agent?</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Design</th><th>Who decides the steps?</th><th>Good for</th><th>Watch out for</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Single LLM call</strong> (a plain chatbot turn)</td><td>Nobody: one prompt in, one reply out</td><td>Translate, summarise, classify, draft</td><td>Can't look anything up; may make up facts</td></tr>
+        <tr><td><strong><span class="term" data-def="A fixed sequence of LLM calls and code steps, where your code decides the order. Predictable and easy to test.">Workflow</span></strong></td><td>Your code: the same path every time</td><td>Known, repeatable jobs: "extract, check, format"</td><td>Breaks when the task needs a step you didn't plan</td></tr>
+        <tr><td><strong><span class="term" data-def="An LLM that runs in a loop, choosing its own next action (usually a tool call) based on what it has seen so far, until it finishes or is stopped.">Agent</span></strong></td><td>The model, turn by turn</td><td>Open-ended jobs where the next step depends on what you find</td><td>Cost, slowness, loops, and wrong actions</td></tr>
+      </tbody>
+    </table></div>
+    <p>How much the model decides is its <span class="term" data-def="How much of the decision-making you hand to the model. More autonomy means more flexibility but less predictability and more risk.">autonomy</span>. More autonomy buys flexibility and costs control. A good rule from teams who build these systems: <strong>use the simplest design that does the job</strong>, and only add autonomy when simpler designs fail.</p>
+
+    <div class="example">
+      <h3>✍️ Worked example: what one run costs</h3>
+      <p>The Friday trip above takes 5 model turns: 4 tool calls and 1 final answer. Each turn re-sends the whole conversation, so the input grows. Using the simulation's illustrative numbers (600 input tokens at the start, +250 per turn, and 80 output tokens per turn):</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Turn</th><th>What the model did</th><th>Input tokens</th><th>Output tokens</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>call <code>search_buses</code></td><td>600</td><td>80</td></tr>
+          <tr><td>2</td><td>call <code>get_weather</code></td><td>850</td><td>80</td></tr>
+          <tr><td>3</td><td>call <code>search_hotels</code></td><td>1,100</td><td>80</td></tr>
+          <tr><td>4</td><td>call <code>calculator</code></td><td>1,350</td><td>80</td></tr>
+          <tr><td>5</td><td>final answer</td><td>1,600</td><td>80</td></tr>
+          <tr><td></td><td><strong>Total</strong></td><td><strong>5,500</strong></td><td><strong>400</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>So the whole run uses <strong>5,900 tokens</strong>, about 9 times a single 680-token call. The input column adds up like a staircase: 600 + 850 + 1,100 + 1,350 + 1,600. Now the sold-out task with no limit: by turn 20, one turn alone sends 600 + 19 × 250 = <strong>5,350</strong> input tokens. A runaway agent doesn't just waste money, it wastes it faster every turn.</p>
+      <p><strong>The budget check, by hand.</strong> 2 people × ৳2,300 × 2 ways = ৳9,200 for buses, plus 2 nights × ৳2,500 = ৳5,000 for the room. Total ৳14,200, which is under ৳15,000. (Example prices.)</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"An agent is a smarter model."</strong> No. It's the same LLM, wrapped in a loop with tools. The "agent" part is mostly <em>your code</em>: the loop, the tool functions, the stop rules and the safety checks. A better model makes better choices inside the loop, but it can't fix a loop with no stop rule or a tool that's too powerful.</p>
+    </div>
+
+    <div class="callout warn"><span class="label">Risks to plan for</span>
+      <p><strong>Runaway loops</strong> burn money. <strong>Wrong actions</strong> are worse than wrong words: a bad answer can be ignored, but a wrong booking or refund has already happened. <strong>Errors compound</strong>: one bad tool result early on can steer every later step. And text the agent reads (a web page, an email) can contain instructions that try to hijack it. You'll meet the defences in this module and in <a href="../evals/index.html">Evals &amp; Guardrails</a>.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Why loops compound, in numbers</h3>
+      <p><strong>Reliability.</strong> Say each step is right 95% of the time, independently. A 1-step task succeeds 95% of the time, but a 10-step task only 0.95<sup>10</sup> ≈ 60%, and 20 steps ≈ 36%. This is why long agent runs need checks along the way (tests, validators, a human), not just a good model.</p>
+      <div class="formula">P(all <var>n</var> steps right) = <var>p</var><sup><var>n</var></sup></div>
+      <p><strong>Cost.</strong> If turn <var>k</var> sends <var>a</var> + <var>b</var>(<var>k</var> − 1) input tokens, then <var>n</var> turns send <var>n</var>·<var>a</var> + <var>b</var>·<var>n</var>(<var>n</var> − 1)/2 in total. The second term grows with <var>n</var><sup>2</sup>: double the steps, roughly four times the tokens. Prompt caching (re-using the unchanged start of the conversation at a lower price) and trimming old tool results help, and you'll see both later in the roadmap.</p>
+      <p><strong>Stop rules in practice.</strong> Real agents often combine several: a max-turns cap, a wall-clock timeout, a token or money budget, and a check that ends or redirects the loop when the same tool is called with the same inputs repeatedly. The API also tells you <em>why</em> a model turn ended (its <code>stop_reason</code>): <code>tool_use</code> means "run my tool and call me again", while <code>end_turn</code> means "I'm done".</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Coding assistants that read files, run tests and fix bugs are agents. So are "deep research" features that search the web several times before writing a report, and customer-support bots that look up your order before replying. Most of them show you their steps ("Searching…", "Reading order DZ-4471…") because those steps are the agent loop in action.</p>
+    </div>
+
+    <details class="code"><summary>For coders: the agent loop in Python, with a stop rule</summary>
+<pre><code># pip install anthropic   (reads your API key from the environment)
+import anthropic
+
+client = anthropic.Anthropic()
+MAX_TURNS = 6                                   # the stop rule lives in YOUR code
+
+tools = [{
+    "name": "search_buses",
+    "description": "Find intercity bus departures in Bangladesh for one date. "
+                   "Returns times, fares in taka and seats left.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "origin": {"type": "string"},
+            "destination": {"type": "string"},
+            "date": {"type": "string", "description": "YYYY-MM-DD"},
+        },
+        "required": ["origin", "destination", "date"],
+    },
+}]
+
+def run_tool(name: str, args: dict) -> str:
+    if name == "search_buses":
+        return "07:00 AC ৳2,300 (2 seats left); 22:30 AC ৳2,500 (8 seats left)"
+    return f"Unknown tool: {name}"
+
+messages = [{"role": "user", "content": "Plan a Dhaka to Cox's Bazar trip on 2026-12-04."}]
+
+for turn in range(1, MAX_TURNS + 1):
+    response = client.messages.create(
+        model="claude-opus-5-5", max_tokens=16000, tools=tools, messages=messages,
+    )
+    messages.append({"role": "assistant", "content": response.content})
+
+    if response.stop_reason != "tool_use":      # "end_turn": the model is done
+        print("".join(b.text for b in response.content if b.type == "text"))
+        break
+
+    results = []                                 # act + observe
+    for block in response.content:
+        if block.type == "tool_use":
+            results.append({"type": "tool_result", "tool_use_id": block.id,
+                            "content": run_tool(block.name, block.input)})
+    messages.append({"role": "user", "content": results})
+else:                                            # the loop ran out of turns
+    print(f"Stopped after {MAX_TURNS} turns without a final answer.")
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>What makes something an agent rather than a workflow?</p>
+        <div class="opts">
+          <button class="opt">It uses a bigger, more expensive model.</button>
+          <button class="opt">It calls an LLM more than once.</button>
+          <button class="opt">The model chooses the next step itself, based on what it has seen so far.</button>
+          <button class="opt">It has a chat interface.</button>
+        </div>
+        <p class="explain">A workflow can call an LLM many times, but your code fixes the order. In an agent the model decides, turn by turn, which tool to use next (or whether it is done).</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Your agent keeps calling <code>search_buses</code> for a sold-out date. What is the best fix?</p>
+        <div class="opts">
+          <button class="opt">Add a stop rule in your code: a step limit, plus a check for repeated identical calls.</button>
+          <button class="opt">Ask the model nicely in the prompt to stop eventually, and nothing else.</button>
+          <button class="opt">Remove all tools so it can't loop.</button>
+          <button class="opt">Use a higher temperature so it tries different things.</button>
+        </div>
+        <p class="explain">Prompt hints help, but a confused model can ignore them. A hard limit in your code always works. Removing the tools would also remove the agent's usefulness.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which job should <em>not</em> be built as an agent?</p>
+        <div class="opts">
+          <button class="opt">Investigating why a customer's parcel is late, using order, courier and warehouse tools.</button>
+          <button class="opt">Researching three bus companies and comparing their live prices.</button>
+          <button class="opt">Fixing a bug that could be in any of 40 files.</button>
+          <button class="opt">Turning a paragraph of English into Bangla.</button>
+        </div>
+        <p class="explain">Translation needs no tools and no decisions: one LLM call does it faster and cheaper. The other jobs need lookups whose results decide the next step.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Using the worked example's numbers (600 input tokens, +250 per turn), how many input tokens does turn 4 send?</p>
+        <div class="opts">
+          <button class="opt">1,000</button>
+          <button class="opt">1,350</button>
+          <button class="opt">2,400</button>
+          <button class="opt">850</button>
+        </div>
+        <p class="explain">600 + 3 × 250 = 1,350. Each turn re-sends everything so far, so input grows every turn. 850 is turn 2.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>An <strong>agent</strong> is an LLM in a loop: <strong>think → act with a tool → observe → repeat → answer</strong>.</li>
+        <li>The model decides the steps; <strong>your code</strong> runs the tools and owns the <strong>stop rules</strong>.</li>
+        <li>Every turn costs more than the last. A loop with no limit can run up a big bill.</li>
+        <li>Use the <strong>simplest design that works</strong>: one call, then a workflow, and an agent only when the next step truly depends on what you find.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

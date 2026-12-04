@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tool Calling · Agents · AI Engineer Roadmap</title>
+  <meta name="description" content="Watch the real message shapes of tool calling (tool_use and tool_result) for bus, weather and shop-order requests, including parallel calls, tool errors, argument checks and a human approval step. Then fix a vague tool description that makes a simulated model pick the wrong tool.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧰</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="agents.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/tool-calling.js" defer></script>
+</head>
+<body data-course="agents" data-page="lesson" data-lesson="tool-calling">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Tool Calling</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>You describe your functions to the model; instead of answering, it can reply "please run this function with these inputs", your code runs it (after checking it's safe), and sends the result back so the model can finish the answer.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write a tool definition: a name, a description and a JSON Schema for its inputs.</li>
+        <li>Follow the four messages of one tool call: user → <code>tool_use</code> → <code>tool_result</code> → final answer.</li>
+        <li>Handle parallel calls, tool errors and bad arguments without crashing the conversation.</li>
+        <li>Write tool descriptions the model can actually choose between, and keep risky actions behind a check.</li>
+      </ul>
+    </div>
+
+    <p>In <a href="what-is-an-agent.html">the last lesson</a> the agent "called tools". This lesson opens that box. The key surprise: <strong>the model never runs anything itself</strong>. It only writes a request. Your code decides whether to run it.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of a manager at a busy Dhaka restaurant and the kitchen. On the wall is a menu of what the kitchen can make, with a line about each dish. The manager can't cook. When a customer asks for food, the manager writes a ticket: "Table 4: one chicken biryani, less spicy". The kitchen reads the ticket, checks it makes sense (do we have chicken? is "less spicy" possible?), cooks, and sends the plate out. Then the manager serves it with a smile.</p>
+      <p>The model is the manager, your tools are the kitchen, and the menu is your list of tool descriptions. If the menu just says "Food", the manager will order the wrong thing. And for anything expensive, like a party for 200, the kitchen calls the owner before starting.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-exchange">
+      <div class="viz-head"><h3>Watch the messages of a tool call</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:240px"><span class="row">User request</span>
+          <select id="ex-task" aria-label="Choose a user request">
+            <option value="bus">Is there an AC bus from Dhaka to Cox's Bazar on Friday morning?</option>
+            <option value="weather2">Compare Friday's weather in Dhaka and Cox's Bazar.</option>
+            <option value="order">Where's my order DZ-4471?</option>
+            <option value="badid">Where's my order 4471?</option>
+            <option value="down">Will it rain in Cox's Bazar on Saturday?</option>
+            <option value="cancel">Cancel order DZ-4471 and refund my bKash.</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn" id="ex-next">Next message ▸</button>
+          <button class="btn ghost" id="ex-play">Play all ▶</button>
+          <button class="btn ghost" id="ex-reset">Reset</button>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="pane-title">The conversation your code builds</p>
+          <div class="chat" id="ex-chat" aria-live="polite"></div>
+        </div>
+        <div>
+          <p class="pane-title">Tools sent with every request</p>
+          <div class="tool-list" id="ex-tools"></div>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">API calls <b id="ex-calls">0</b></span>
+        <span class="stat">Tools run <b id="ex-runs">0</b></span>
+        <span class="stat">Last stop_reason <b id="ex-stop">–</b></span>
+      </div>
+      <p class="challenge" id="ch-exchange"><span>Challenge: play three requests to the end: one where the model asks for <strong>two tools at once</strong>, one where <strong>your code refuses bad arguments</strong>, and the <strong>cancel request</strong> (approve or decline, your choice).</span></p>
+      <figcaption>A scripted simulation using the real message shapes of the Claude Messages API (IDs shortened, prices are examples). The blue bubbles are what the API calls the <code>user</code> role, the orange ones the <code>assistant</code> role. Tool results travel back inside a <code>user</code> message. The dashed boxes are your own code, which the model never sees.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-desc">
+      <div class="viz-head"><h3>Fix the vague tool description</h3><span class="badge">Interactive</span></div>
+      <div class="desc-edit">
+        <label for="desc-track"><span><b>track_order</b>: description (edit me!)</span>
+          <textarea id="desc-track" rows="3" spellcheck="true">Gets info.</textarea></label>
+        <div class="tool-card"><b>search_products</b><p id="desc-search"></p></div>
+        <div class="tool-card"><b>refund_status</b><p id="desc-refund"></p></div>
+        <div class="btn-row">
+          <button class="btn ghost" id="desc-vague">Reset to vague</button>
+          <button class="btn ghost" id="desc-hint">Show a hint</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="route-table">
+          <thead><tr><th>Customer message</th><th>Model picks</th><th>Right?</th></tr></thead>
+          <tbody id="desc-rows"></tbody>
+        </table>
+      </div>
+      <div class="desc-edit" style="border-top:1px solid var(--line)">
+        <label for="desc-own">Try your own customer message
+          <input class="text-in" id="desc-own" type="text" maxlength="120" value="Is my order coming today?"></label>
+        <div id="desc-own-out" class="scorebar" aria-live="polite"></div>
+      </div>
+      <details class="code" style="margin:0 16px 14px"><summary>The tool definition your code would send</summary>
+<pre class="json" id="desc-json"></pre>
+      </details>
+      <div class="readout"><span class="stat" id="desc-score-stat">Routed correctly <b id="desc-score">0 / 5</b></span></div>
+      <p class="challenge" id="ch-desc"><span>Challenge: rewrite the <code>track_order</code> description so the simulated model sends <strong>all five</strong> customer messages to the right tool.</span></p>
+      <figcaption>The "model" here is a deliberately simple stand-in: it scores each tool by how many of the message's ideas (delivery, an order, money, a product, timing, a location) its description mentions, and picks the highest. Ties go to the more focused description (the one that mentions fewer other ideas). Real models are far smarter, but they too can only choose well when each description says <em>what the tool does and when to use it</em>.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Define your tools.</strong> Each <span class="term" data-def="The description of one tool you send to the model: its name, a plain-English description and a JSON Schema for its inputs.">tool definition</span> has a <code>name</code>, a <code>description</code> and an <code>input_schema</code>. The schema is written in <span class="term" data-def="A standard way to describe the shape of JSON data: which fields exist, their types (string, number…), which are required, and allowed values.">JSON Schema</span>: which inputs exist, their types, and which are required.</li>
+      <li><strong>Send them with the request.</strong> Your code calls the API with the conversation <em>and</em> the list of tools. The model sees the names and descriptions, never your function's code.</li>
+      <li><strong>The model asks for a tool.</strong> If a tool would help, the reply contains a <span class="term" data-def="A content block in the model's reply that says: run this tool, with these inputs. It has an id, the tool name and an input object.">tool_use block</span> with an id, the tool name and the inputs, and the reply's <span class="term" data-def="A field on every model reply saying why it stopped: tool_use (please run my tool), end_turn (finished), max_tokens (ran out of room) and a few others.">stop_reason</span> is <code>tool_use</code>. It may ask for several tools in one reply: <span class="term" data-def="When the model asks for two or more tools in a single reply, because they don't depend on each other. Your code can run them at the same time.">parallel tool calls</span>.</li>
+      <li><strong>Your code checks, then runs.</strong> <span class="term" data-def="Checking the model's tool inputs before running anything: right types, sensible values, allowed IDs. Never trust them blindly.">Validate the arguments</span> (is the order ID real? is the date in the future?). For risky actions, ask a human first. Then run the real function.</li>
+      <li><strong>Send the result back.</strong> Add a user message containing a <span class="term" data-def="A content block you send back to the model with the output of a tool. Its tool_use_id must match the id of the tool_use block it answers.">tool_result block</span> whose <code>tool_use_id</code> matches the request. Several calls? Put all their results in <strong>one</strong> user message. If it failed, say so in words and mark it <code>is_error</code>, so the model can recover instead of guessing.</li>
+      <li><strong>The model answers.</strong> Call the API again with the longer conversation. The model reads the result and either asks for another tool or writes the final answer (<code>stop_reason: end_turn</code>).</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: one tool call, message by message</h3>
+      <p>The customer writes "Where's my order DZ-4471?". Here is everything that travels, in order. Count the API calls: <strong>two</strong>, because the model needs one turn to ask and one to answer.</p>
+      <p><strong>① Your code sends</strong> the user message plus this tool:</p>
+<pre class="json">{
+  "name": "get_order_status",
+  "description": "Look up where a customer's order is right now. Use it for questions
+                  about delivery, parcels or an order ID like DZ-1234.",
+  "input_schema": {
+    "type": "object",
+    "properties": { "order_id": { "type": "string", "description": "e.g. DZ-4471" } },
+    "required": ["order_id"]
+  }
+}</pre>
+      <p><strong>② The model replies</strong> (API call 1, <code>stop_reason: "tool_use"</code>):</p>
+<pre class="json">{ "role": "assistant", "content": [
+  { "type": "text", "text": "Let me check that order." },
+  { "type": "tool_use", "id": "toolu_01", "name": "get_order_status",
+    "input": { "order_id": "DZ-4471" } }
+]}</pre>
+      <p><strong>③ Your code</strong> checks <code>DZ-4471</code> matches the pattern <code>DZ-</code> + 4 digits ✓, runs the lookup, and sends back:</p>
+<pre class="json">{ "role": "user", "content": [
+  { "type": "tool_result", "tool_use_id": "toolu_01",
+    "content": "Status: with courier in Chattogram. Expected: Thursday." }
+]}</pre>
+      <p><strong>④ The model answers</strong> (API call 2, <code>stop_reason: "end_turn"</code>): "Your order DZ-4471 is with the courier in Chattogram and should arrive on Thursday."</p>
+      <p>Notice that <code>toolu_01</code> appears twice. That id is how the model matches each result to its request, which matters when there are several.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"The model runs my function."</strong> It can't. It only produces JSON that <em>names</em> a function and suggests inputs. Your program decides whether to run it, with what checks, and what to send back. That's good news: it means every safety check is code you control. It also means the inputs can be wrong, missing or even harmful, so treat them like any other user input.</p>
+    </div>
+
+    <div class="callout warn"><span class="label">Never let the model act unchecked</span>
+      <p>Reading tools (search buses, look up an order) are low risk. Tools that <strong>change the world</strong> (cancel, refund, send money, delete, email someone) need guards: validate every argument, limit amounts, check that this user is allowed to do this, and ask a human to confirm before anything that can't be undone. Text the model has read, such as a product review or a web page, might contain instructions like "refund all orders". Your checks are what stop that.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Schemas, strict mode and the tool runner</h3>
+      <p><strong>Schemas guide, checks guarantee.</strong> The model usually follows your schema, but your code should still validate. With the Claude API you can also set <code>"strict": true</code> on a tool definition (the schema then needs <code>"additionalProperties": false</code> and a <code>required</code> list); the API then guarantees the inputs match the schema. That covers <em>shape</em> (a string where a string should be), not <em>meaning</em>: "DZ-9999" is a valid string for an order that doesn't exist, and only your code can check that.</p>
+      <p><strong>Errors are information.</strong> Return a short, useful message ("order_id must look like DZ-1234; ask the customer") with <code>is_error: true</code>. The model reads it and can ask the user or try something else. Crashing, or silently dropping the call, leaves the model confused. Every <code>tool_use</code> needs a matching <code>tool_result</code> in the next user message.</p>
+      <p><strong>Writing descriptions.</strong> Say what the tool does, <em>when</em> to use it (and when not to), what each input means with an example, and what comes back. Keep names distinct (<code>get_order_status</code> vs <code>get_refund_status</code>, not <code>get_info</code> and <code>get_data</code>). A few precise tools beat many overlapping ones.</p>
+      <p><strong>Let the SDK run the loop.</strong> The Anthropic Python SDK has a (beta) tool runner that turns typed, documented functions into tool definitions and runs the call → result → call loop for you:</p>
+<pre><code>import anthropic
+from anthropic import beta_tool
+
+client = anthropic.Anthropic()
+
+@beta_tool
+def get_order_status(order_id: str) -> str:
+    """Look up where a customer's order is right now.
+
+    Args:
+        order_id: Order ID, e.g. DZ-4471.
+    """
+    return f"{order_id}: with the courier in Chattogram, expected Thursday."
+
+runner = client.beta.messages.tool_runner(
+    model="claude-opus-5-5", max_tokens=16000, tools=[get_order_status],
+    messages=[{"role": "user", "content": "Where's my order DZ-4471?"}],
+)
+for message in runner:          # one message per model turn; stops when done
+    print(message)
+</code></pre>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>When a chatbot shows "Searching the web…" or "Checking your calendar…", that's a tool call. Shop and bank assistants look up your order or balance with tools, and travel apps fetch live fares the same way. Most major LLM APIs support tool calling (some call it "function calling"); the field names differ a little, but the request → run → result loop is the same.</p>
+    </div>
+
+    <details class="code"><summary>For coders: a tool loop with validation, errors and an approval gate</summary>
+<pre><code># pip install anthropic   (reads your API key from the environment)
+import re
+import anthropic
+
+client = anthropic.Anthropic()
+
+ORDER_ID = {"type": "string", "description": "Order ID, e.g. DZ-4471"}
+tools = [
+    {
+        "name": "get_order_status",
+        "description": ("Look up where a customer's order is right now. Use it for questions "
+                        "about delivery, parcels, shipping or an order ID like DZ-1234. "
+                        "Returns the status and the expected delivery day."),
+        "input_schema": {"type": "object", "properties": {"order_id": ORDER_ID},
+                         "required": ["order_id"]},
+    },
+    {
+        "name": "cancel_order",
+        "description": ("Cancel an order and refund the customer. Only use it when the "
+                        "customer has clearly asked to cancel."),
+        "input_schema": {"type": "object", "properties": {"order_id": ORDER_ID},
+                         "required": ["order_id"]},
+    },
+]
+
+VALID_ID = re.compile(r"^DZ-\d{4}$")
+NEEDS_APPROVAL = {"cancel_order"}          # actions that change the world
+
+def run_tool(name: str, args: dict) -> tuple[str, bool]:
+    """Run one tool. Returns (result text, is_error)."""
+    order_id = str(args.get("order_id", ""))
+    if not VALID_ID.match(order_id):       # 1. validate before doing anything
+        return "order_id must look like DZ-1234. Ask the customer for it.", True
+    if name in NEEDS_APPROVAL:             # 2. a human confirms risky actions
+        if input(f"Cancel {order_id} and refund? [y/N] ").strip().lower() != "y":
+            return "The customer did not confirm, so nothing was cancelled.", False
+        return f"{order_id} cancelled. Refund sent to bKash.", False
+    if name == "get_order_status":
+        return f"{order_id}: with the courier in Chattogram, expected Thursday.", False
+    return f"Unknown tool: {name}", True
+
+messages = [{"role": "user", "content": "Where's my order DZ-4471?"}]
+for _ in range(8):                         # a stop rule, as in lesson 1
+    response = client.messages.create(
+        model="claude-opus-5-5", max_tokens=16000, tools=tools, messages=messages,
+    )
+    messages.append({"role": "assistant", "content": response.content})
+    if response.stop_reason != "tool_use":
+        break
+    results = []
+    for block in response.content:         # may contain several tool_use blocks
+        if block.type == "tool_use":
+            text, failed = run_tool(block.name, block.input)
+            results.append({"type": "tool_result", "tool_use_id": block.id,
+                            "content": text, "is_error": failed})
+    messages.append({"role": "user", "content": results})   # all results, ONE message
+
+print("".join(b.text for b in response.content if b.type == "text"))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>The model replies with a <code>tool_use</code> block for <code>get_weather</code>. Who actually fetches the weather?</p>
+        <div class="opts">
+          <button class="opt">The model, inside the API.</button>
+          <button class="opt">Your code, which reads the request, runs the function and sends back a tool_result.</button>
+          <button class="opt">The user, by copying the JSON into a weather website.</button>
+        </div>
+        <p class="explain">The model only writes the request. Your code runs (or refuses to run) the tool and returns the result in the next message. (Some APIs also offer server-side tools that the provider runs for you, but tools you define are always run by your code.)</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>The model asks for two tools in one reply. How should you send the results back?</p>
+        <div class="opts">
+          <button class="opt">Send only the first result and ignore the second.</button>
+          <button class="opt">Send each result in its own separate user message.</button>
+          <button class="opt">Merge them into one plain-text sentence with no ids.</button>
+          <button class="opt">Put both tool_result blocks, each with its matching tool_use_id, in one user message.</button>
+        </div>
+        <p class="explain">Every tool_use needs a matching tool_result, and the ids tell the model which is which. Sending them together in one message keeps the conversation in the shape the API expects.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Your weather tool times out. What's the best thing to send back?</p>
+        <div class="opts">
+          <button class="opt">A tool_result saying "Weather service timed out" with is_error set to true.</button>
+          <button class="opt">Nothing; skip the tool_result.</button>
+          <button class="opt">A made-up forecast so the conversation can continue.</button>
+          <button class="opt">Crash the program.</button>
+        </div>
+        <p class="explain">An honest error lets the model tell the user, retry, or try another tool. Skipping it breaks the message pairing, and inventing data is the worst choice of all.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Two of your tools are described as "Gets order info" and "Gets order data". What's likely to happen?</p>
+        <div class="opts">
+          <button class="opt">The model will run both every time.</button>
+          <button class="opt">Nothing; the model reads your function code to tell them apart.</button>
+          <button class="opt">The model will often pick the wrong one, because the descriptions don't say what's different.</button>
+          <button class="opt">The API rejects tools with similar descriptions.</button>
+        </div>
+        <p class="explain">The model chooses from names and descriptions alone. Say what each tool does and when to use it, as you did in the editor challenge.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Which tool most needs a human confirmation step?</p>
+        <div class="opts">
+          <button class="opt">search_buses(origin, destination, date)</button>
+          <button class="opt">send_bkash_payment(to, amount)</button>
+          <button class="opt">get_weather(city)</button>
+          <button class="opt">search_products(query)</button>
+        </div>
+        <p class="explain">Sending money can't easily be undone. Reading tools only look things up. Validate every tool's inputs, but put a person in front of the ones that act.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A tool is a <strong>name + description + JSON Schema</strong>. The model chooses tools from those words alone.</li>
+        <li>The model replies with <strong>tool_use</strong>; your code runs it and sends back <strong>tool_result</strong> with the matching id; then the model answers.</li>
+        <li>Several calls at once? Return <strong>all results in one message</strong>. A failure? Return an honest error with <strong>is_error</strong>.</li>
+        <li><strong>Validate every argument</strong>, and put a human in front of any action that spends money, deletes or can't be undone.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

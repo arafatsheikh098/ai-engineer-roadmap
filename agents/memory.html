@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory · Agents · AI Engineer Roadmap</title>
+  <meta name="description" content="LLMs forget everything between calls. Choose a memory strategy (full history, a sliding window, a running summary or a long-term fact store) and watch exactly what the model sees each turn, which facts survive, and how to keep secrets like a bKash PIN out of memory.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="agents.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/memory.js" defer></script>
+</head>
+<body data-course="agents" data-page="lesson" data-lesson="memory">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Memory</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A model remembers nothing between calls, so "memory" is whatever your code chooses to put back into the prompt: recent messages, a summary of older ones, and facts fetched from a long-term store.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain why an LLM is stateless, and what short-term memory really is (the conversation you re-send).</li>
+        <li>Compare full history, a sliding window, a running summary and long-term memory by what survives and what it costs.</li>
+        <li>Save, retrieve and delete facts in a long-term memory store.</li>
+        <li>Decide what an agent should remember, and what it must never store.</li>
+      </ul>
+    </div>
+
+    <p>You met the <a href="../llm/context-windows.html">context window</a> in the LLM module: the limited amount of text a model can read at once. Memory is the art of choosing what goes into that window.</p>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Picture the man at your local tea stall. He can't remember every word every customer has said. Instead, he does three things. <strong>Right now</strong>, he keeps the current chat in his head. For <strong>older</strong> chats, he remembers the gist: "this one was asking about the cricket match yesterday". And in a small <strong>notebook</strong> he writes the few things worth keeping: "Rafi bhai: tea with no sugar. Owes ৳40."</p>
+      <p>Next week, he flips to Rafi's page and greets him properly. What he does <em>not</em> write down is the bKash PIN Rafi once said out loud by mistake. A good agent's memory works the same way: short-term chat, summaries, a notebook, and a firm rule about secrets.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-mem">
+      <div class="viz-head"><h3>Choose a memory strategy, then chat</h3><span class="badge">Simulation</span></div>
+      <div class="controls top">
+        <label class="control" style="min-width:230px"><span class="row">Memory strategy</span>
+          <select id="mem-strategy" aria-label="Memory strategy">
+            <option value="none">No memory (each message alone)</option>
+            <option value="full" selected>Full history (until the window is full)</option>
+            <option value="window">Sliding window: last 4 messages</option>
+            <option value="summary">Summary + last 4 messages</option>
+            <option value="longterm">Summary + long-term memory store</option>
+          </select></label>
+        <label class="control"><span class="row">Context window (tokens) <output data-digits="0"></output></span>
+          <input type="range" id="mem-window" min="80" max="400" step="10" value="150" aria-label="Context window size in tokens"></label>
+        <label class="control inline"><input type="checkbox" id="mem-privacy" checked> <span>Privacy filter: never store secrets</span></label>
+        <div class="btn-row">
+          <button class="btn" id="mem-next">Next turn ▸</button>
+          <button class="btn ghost" id="mem-end">Jump to end</button>
+          <button class="btn ghost" id="mem-reset">Reset</button>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="pane-title">The chat (what the user sees)</p>
+          <div class="chat" id="mem-chat" aria-live="polite"></div>
+        </div>
+        <div>
+          <p class="pane-title">What the model sees this turn</p>
+          <div class="ctx-box" id="mem-ctx"></div>
+        </div>
+      </div>
+      <p class="pane-title" style="border-top:1px solid var(--line);padding-top:10px">Facts the model can see now</p>
+      <div class="facts" id="mem-facts"></div>
+      <div class="readout">
+        <span class="stat">Turn <b id="mem-turn">0 / 8</b></span>
+        <span class="stat">Tokens this turn <b id="mem-tok">0</b></span>
+        <span class="stat">Tokens sent so far <b id="mem-total">0</b></span>
+        <span class="stat" id="mem-pin-stat">bKash PIN <b id="mem-pin">not stored</b></span>
+      </div>
+      <p class="challenge" id="ch-mem"><span>Challenge: reach the end so that <strong>turn 7's dinner tip uses all three facts</strong> (vegetarian, 3 people, the budget), the <strong>new session greets Rafi by name</strong>, and the <strong>bKash PIN is never stored</strong> anywhere.</span></p>
+      <figcaption>A scripted simulation: the replies are canned, except turns 7 and 8, which are built only from the facts the model can see. Token counts are rough (about 1.35 tokens per word). Switch strategy at any point: the whole run is recomputed, so you can compare strategies on the same turn.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-store">
+      <div class="viz-head"><h3>Long-term memory: save, retrieve, forget</h3><span class="badge">Interactive</span></div>
+      <div class="desc-edit" style="padding-bottom:4px">
+        <label for="store-q">New message from Rafi
+          <input class="text-in" id="store-q" type="text" maxlength="120" value="Any vegetarian food near the beach?"></label>
+      </div>
+      <p class="pane-title">Memory store (top 2 matches are retrieved)</p>
+      <div class="mem-store" id="store-list"></div>
+      <div class="add-row">
+        <input class="text-in" id="store-new" type="text" maxlength="100" value="Rafi's favourite snack is jhalmuri" aria-label="New memory to save">
+        <button class="btn ghost" id="store-add">Save memory</button>
+      </div>
+      <p class="viz-note" id="store-note" aria-live="polite"></p>
+      <p class="pane-title">Prompt your code builds</p>
+      <pre class="json prompt-preview" id="store-prompt"></pre>
+      <p class="challenge" id="ch-store"><span>Challenge: Rafi says <em>"Please forget my phone number."</em> Make sure it can never come back, then ask <em>"Can you call me when the bus leaves?"</em> and check that no phone number is retrieved.</span></p>
+      <figcaption>Retrieval here matches simple keyword ideas (food, beach, phone, bus…), a stand-in for the embedding search you met in <a href="../rag/retrieval.html">RAG: Retrieval</a>. Only the best matches go into the prompt, so a store can hold thousands of memories while each prompt stays small.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>The model is stateless.</strong> Each API call starts from zero. If the model "remembers" your name from earlier, it's only because your code sent the earlier messages again. That re-sent conversation is <span class="term" data-def="What the model can use right now: the messages and notes your code puts into the current prompt. It's lost when the conversation ends unless you save it somewhere.">short-term memory</span>, and it lives in the <span class="term" data-def="The maximum amount of text (counted in tokens) a model can read in one call, including your prompt, the conversation and its reply.">context window</span>.</li>
+      <li><strong>Full history works, until it doesn't.</strong> Sending everything is simple and accurate, but every turn costs more, and when the window fills, something must go. Silently chopping the oldest messages (<span class="term" data-def="Cutting the oldest messages when the conversation no longer fits. Cheap and simple, but whatever was in them is forgotten.">truncation</span>) can delete the very fact you needed.</li>
+      <li><strong>A sliding window is cheap but forgetful.</strong> Keep only the last few messages. Costs stay flat, but anything older (like "I'm vegetarian") vanishes.</li>
+      <li><strong>Summarise old turns.</strong> When the conversation grows, an extra LLM call folds older messages into a short <span class="term" data-def="A short running summary of older conversation turns, kept in the prompt instead of the full messages. Keeps the gist, loses detail.">running summary</span>, and you keep the recent messages word for word. You keep the gist for a fraction of the tokens.</li>
+      <li><strong>Save facts to a long-term store.</strong> <span class="term" data-def="Facts saved outside the model (in a database or file) so they survive after the conversation ends, and are fetched back into the prompt when relevant.">Long-term memory</span> lives outside the model: a database of facts like "Rafi is vegetarian". Each new turn, your code <em>retrieves</em> the few relevant facts and adds them to the prompt. That's the same search idea as <a href="../rag/retrieval.html">RAG retrieval</a>, pointed at your own notes.</li>
+      <li><strong>Keep a scratchpad for the task.</strong> During a multi-step job, an agent also needs working notes: the plan, which steps are done, what's left. This <span class="term" data-def="Working notes or task state an agent keeps during a job (plan, finished steps, intermediate results), usually stored by your code and shown to the model each turn.">scratchpad</span> (or task state) is stored by your code, so a long task can survive even if old messages are summarised away.</li>
+      <li><strong>Decide what to forget.</strong> Never store secrets (PINs, passwords, OTPs). Ask before storing sensitive things like health details. Let people see and delete what's stored about them, and actually delete it from the store, not just hide it.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: what each strategy costs</h3>
+      <p>Take a 20-turn chat where every message is about 30 tokens (so 60 tokens per turn: one user message and one reply), and ignore the system prompt. How many input tokens does <strong>turn 20</strong> send?</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Strategy</th><th>What turn 20 sends</th><th>Input tokens</th></tr></thead>
+        <tbody>
+          <tr><td>Full history</td><td>19 earlier turns × 60, plus the new message (30)</td><td>19 × 60 + 30 = <strong>1,170</strong></td></tr>
+          <tr><td>Sliding window, last 4 messages</td><td>4 × 30, plus the new message</td><td>120 + 30 = <strong>150</strong></td></tr>
+          <tr><td>Summary + last 4 messages</td><td>a 100-token summary, 4 × 30, plus the new message</td><td>100 + 120 + 30 = <strong>250</strong></td></tr>
+          <tr><td>…+ long-term memory</td><td>the above, plus 2 retrieved facts × 10</td><td>250 + 20 = <strong>270</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>Over the whole chat, full history sends 30 + 90 + 150 + … + 1,170 = 20 × (30 + 1,170) ÷ 2 = <strong>12,000</strong> input tokens. The summary strategy costs a little extra for the summarising calls, but stays near 250 per turn however long the chat gets. Only long-term memory survives into tomorrow's conversation.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"The model learns from our chats."</strong> Not while you're chatting. Talking to a model doesn't change its weights. Anything it "remembers" is text your code (or the app) saved and put back into the prompt. That's why memory is an engineering decision: you choose what's saved, where, for how long, and who can read it.</p>
+    </div>
+
+    <div class="callout warn"><span class="label">Privacy rules for agent memory</span>
+      <p><strong>Never store</strong> secrets: PINs, passwords, OTP codes, card numbers. <strong>Ask first</strong> before storing sensitive details such as health, religion or someone else's phone number. <strong>Expire</strong> things that go stale ("it's raining today"). <strong>Show and delete</strong>: people should be able to see what's remembered and remove it for real. Remember too that anything in memory can be repeated back by the model, so a stored secret is a leak waiting to happen.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Memory, more precisely</h3>
+      <p><strong>Cost growth.</strong> With full history and <var>m</var> tokens per turn, turn <var>n</var> sends about <var>m</var>(<var>n</var> − 1) + <var>m</var>/2 tokens, so a whole chat of <var>N</var> turns sends roughly <var>m</var>·<var>N</var><sup>2</sup>/2. A summary or window caps the per-turn cost at a constant <var>C</var>, so the total grows like <var>C</var>·<var>N</var>. Prompt caching can make re-sent prefixes much cheaper, but only if that prefix stays byte-for-byte identical, which a summary that changes every turn breaks. Summarising in occasional big steps (say, every 20 turns) keeps the prefix stable for longer.</p>
+      <p><strong>Summaries lose information.</strong> A summary is lossy compression written by a model, so it can drop or distort details. Keep facts that must not be lost (an order ID, a deadline) in structured state or the long-term store rather than trusting the summary.</p>
+      <p><strong>Retrieval quality.</strong> Long-term memory is a small RAG system: facts are embedded, and the nearest ones to the new message are fetched. All the RAG issues apply: bad matches, stale facts, conflicting facts ("budget ৳8,000" vs "budget ৳12,000"). Store a date with each fact and prefer the newest when they conflict.</p>
+      <p><strong>Built-in helpers.</strong> Some APIs offer pieces of this for you. For example, the Claude API has a memory tool, where the model itself asks to read and write memory files that your code stores, and a beta "compaction" feature that summarises older context on the server. Either way, you still decide where the data lives and what is allowed in.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>Chat apps that say "Memory updated" or let you view "Saved memories" are using a long-term store. Long chats that seem to forget early details are hitting the context window or a summary that dropped something. Customer-support bots that know your last order are retrieving it from a database, not remembering it.</p>
+    </div>
+
+    <details class="code"><summary>For coders: a running summary plus a long-term fact store</summary>
+<pre><code># pip install anthropic   (reads your API key from the environment)
+import json
+import re
+from pathlib import Path
+import anthropic
+
+client = anthropic.Anthropic()
+MODEL = "claude-opus-5-5"
+KEEP_RECENT = 4                                   # messages kept word for word
+STORE = Path("memories.json")                     # long-term memory survives restarts
+SECRET = re.compile(r"\b(pin|password|otp|cvv)\b", re.IGNORECASE)
+
+def text_of(response) -> str:
+    return "".join(b.text for b in response.content if b.type == "text")
+
+def load_facts() -> list[str]:
+    return json.loads(STORE.read_text()) if STORE.exists() else []
+
+def remember(fact: str) -> None:
+    if SECRET.search(fact):                       # privacy filter: never store secrets
+        return
+    facts = load_facts()
+    if fact not in facts:
+        STORE.write_text(json.dumps(facts + [fact], ensure_ascii=False))
+
+def forget(word: str) -> None:                    # really delete, don't just hide
+    kept = [f for f in load_facts() if word.lower() not in f.lower()]
+    STORE.write_text(json.dumps(kept, ensure_ascii=False))
+
+def summarise(old: list[dict], summary: str) -> str:
+    """Fold old messages into the running summary (one extra LLM call)."""
+    lines = "\n".join(f"{m['role']}: {m['content']}" for m in old)
+    response = client.messages.create(model=MODEL, max_tokens=1000, messages=[{
+        "role": "user",
+        "content": f"Summary so far:\n{summary}\n\nNew messages:\n{lines}\n\n"
+                   "Update the summary in under 80 words. Keep names, preferences, "
+                   "dates and budgets. Never include PINs, passwords or OTP codes.",
+    }])
+    return text_of(response)
+
+summary, history = "", []
+
+def chat(user_text: str) -> str:
+    global summary, history
+    history.append({"role": "user", "content": user_text})
+    if len(history) > KEEP_RECENT + 1:            # fold the oldest messages
+        old, history = history[:-KEEP_RECENT - 1], history[-KEEP_RECENT - 1:]
+        summary = summarise(old, summary)
+    system = "You are a friendly travel helper for trips in Bangladesh."
+    if summary:
+        system += f"\n\nEarlier in this chat:\n{summary}"
+    facts = load_facts()                          # a real app retrieves only relevant ones
+    if facts:
+        system += "\n\nWhat you remember about this user:\n" + "\n".join(f"- {f}" for f in facts)
+    response = client.messages.create(model=MODEL, max_tokens=16000,
+                                      system=system, messages=history)
+    reply = text_of(response)
+    history.append({"role": "assistant", "content": reply})
+    return reply
+
+remember("Rafi is vegetarian")
+remember("Rafi's bKash PIN is 4821")             # blocked by the privacy filter
+print(chat("Suggest a dinner place in Cox's Bazar for the 3 of us."))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A chatbot remembers your name from five messages ago. Why?</p>
+        <div class="opts">
+          <button class="opt">The model updated its weights when you told it.</button>
+          <button class="opt">The model keeps a hidden diary on the provider's servers.</button>
+          <button class="opt">The app sent the earlier messages (or a summary of them) again with your new message.</button>
+          <button class="opt">LLMs remember everything they have ever read.</button>
+        </div>
+        <p class="explain">Each call is stateless. The app re-sends the conversation (short-term memory), and sometimes adds a summary or saved facts. Nothing about the model itself changed.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Your chat is 300 turns long and costs are climbing. Which change keeps the important early facts and caps the cost per turn?</p>
+        <div class="opts">
+          <button class="opt">Summarise older turns, keep the recent ones word for word, and save key facts to a store.</button>
+          <button class="opt">Keep sending the full history.</button>
+          <button class="opt">Keep only the last 2 messages and nothing else.</button>
+          <button class="opt">Delete the system prompt.</button>
+        </div>
+        <p class="explain">Full history grows without limit; a tiny window forgets early facts. Summary + recent messages + a fact store keeps both cost and memory under control.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which of these should an agent's memory <em>never</em> store?</p>
+        <div class="opts">
+          <button class="opt">"Prefers a window seat on buses."</button>
+          <button class="opt">"Is vegetarian."</button>
+          <button class="opt">"Exam ends on 12 January."</button>
+          <button class="opt">"bKash PIN is 4821."</button>
+        </div>
+        <p class="explain">Secrets like PINs, passwords and OTPs must never be stored: the model could repeat them, and anyone who reaches the store could steal them. Preferences are useful and low risk.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Using the worked example's numbers, how many input tokens does turn 11 send with full history?</p>
+        <div class="opts">
+          <button class="opt">660</button>
+          <button class="opt">630</button>
+          <button class="opt">600</button>
+          <button class="opt">150</button>
+        </div>
+        <p class="explain">10 earlier turns × 60 tokens + the new 30-token message = 630. (150 is what the sliding window sends on any turn.)</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A user asks the agent to forget their phone number. What should your code do?</p>
+        <div class="opts">
+          <button class="opt">Tell the model "don't mention it" and keep the record.</button>
+          <button class="opt">Nothing; it will drop out of the context window eventually.</button>
+          <button class="opt">Delete it from the long-term store (and any summary), so it can't be retrieved again.</button>
+          <button class="opt">Change one digit so it's no longer correct.</button>
+        </div>
+        <p class="explain">Hiding isn't forgetting. If the record stays in the store, a later retrieval can bring it straight back into the prompt.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>LLMs are <strong>stateless</strong>: memory is what your code puts back into the prompt.</li>
+        <li><strong>Short-term</strong> = recent messages in the context window; <strong>summaries</strong> keep the gist of older ones cheaply.</li>
+        <li><strong>Long-term memory</strong> is a store of facts you <strong>retrieve</strong> when relevant, like RAG for your own notes.</li>
+        <li>Never store secrets, ask before sensitive facts, and make <strong>forgetting real deletion</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
