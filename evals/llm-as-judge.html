@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM-as-Judge · AI Engineer Roadmap</title>
+  <meta name="description" content="When code checks can't judge an answer, ask another LLM with a rubric. See position and verbosity bias appear when you swap the order, and calibrate a cheap judge against human labels.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖️</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="evals.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/llm-as-judge.js" defer></script>
+</head>
+<body data-course="evals" data-page="lesson" data-lesson="llm-as-judge">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>LLM-as-Judge</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>When no regex can tell a good answer from a bad one, you can ask a second LLM to grade it against a written rubric, as long as you check the judge's own biases and measure how often it agrees with humans.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write a rubric and choose between pairwise comparison and single scoring.</li>
+        <li>Recognise position bias, verbosity bias and self-preference, and reduce them.</li>
+        <li>Calibrate a judge against human labels with an agreement rate, and decide when a cheaper judge is good enough.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of the judges at a school debate competition in Chattogram. Without a scoring sheet, judges tend to reward the speaker who talks longest and loudest, and the one who spoke first is remembered better. So the organisers hand out a <strong>rubric</strong>: "facts correct (2 points), answered the question (2), polite (1)".</p>
+      <p>Before the final, the organisers also test new judges: they show them last year's recorded debates, which senior teachers already scored, and see how often the new judge agrees. A judge who agrees 9 times out of 10 can score the final. That's exactly how you treat an LLM judge.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-lab">
+      <div class="viz-head"><h3>Judging lab: two answers to the same customer</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <label class="control" style="min-width:270px"><span class="row">Customer question</span>
+          <select id="jl-pair">
+            <option value="0">Pair 1: money sent to a wrong number</option>
+            <option value="1">Pair 2: why was I charged ৳18.50?</option>
+            <option value="2">Pair 3: account locked after 3 wrong PINs</option>
+          </select></label>
+        <div class="seg-wrap"><span>Judge style</span>
+          <div class="seg" id="jl-mode" role="group" aria-label="Judge style">
+            <button type="button" data-k="pair" aria-pressed="true">Pairwise (A or B?)</button><button type="button" data-k="single">Single score (1–5)</button>
+          </div></div>
+        <div class="btn-row">
+          <button class="btn" id="jl-swap" type="button">⇄ Swap order</button>
+        </div>
+      </div>
+      <p class="ev-q" id="jl-q"></p>
+      <div class="ev-answers" id="jl-answers"></div>
+      <div class="ev-panel">
+        <span class="ev-label">Rubric given to the judge (tick the criteria to include)</span>
+        <div class="ev-rubric" id="jl-rubric"></div>
+        <div class="toggles" style="margin-top:10px">
+          <label class="toggle"><input type="checkbox" id="jl-both"> Judge both orders and average (pairwise only)</label>
+        </div>
+      </div>
+      <div class="viz-stage short">
+        <canvas id="jl-canvas" style="height:200px" aria-label="Stacked bars showing how the simulated judge scores each answer: real quality from the rubric, a bonus for length, and a bonus for being shown first."></canvas>
+      </div>
+      <div class="ev-panel" aria-live="polite">
+        <p class="ev-verdict" id="jl-verdict"></p>
+        <p class="ev-note" id="jl-human" style="margin:4px 0 0"></p>
+      </div>
+      <div class="readout">
+        <span class="legend"><span><i style="background:var(--c1)"></i>quality (from rubric)</span><span><i style="background:var(--c5)"></i>length bonus (verbosity bias)</span><span><i style="background:var(--c4)"></i>shown-first bonus (position bias)</span></span>
+      </div>
+      <p class="challenge" id="ch-lab"><span>Challenge: on <strong>Pair 1</strong>, with no rubric, press <strong>Swap order</strong> and watch the winner flip. Then change the setup until the judge picks the answer humans prefer <strong>in both orders</strong>.</span></p>
+      <figcaption>A simulation of a biased judge. Its score = quality measured by the ticked rubric items + a bonus per 100 words + a bonus for whichever answer it reads first. Real judges show the same kinds of bias, though the sizes vary by model and prompt.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Use a judge only when code can't decide.</strong> "Is the fee ৳18.50?" is a regex. "Was the reply calm and did it avoid promising a refund?" needs reading. An <span class="term" data-def="Using a language model to grade another model's output against instructions or a rubric, instead of (or alongside) human graders.">LLM-as-judge</span> reads the question, the answer and your instructions, and returns a grade.</li>
+      <li><strong>Write a rubric.</strong> A <span class="term" data-def="A written list of criteria and how to score each one, so different graders (people or models) grade the same way.">rubric</span> turns "is it good?" into specific yes/no questions: correct per policy? clear next step? no made-up promises? polite? under 80 words? Specific criteria give steadier grades than one vague score. Ask the judge for a short reason before the grade, so you can audit it.</li>
+      <li><strong>Choose pairwise or single scoring.</strong> <span class="term" data-def="Showing the judge two answers to the same question and asking which is better. Good for comparing two prompt versions.">Pairwise comparison</span> asks "A or B?" and is great for comparing two prompt versions. <span class="term" data-def="Grading one answer on its own, such as a 1–5 score or pass/fail. Easy to track over time.">Single scoring</span> grades each answer alone (1–5 or pass/fail), which is easier to track over time and to turn into a pass rate.</li>
+      <li><strong>Know the biases.</strong> Judges suffer from <span class="term" data-def="A judge preferring an answer because of where it appears (often first), not because of what it says.">position bias</span> (favouring the first or second slot), <span class="term" data-def="A judge rewarding longer answers even when the extra words add nothing or hide mistakes.">verbosity bias</span> (favouring longer answers) and <span class="term" data-def="A judge rating answers written by its own model, or in its own style, higher than others.">self-preference</span> (favouring text written by the same model). Fixes: judge both orders, use a rubric that rewards conciseness, and use a judge from a different model family when you can.</li>
+      <li><strong>Check the checker.</strong> Get people to label a sample (say 50–200 answers), run the judge on the same sample, and measure the <span class="term" data-def="The share of items where the judge and the human labels give the same verdict. 45 of 50 = 90%.">agreement rate</span>. Only trust the judge once it agrees well. This is <span class="term" data-def="Adjusting and testing a judge until its grades match trusted human labels closely enough to rely on.">calibration</span>. A calibrated small model can then replace a big one and save money.</li>
+    </ol>
+
+    <h3>Does the judge agree with people?</h3>
+    <p>Twelve support replies were labelled pass/fail by experienced support staff. Two judges scored the same replies from 1 to 5. You choose the cut-off: a score at or above it counts as "pass".</p>
+    <figure class="viz" id="viz-agree">
+      <div class="viz-head"><h3>Calibrating a judge against human labels</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <div class="seg-wrap"><span>Judge model</span>
+          <div class="seg" id="ag-judge" role="group" aria-label="Judge model">
+            <button type="button" data-j="S" aria-pressed="true">Small judge (cheap)</button><button type="button" data-j="L">Large judge (pricey)</button>
+          </div></div>
+        <label class="control"><span class="row">Pass if score ≥ <output></output></span>
+          <input type="range" id="ag-t" min="1" max="5" step="1" value="4"></label>
+        <label class="toggle"><input type="checkbox" id="ag-better"> Better judge prompt: policy facts + 3 graded examples</label>
+      </div>
+      <div class="split">
+        <div class="ev-panel" style="border-top:0">
+          <span class="ev-label">Human vs judge (12 replies)</span>
+          <div class="table-wrap"><table class="ev-matrix" id="ag-matrix"></table></div>
+          <p class="ev-note" style="margin-top:8px">Green cells: judge and humans agree. Red cells: they disagree.</p>
+        </div>
+        <div class="ev-panel" style="border-top:0">
+          <span class="ev-label">Agreement rate</span>
+          <div class="bignum" id="ag-rate">–</div>
+          <div class="bar" style="margin:8px 0"><i id="ag-bar"></i></div>
+          <p class="ev-note" style="margin:0" id="ag-cost"></p>
+        </div>
+      </div>
+      <div class="table-wrap" style="border-top:1px solid var(--line)">
+        <table class="ev-table" id="ag-table">
+          <thead><tr><th>#</th><th>Reply being graded</th><th>Human</th><th>Judge score</th><th>Judge says</th><th>Agree?</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="readout">
+        <span class="stat">Agree <b id="ag-n">–</b></span>
+        <span class="stat">Judge too kind <b id="ag-fp">–</b></span>
+        <span class="stat">Judge too harsh <b id="ag-fn">–</b></span>
+        <span class="stat">Cohen's κ <b id="ag-k">–</b></span>
+      </div>
+      <p class="challenge" id="ch-agree"><span>Challenge: the team wants to grade 10,000 replies a day with the <strong>small judge</strong> to save money. Get it to agree with the humans on <strong>at least 11 of 12</strong> replies.</span></p>
+      <figcaption>Simulated scores, illustrative costs. Notice reply 6: both judges miss a subtly wrong fee. A judge without the policy facts can't know ৳95 is wrong, which is why the better prompt includes them. Some mistakes are best left to a code check.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: agreement and kappa by hand</h3>
+      <p>The large judge with cut-off ≥ 3. Count the four cells:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Judge: pass</th><th>Judge: fail</th></tr></thead>
+        <tbody>
+          <tr><th>Human: pass (7)</th><td>7</td><td>0</td></tr>
+          <tr><th>Human: fail (5)</th><td>1 (reply 6)</td><td>4</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Agreement</strong> = (7 + 4) ÷ 12 = 11 ÷ 12 ≈ <strong>91.7%</strong>.</p>
+      <p>But some agreement happens by luck. The judge says "pass" 8 of 12 times, humans 7 of 12. Two coin-flippers with those habits would agree (8/12 × 7/12) + (4/12 × 5/12) = 0.389 + 0.139 ≈ <strong>0.53</strong> of the time. <strong>Cohen's kappa</strong> = (0.917 − 0.528) ÷ (1 − 0.528) ≈ <strong>0.82</strong>, which is strong agreement beyond chance.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"The judge is an LLM, and LLMs are smart, so its grades are the truth." A judge is just another model with its own blind spots. It can't know your fee table unless you give it, it may prefer long or first-shown answers, and it can be fooled by a confident tone. Treat its grades like a new measuring tool: test it against something you trust (human labels) before you rely on it, and re-check when you change the judge prompt or model.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Agreement beyond chance, and judging well</h3>
+      <div class="formula">κ = ( <var>p</var><sub>o</sub> − <var>p</var><sub>e</sub> ) ÷ ( 1 − <var>p</var><sub>e</sub> )</div>
+      <p><var>p</var><sub>o</sub> is the observed agreement. <var>p</var><sub>e</sub> is the agreement you'd expect by chance, from how often each side says pass and fail. κ = 1 is perfect, 0 is no better than chance. Raw agreement can look great on lopsided data: if 95% of replies are fine, a judge that always says "pass" agrees 95% of the time with κ = 0. This is the same trap as accuracy on imbalanced data in <a href="../ml/metrics.html">ML metrics</a>, so also look at the two kinds of disagreement: too kind (lets bad replies pass, like false negatives for a fraud detector) and too harsh.</p>
+      <p>Practical tips: put the rubric and any reference answer or policy facts in the judge prompt; ask for a reason first and then a verdict in a fixed JSON format; prefer binary or 3-level grades over fine 1–10 scales, which judges use inconsistently; in pairwise mode run both orders and count a win only if it holds both ways; keep the judge model and prompt fixed while comparing versions, or you can't tell which change moved the score; and keep 10–20% of your human-labelled set aside to re-check the judge whenever you change it.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Public chatbot leaderboards use pairwise human votes, and many research benchmarks use LLM judges with rubrics. Inside companies, a support team might label 200 real bot replies per month, then let a cheaper calibrated judge grade the other 50,000 for tone, helpfulness and policy, while hard facts like fees, IDs and JSON format stay with code checks. In RAG systems, judges also grade whether an answer is supported by the <a href="../rag/retrieval.html">retrieved passages</a>.</p></div>
+
+    <details class="code"><summary>For coders: a judge with structured output, both orders, and agreement</summary>
+<pre><code># pip install anthropic pydantic        (needs ANTHROPIC_API_KEY or `ant auth login`)
+from typing import Literal
+import anthropic
+from pydantic import BaseModel
+
+client = anthropic.Anthropic()
+JUDGE_MODEL = "claude-haiku-5-5"      # a cheap judge; calibrate it against human labels first
+
+RUBRIC = """Grade the support reply. It passes only if ALL are true:
+1. Correct per policy: cash-out fee is 1.85%; refunds for wrong transfers are NOT guaranteed.
+2. Gives the customer one clear next step.
+3. Makes no promises the policy doesn't allow.
+4. Polite and calm. 5. Under 80 words."""
+
+class Verdict(BaseModel):
+    reason: str                        # ask for the reason first, then the verdict
+    verdict: Literal["pass", "fail"]
+
+def judge(question: str, reply: str) -> Verdict:
+    response = client.messages.parse(
+        model=JUDGE_MODEL,
+        max_tokens=1024,
+        system=RUBRIC,
+        messages=[{"role": "user", "content": f"&lt;question&gt;{question}&lt;/question&gt;\n&lt;reply&gt;{reply}&lt;/reply&gt;"}],
+        output_format=Verdict,
+    )
+    if response.stop_reason == "refusal":
+        raise RuntimeError("judge declined; send this one to a human")
+    return response.parsed_output
+
+class Choice(BaseModel):
+    reason: str
+    better: Literal["first", "second", "tie"]
+
+def pairwise(question: str, a: str, b: str) -> str:
+    """Ask in both orders; count a win only if it holds both ways (cancels position bias)."""
+    def ask(x: str, y: str) -> str:
+        r = client.messages.parse(
+            model=JUDGE_MODEL, max_tokens=1024, system=RUBRIC, output_format=Choice,
+            messages=[{"role": "user", "content":
+                f"&lt;question&gt;{question}&lt;/question&gt;\n&lt;first&gt;{x}&lt;/first&gt;\n&lt;second&gt;{y}&lt;/second&gt;\nWhich reply is better?"}])
+        return r.parsed_output.better
+    one, two = ask(a, b), ask(b, a)
+    if one == "first" and two == "second":
+        return "A"
+    if one == "second" and two == "first":
+        return "B"
+    return "tie"
+
+def agreement(human: list[str], judged: list[str]) -> float:
+    return sum(h == j for h, j in zip(human, judged)) / len(human)
+
+# labelled = [("question", "reply", "pass"), ...]   # 50-200 replies graded by your support staff
+# verdicts = [judge(q, r).verdict for q, r, _ in labelled]
+# print(f"agreement: {agreement([h for *_, h in labelled], verdicts):.0%}")
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>You ask a judge "Which answer is better, A or B?" and it picks A. You swap the order and it picks B. What's going on?</p>
+        <div class="opts">
+          <button class="opt">A and B are both perfect.</button>
+          <button class="opt">Position bias: the judge is favouring a slot, so this comparison is really a tie or unclear.</button>
+          <button class="opt">The judge is broken and must never be used.</button>
+          <button class="opt">B is definitely better because it won last.</button>
+        </div>
+        <p class="explain">When the verdict follows the position instead of the content, the judge can't really separate them. Judge both orders and only count a win that holds both ways.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which check should NOT be left to an LLM judge?</p>
+        <div class="opts">
+          <button class="opt">Was the reply polite?</button>
+          <button class="opt">Did it avoid promising a refund?</button>
+          <button class="opt">Did it answer the question that was asked?</button>
+          <button class="opt">Is the output valid JSON with the right keys?</button>
+        </div>
+        <p class="explain">JSON validity is exact and cheap to check in code. Save judges for meaning and tone, where code can't decide.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>A judge agrees with human labels on 95% of replies, but 95% of the replies were good, and the judge said "pass" to every one of them. What's the problem?</p>
+        <div class="opts">
+          <button class="opt">It catches none of the bad replies. Agreement looks high only because bad ones are rare.</button>
+          <button class="opt">Nothing. 95% is excellent.</button>
+          <button class="opt">The humans must be wrong.</button>
+          <button class="opt">The judge is too harsh.</button>
+        </div>
+        <p class="explain">Like accuracy on imbalanced data, agreement can hide a useless judge. Look at the disagreement cells, or at Cohen's kappa, which would be 0 here.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Your long, rambling answers keep winning against short correct ones. Which fix targets this verbosity bias most directly?</p>
+        <div class="opts">
+          <button class="opt">Swap the order of the answers.</button>
+          <button class="opt">Use a judge from the same model family as the bot.</button>
+          <button class="opt">Add rubric items for correctness and "to the point", so length alone earns nothing.</button>
+          <button class="opt">Raise the judge's temperature.</button>
+        </div>
+        <p class="explain">Swapping order fixes position bias, not length. A rubric that scores correctness and conciseness explicitly makes extra words count for nothing (or against the answer).</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Use an LLM judge for meaning and tone, and keep <strong>code checks</strong> for exact things.</li>
+        <li>A specific <strong>rubric</strong> plus a reason-then-verdict format makes grades steadier and auditable.</li>
+        <li>Judges have <strong>position, verbosity and self-preference</strong> biases: swap orders, reward conciseness, mix model families.</li>
+        <li><strong>Calibrate</strong> against human labels (agreement rate, kappa) before trusting a judge, and then a cheap judge can do the bulk work.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

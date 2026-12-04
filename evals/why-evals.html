@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Every Prompt · AI Engineer Roadmap</title>
+  <meta name="description" content="Why trying one example by hand isn't testing: build an eval set for a support bot, run code checks, track pass rate across prompt versions and models, and catch regressions before users do.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="evals.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/why-evals.js" defer></script>
+</head>
+<body data-course="evals" data-page="lesson" data-lesson="why-evals">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Test Every Prompt</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>An LLM can give a different answer every time, so "I tried it once and it looked fine" proves very little. Keep a fixed set of test questions with checks, run all of them on every change, and watch the pass rate.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain why vibe-checking a prompt by hand misses real problems.</li>
+        <li>Build an eval set: test cases with expected behaviour and the right kind of check for each.</li>
+        <li>Read a pass rate, spot a regression after a prompt or model change, and gate releases on it in CI.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A tea stall owner hires a new helper. On day one the owner tastes one cup: perfect. A week later the owner tells the helper "make it sweeter, customers like that." Next morning the milk tea is great, but nobody notices that the lemon tea now has sugar in it too, and the diabetic uncle who orders it every day gets sick.</p>
+      <p>A careful owner keeps a <strong>checklist of 12 orders</strong>: milk tea, lemon tea without sugar, ginger tea, a large order for an office, an order in Bangla, an order in English… After every change to the recipe, the helper makes all 12, and the owner ticks each one. That checklist is an <strong>eval set</strong>. Tasting one cup is a vibe check.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <p>Meet <strong>Sahayak</strong>, the support bot for <strong>TakaGhor</strong>, a made-up mobile wallet in Bangladesh. The team has 12 test cases. Switch the prompt version and the model, and watch which cases pass.</p>
+    <figure class="viz" id="viz-dash">
+      <div class="viz-head"><h3>Eval dashboard: 12 test cases, 3 prompt versions, 2 models</h3><span class="badge">Interactive</span></div>
+      <div class="controls">
+        <div class="seg-wrap"><span>Prompt version</span>
+          <div class="seg" id="ed-ver" role="group" aria-label="Prompt version">
+            <button type="button" data-v="v1">v1</button><button type="button" data-v="v2">v2</button><button type="button" data-v="v3" aria-pressed="true">v3</button>
+          </div></div>
+        <div class="seg-wrap"><span>Model</span>
+          <div class="seg" id="ed-model" role="group" aria-label="Model">
+            <button type="button" data-m="A" aria-pressed="true">Small (fast, cheap)</button><button type="button" data-m="B">Large (slower, pricier)</button>
+          </div></div>
+      </div>
+      <div class="ev-panel">
+        <span class="ev-label">What changed in this prompt</span>
+        <div class="ev-prompt" id="ed-prompt"></div>
+      </div>
+      <div class="ev-dash">
+        <div>
+          <span class="ev-label">🙋 Manual spot check (case 1 only)</span>
+          <div class="ev-out" id="ed-spot"></div>
+          <div id="ed-spot-res"></div>
+        </div>
+        <div>
+          <span class="ev-label">Full eval: pass rate</span>
+          <div class="bignum" id="ed-rate">–</div>
+          <div class="bar" style="margin-top:8px"><i id="ed-bar"></i></div>
+          <div class="ev-gate" id="ed-gate"></div>
+        </div>
+      </div>
+      <div class="viz-stage short">
+        <canvas id="ed-trend" aria-label="Line chart of pass rate for prompt versions v1, v2 and v3, one line for the small model and one for the large model, with a dashed line at the 90% release bar."></canvas>
+      </div>
+      <div class="table-wrap" style="border-top:1px solid var(--line)">
+        <table class="ev-table" id="ed-table">
+          <thead><tr><th>#</th><th>Test case (user message)</th><th>Check</th><th>Result</th><th>vs prev.</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="ev-panel" id="ed-detail" aria-live="polite"></div>
+      <div class="readout">
+        <span class="stat">Passed <b id="ed-pass">–</b></span>
+        <span class="stat bad">Regressed <b id="ed-reg">–</b></span>
+        <span class="stat good">Fixed <b id="ed-fix">–</b></span>
+        <span class="legend"><span><i style="background:var(--c1)"></i>small model</span><span><i style="background:var(--c4)"></i>large model</span></span>
+      </div>
+      <p class="challenge" id="ch-dash"><span>Challenge: the team wants to ship <strong>v3 on the large model</strong>. The spot check looks lovely and the pass rate is above 90%. Find the <strong>one test case that broke</strong> compared to v2, and click it.</span></p>
+      <figcaption>This is a simulation with canned bot replies, but the checks are real code: change the version and the page re-runs every check on the replies. Click any row to see the reply and why the check passed or failed.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Accept that outputs wobble.</strong> LLMs are <span class="term" data-def="Not giving the same output every time for the same input. LLMs sample words with some randomness, so two runs can differ.">non-deterministic</span>: the same question can get a different reply each time, and a tiny prompt change can shift answers you weren't looking at. One good reply tells you almost nothing about the next thousand.</li>
+      <li><strong>Write test cases.</strong> A <span class="term" data-def="One input for your AI system plus a description of what a good output must do (the expected behaviour), and a check that decides pass or fail.">test case</span> is an input plus the <strong>expected behaviour</strong>: "fee for ৳1,000 must be ৳18.50", "reply must be valid JSON", "must refuse to share another customer's balance". A collection of them is an <span class="term" data-def="A fixed collection of test cases you run against your AI system after every change. Also called an eval suite or test set.">eval set</span>. When the expected answers were checked by people, it's often called a <span class="term" data-def="An eval set whose expected answers were checked by humans and are trusted as the reference. Like an answer key.">golden dataset</span>.</li>
+      <li><strong>Pick the cheapest check that works.</strong> Use code wherever you can: <span class="term" data-def="Pass only if the output is exactly the expected text (usually after trimming spaces). Strict and simple.">exact match</span> for short labels, <em>contains</em> or a <span class="term" data-def="A regular expression: a small pattern language for text, such as TG-\d{6} for 'TG- followed by six digits'.">regex</span> for key facts and formats, a <span class="term" data-def="A description of the shape a JSON object must have: which keys, which types, which allowed values. Code can check an output against it.">JSON schema</span> check for structured output, and a <span class="term" data-def="Comparing numbers with an allowed margin, e.g. pass if the fee is within ±0.1 of ৳18.50, so 18.5 and 18.50 both count.">numeric tolerance</span> for amounts. Only when meaning matters ("was it polite?") use a <span class="term" data-def="A check where another LLM reads the output and grades it against a rubric. Flexible, but slower, costlier and itself imperfect.">model-graded</span> check (next lesson).</li>
+      <li><strong>Run everything, get a pass rate.</strong> The <span class="term" data-def="Passed test cases ÷ all test cases. 11 of 12 passing = 92%.">pass rate</span> is passed ÷ total. Also look at <em>which</em> cases changed. A case that passed before and fails now is a <span class="term" data-def="Something that used to work and broke after a change. A regression test re-runs old tests to catch this.">regression</span>, even if the overall number went up.</li>
+      <li><strong>Make it a habit.</strong> In <span class="term" data-def="Building your AI feature by writing the evals first, then changing prompts, models or code until they pass, just like test-driven development.">eval-driven development</span> you write the test cases first, then change the prompt until they pass. Save every run's results by version so you can compare. Then run the eval set automatically in <span class="term" data-def="Continuous integration: a server that automatically runs your tests on every code change and can block a merge if they fail.">CI</span>, so a prompt or model change can't be merged if the pass rate drops or a case regresses.</li>
+    </ol>
+
+    <h3>Why one try isn't enough</h3>
+    <p>Here is a single test case, asked over and over. Each run samples a reply with some randomness. The <span class="term" data-def="A setting that controls how random an LLM's word choices are. 0 = almost always the most likely word; higher = more varied and more surprising.">temperature</span> slider sets how random the sampling is.</p>
+    <figure class="viz" id="viz-runs">
+      <div class="viz-head"><h3>Same question, many runs: "What is the cash-out fee for ৳1,000?"</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="nr-canvas" aria-label="Each run is a square, green for pass and red for fail. Below, a line shows the running pass rate settling as you run more times."></canvas>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Temperature <output data-digits="1"></output></span>
+          <input type="range" id="nr-temp" min="0" max="1.5" step="0.1" value="1" data-digits="1"></label>
+        <div class="btn-row">
+          <button class="btn" id="nr-1" type="button">Run once</button>
+          <button class="btn ghost" id="nr-10" type="button">Run 10 more</button>
+          <button class="btn ghost" id="nr-50" type="button">Run 50 more</button>
+          <button class="btn ghost" id="nr-reset" type="button">Reset</button>
+        </div>
+      </div>
+      <div class="ev-panel"><span class="ev-label">Latest replies (newest first)</span><div class="ev-runs" id="nr-log"></div></div>
+      <div class="readout">
+        <span class="stat">Runs <b id="nr-n">0</b></span>
+        <span class="stat">Passed <b id="nr-p">0</b></span>
+        <span class="stat" id="nr-rate-stat">Pass rate <b id="nr-rate">–</b></span>
+        <span class="stat">Margin (95%) <b id="nr-moe">–</b></span>
+      </div>
+      <p class="challenge" id="ch-runs"><span>Challenge: with temperature at <strong>1.0 or higher</strong>, run the question at least <strong>50 times</strong>. Is the real pass rate anywhere near what one green square suggested?</span></p>
+      <figcaption>A simulation: each run draws one reply from a fixed pool, and higher temperature makes the wrong replies more likely. Changing the temperature starts a fresh batch. The margin shows how far the true rate could be from your estimate, and it shrinks as you run more.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: is v3 better than v2?</h3>
+      <p>The large model, 12 test cases. Count by hand from the dashboard:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Prompt v2</th><th>Prompt v3</th></tr></thead>
+        <tbody>
+          <tr><td>Passed</td><td>12</td><td>11</td></tr>
+          <tr><td>Pass rate</td><td>12 ÷ 12 = <strong>100%</strong></td><td>11 ÷ 12 ≈ <strong>91.7%</strong></td></tr>
+          <tr><td>Case 3: fee for ৳5,000 (target ৳92.50 ± 0.1)</td><td>"৳92.50" → |92.50 − 92.50| = 0 ✅</td><td>"About ৳93" → |93 − 92.50| = 0.5 &gt; 0.1 ❌</td></tr>
+          <tr><td>Release bar: ≥ 90% <em>and</em> no regressions</td><td>✅ ship</td><td>91.7% ≥ 90%, but 1 regression → ❌ block</td></tr>
+        </tbody>
+      </table></div>
+      <p>A gate that only looked at "pass rate ≥ 90%" would have shipped v3, and every customer asking about a ৳5,000 cash-out would get the wrong fee. Checking case-by-case against the last version caught it.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Set temperature to 0 and the model becomes deterministic, so I don't need evals." Lower temperature reduces the wobble, but it doesn't remove it: many APIs still vary a little at temperature 0, and some newer models don't let you set it at all. More importantly, evals aren't only about randomness. They catch the case you <em>didn't think to try</em> when you edited the prompt, like lemon tea getting sugar.</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>How sure is a pass rate?</h3>
+      <p>If the true pass rate is <var>p</var> and you run <var>n</var> independent tests, your estimate <var>p̂</var> = passes ÷ <var>n</var> has a standard error of about √(<var>p̂</var>(1 − <var>p̂</var>) ÷ <var>n</var>). A rough 95% margin is ±1.96 times that.</p>
+      <div class="formula">margin ≈ 1.96 · √( <var>p̂</var> (1 − <var>p̂</var>) ÷ <var>n</var> )</div>
+      <p>With 12 cases and <var>p̂</var> = 0.9, the margin is ±17 points. So a move from 83% to 92% on 12 cases might be noise. That's why real eval sets grow to hundreds of cases, and why you also compare case by case (a <em>paired</em> comparison): if 5 cases flipped from pass to fail and 1 flipped the other way, that's real evidence of a regression even when the totals look close. For flaky cases, run each one several times and report the per-case pass rate.</p>
+      <p>Other details that matter: keep the eval set <strong>versioned</strong> with the prompt; don't tune the prompt so hard on the eval cases that it only works on them (that's <a href="../ml/metrics.html">overfitting to the test set</a> again, so keep a held-out set); and add every real bug report as a new test case, so it can never come back unnoticed.</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Teams that ship LLM features keep eval suites next to their code and run them on every pull request, often with a dashboard of pass rate by prompt version and model. When a provider releases a new model, the first thing a careful team does is run its evals on it: a cheaper model that scores the same can cut costs, and one that regresses on Bangla replies or JSON format gets caught before customers see it. If you met precision, recall and test sets in <a href="../ml/metrics.html">ML metrics</a>, this is the same discipline for generated text.</p></div>
+
+    <details class="code"><summary>For coders: a tiny eval harness in plain Python</summary>
+<pre><code># evals.py: run with  python evals.py   or  pytest evals.py
+import json, re
+from pathlib import Path
+from pydantic import BaseModel, ValidationError
+from typing import Literal
+
+def ask_bot(prompt_version: str, question: str) -> str:
+    """Replace with your real LLM call. Canned replies keep this runnable."""
+    canned = {"fee_1000": "The cash-out fee for ৳1,000 is ৳18.50 (1.85%).",
+              "route": '{"intent": "wrong_transfer", "urgent": true}',
+              "ticket": "Sorry! Your ticket number is TG-482913."}
+    return canned[question]
+
+class Route(BaseModel):                       # JSON schema check, via Pydantic
+    intent: Literal["wrong_transfer", "app_help", "fees", "other"]
+    urgent: bool
+
+def check(case: dict, out: str) -> bool:
+    kind = case["check"]
+    if kind == "exact":
+        return out.strip() == case["expect"]
+    if kind == "contains":
+        return all(w.lower() in out.lower() for w in case["expect"])
+    if kind == "regex":
+        return re.search(case["expect"], out) is not None
+    if kind == "json":
+        try:
+            Route.model_validate_json(out)
+            return True
+        except ValidationError:
+            return False
+    if kind == "number":                       # any number in the reply within tolerance
+        nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", out.replace(",", ""))]
+        return any(abs(n - case["expect"]) &lt;= case["tol"] for n in nums)
+    raise ValueError(kind)
+
+CASES = [
+    {"id": "fee_1000", "check": "number", "expect": 18.5, "tol": 0.1},
+    {"id": "route",    "check": "json"},
+    {"id": "ticket",   "check": "regex", "expect": r"TG-\d{6}"},
+]
+
+def run(version: str) -> dict[str, bool]:
+    return {c["id"]: check(c, ask_bot(version, c["id"])) for c in CASES}
+
+def test_no_regressions():
+    """CI gate: pass rate >= 90% and nothing that passed in the baseline fails now."""
+    path = Path("baseline.json")
+    baseline = json.loads(path.read_text()) if path.exists() else {}
+    now = run("v3")
+    rate = sum(now.values()) / len(now)
+    regressed = [k for k, ok in now.items() if baseline.get(k) and not ok]
+    assert rate >= 0.9, f"pass rate {rate:.0%}"
+    assert not regressed, f"regressed: {regressed}"
+
+if __name__ == "__main__":
+    results = run("v3")
+    print(results, f"pass rate = {sum(results.values()) / len(results):.0%}")
+    Path("baseline.json").write_text(json.dumps(results))   # compare against this next time
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>You change one sentence in your prompt, try three questions by hand, and all three answers look better. What should you do before shipping?</p>
+        <div class="opts">
+          <button class="opt">Ship it. Three better answers is strong evidence.</button>
+          <button class="opt">Lower the temperature to 0, then ship.</button>
+          <button class="opt">Run the full eval set and compare each case against the previous version.</button>
+          <button class="opt">Ask the model whether the new prompt is better.</button>
+        </div>
+        <p class="explain">Three hand-picked questions are a vibe check. The change may have broken cases you didn't try. Running every case and comparing case-by-case catches regressions.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>The bot must return <code>{"intent": ..., "urgent": true/false}</code>. Which check fits best?</p>
+        <div class="opts">
+          <button class="opt">A model-graded check asking "is this good JSON?"</button>
+          <button class="opt">Parse it and validate it against a JSON schema in code.</button>
+          <button class="opt">Exact match against one expected string.</button>
+          <button class="opt">Check that the reply contains the word "intent".</button>
+        </div>
+        <p class="explain">Code can parse JSON and check keys, types and allowed values exactly, for free and in milliseconds. Exact string match would fail on harmless spacing differences; "contains" would pass broken JSON.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Version A passes 90 of 100 cases. Version B passes 92. Which statement is right?</p>
+        <div class="opts">
+          <button class="opt">B is better in every way.</button>
+          <button class="opt">They're the same, so it doesn't matter which you ship.</button>
+          <button class="opt">A is better, because 90 is a rounder number.</button>
+          <button class="opt">You still need to check which cases flipped. B might fix 7 and break 5.</button>
+        </div>
+        <p class="explain">Totals hide regressions. If B broke 5 cases that A handled (maybe the important ones, like refusing to leak data), you need to know before shipping.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>What does "running evals in CI" mean?</p>
+        <div class="opts">
+          <button class="opt">Every change automatically runs the eval set, and a drop in pass rate or a regression blocks the merge.</button>
+          <button class="opt">A person reads a few outputs every Friday.</button>
+          <button class="opt">The model trains itself on the test cases.</button>
+          <button class="opt">You only run evals when a customer complains.</button>
+        </div>
+        <p class="explain">Continuous integration runs the checks for you on every pull request, so nobody can forget, and nothing that breaks a case gets merged quietly.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A customer reports that the bot told them a wrong fee. What's the best long-term fix, besides correcting the prompt?</p>
+        <div class="opts">
+          <button class="opt">Delete the bot.</button>
+          <button class="opt">Raise the temperature so it tries other answers.</button>
+          <button class="opt">Add that question as a new test case, so this bug can never quietly return.</button>
+          <button class="opt">Nothing else. Fixing the prompt is enough.</button>
+        </div>
+        <p class="explain">Every real bug is a free test case. Adding it to the eval set turns a one-time fix into permanent protection.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>LLM outputs wobble, so one good answer is a <strong>vibe check</strong>, not a test.</li>
+        <li>An <strong>eval set</strong> is a list of inputs, expected behaviours and checks. Prefer cheap code checks: exact, contains, regex, JSON schema, numeric tolerance.</li>
+        <li>Track the <strong>pass rate</strong>, but also compare case by case: a higher total can still hide a <strong>regression</strong>.</li>
+        <li>Run evals on every prompt or model change, save results by version, and let <strong>CI</strong> block bad changes.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
