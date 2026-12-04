@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regression · Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Predict rickshaw fares with linear regression. Fit the line by hand, watch gradient descent walk down the error map, then add more features and see which ones really help.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/regression.js" defer></script>
+</head>
+<body data-course="ml" data-page="lesson" data-lesson="regression">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Regression</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Regression predicts a number: you pick a formula with a few dials, measure how wrong it is with a loss, and turn the dials (by hand, or with gradient descent) until the loss is as small as it can be.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain what the slope (weight) and intercept (bias) of a line mean in real life.</li>
+        <li>Score a line with the mean squared error (MSE), by hand.</li>
+        <li>Describe how gradient descent finds the best line, and what the learning rate does.</li>
+        <li>Add more features, and spot a feature that only looks useful.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>You've just moved to Chattogram and every rickshaw-wala quotes a different fare. So you note your rides: <strong>1 km cost ৳40, 2 km cost ৳60, 3 km cost ৳75…</strong> Soon you see a pattern: "There's a starting amount, then roughly ৳20 more per km."</p>
+      <p>That sentence <em>is</em> a straight line: <strong>fare = per-km rate × distance + starting fare</strong>. Regression is the maths of finding the rate and starting fare that match your notebook best. Then, before your next ride, you can check if a quote is fair.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-rg">
+      <div class="viz-head"><h3>Fit the fare line, then let gradient descent do it</h3><span class="badge">Interactive</span></div>
+      <div class="split">
+        <div class="viz-stage">
+          <p class="viz-sub">Your rides and your line</p>
+          <canvas id="rg-canvas" aria-label="Rickshaw rides plotted as distance in km against fare in taka, with a straight prediction line. Each error is drawn as a square whose area is the squared error. Drag a ride to move it."></canvas>
+        </div>
+        <div class="viz-stage">
+          <p class="viz-sub">Error map: every possible line</p>
+          <canvas id="rg-map" aria-label="A heat map of the mean squared error for every slope and intercept. Darker means lower error. A blue dot marks your current line, a green cross the best line, and an orange trail shows the path of gradient descent. Tap the map to jump there."></canvas>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Per-km rate, slope w <output data-digits="1" data-suffix=" ৳/km"></output></span>
+          <input type="range" id="rg-w" min="0" max="40" step="0.5" value="10" data-digits="1"></label>
+        <label class="control"><span class="row">Starting fare, intercept b <output data-suffix=" ৳"></output></span>
+          <input type="range" id="rg-b" min="0" max="60" step="1" value="40"></label>
+        <label class="control"><span class="row">Learning rate (step size)</span>
+          <select id="rg-lr">
+            <option value="0.01">0.01 (tiny steps)</option>
+            <option value="0.05" selected>0.05 (steady)</option>
+            <option value="0.15">0.15 (big steps)</option>
+            <option value="0.2">0.2 (too big?)</option>
+          </select></label>
+        <div class="btn-row">
+          <button class="btn" id="rg-run">▶ Gradient descent</button>
+          <button class="btn ghost" id="rg-step">1 step</button>
+          <button class="btn ghost" id="rg-reset">Reset</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat" id="rg-mse-stat">Your MSE <b id="rg-mse">–</b></span>
+        <span class="stat">Best possible MSE <b id="rg-min">–</b></span>
+        <span class="stat">Steps <b id="rg-steps">0</b></span>
+        <span class="stat" id="rg-status-stat">Status <b id="rg-status">ready</b></span>
+        <span class="stat">Fare for 2.5 km <b id="rg-pred">–</b></span>
+      </div>
+      <p class="challenge" id="ch-rg"><span>Challenge, in two parts. (1) <strong>By hand</strong> (sliders, or tap the error map), get your MSE within 25% of the best possible. (2) Then find the learning rate that makes gradient descent <strong>blow up</strong>.</span></p>
+      <figcaption>Each orange square's area is one ride's <em>squared</em> error, and the MSE is their average size. In the error map, every point is a different line, and darker means a lower MSE. Gradient descent starts at your line and keeps stepping downhill. Drag a ride and the whole map changes.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Choose a formula with dials.</strong> <span class="term" data-def="Supervised learning where the label is a number, such as a price, a fare or a temperature.">Regression</span> means predicting a number. The simplest model is a line: <em>fare = w × km + b</em>. The <span class="term" data-def="A number the model multiplies an input by. In a line it's the slope: how much the prediction changes for each extra unit of input. Also called a coefficient.">weight</span> <var>w</var> is the slope (extra taka per km). The <span class="term" data-def="The prediction when every input is zero: where the line crosses the y-axis. In ML it's often called the bias.">intercept</span> <var>b</var> is the starting fare. The dials the model learns are its <span class="term" data-def="The numbers inside a model that training adjusts, such as the weights and the intercept of a line. LLMs have billions of them.">parameters</span>.</li>
+      <li><strong>Measure each miss.</strong> For every ride, the gap between the real fare and the line's guess is the <span class="term" data-def="The difference between the real value and the model's prediction for one example. Also called the error.">residual</span>. Some rides sit above the line and some below.</li>
+      <li><strong>Turn all the misses into one score.</strong> Square each miss, then average. That's the <span class="term" data-def="Mean Squared Error: the average of the squared errors. Smaller is better; 0 means every prediction is exact.">MSE</span>. Squaring makes every miss positive and punishes big misses much more: a ৳10 miss counts 100, a ৳2 miss only 4. A score like this, which training tries to make small, is called the <span class="term" data-def="A single number that says how wrong the model is on the training data. Training tries to make it as small as possible. MSE and log-loss are common loss functions.">loss function</span>.</li>
+      <li><strong>Walk downhill.</strong> Picture the error map as a valley. <span class="term" data-def="A way to train a model: work out which direction makes the loss go up (the gradient), then take a small step the opposite way. Repeat until the loss stops falling.">Gradient descent</span> feels the slope of the loss under its feet, the <a href="../maths/gradients.html">gradient</a>, and takes a step the other way: <em>new w = w − learning rate × slope</em>. The <span class="term" data-def="How big each gradient descent step is. Too small: training is slow. Too big: steps overshoot and the loss can blow up.">learning rate</span> sets the step size. Too small is slow. Too big overshoots and can blow up. For a straight line there is also an exact formula (<span class="term" data-def="Picking the line with the smallest possible sum of squared errors. For linear regression there's an exact formula for it.">least squares</span>), but gradient descent is the method that scales to the giant neural networks in Step 4.</li>
+      <li><strong>Add more features.</strong> Real fares also depend on waiting time and rain. <span class="term" data-def="Linear regression with several features: prediction = w1·x1 + w2·x2 + … + b. Each feature gets its own weight.">Multiple linear regression</span> gives each feature its own weight: <em>fare = w₁·km + w₂·minutes + w₃·rain + b</em>. The fitting works exactly the same way. Just don't add features that only <em>seem</em> to help. Check the validation error, as in the next visual.</li>
+    </ol>
+
+    <figure class="viz" id="viz-mf">
+      <div class="viz-head"><h3>More features: which ones really help?</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="mf-canvas" aria-label="Real fare against predicted fare for 16 rickshaw rides. Filled dots are training rides, hollow dots are validation rides. A dashed diagonal line marks perfect predictions."></canvas>
+      </div>
+      <div class="controls">
+        <div class="control"><span class="row">Features the model may use</span>
+          <div class="feat-toggles">
+            <label><input type="checkbox" id="mf-km" checked> 📏 distance (km)</label>
+            <label><input type="checkbox" id="mf-wait"> ⏱️ waiting (min)</label>
+            <label><input type="checkbox" id="mf-rain"> 🌧️ raining (0/1)</label>
+            <label><input type="checkbox" id="mf-digit"> 🔢 last digit of the rickshaw's plate</label>
+          </div>
+        </div>
+      </div>
+      <div class="eq-line" id="mf-eq" aria-live="polite">fare = …</div>
+      <div class="readout">
+        <span class="stat">Features used <b id="mf-n">1</b></span>
+        <span class="stat" id="mf-train-stat">Typical miss on training rides <b id="mf-train">–</b></span>
+        <span class="stat" id="mf-val-stat">Typical miss on validation rides <b id="mf-val">–</b></span>
+      </div>
+      <p class="challenge" id="ch-mf"><span>Challenge: get the typical miss on the <strong>validation</strong> rides under <strong>৳3</strong>. Watch the plate digit closely: it makes the training miss smaller every time, so is it really helping?</span></p>
+      <figcaption>The model is refitted by least squares on the 10 training rides each time you tick a box. The "typical miss" is the square root of the MSE, so it is back in taka. Data is illustrative. A real fare can't depend on a plate number, yet the model happily finds a weight for it. That's a first taste of overfitting (lesson 4).</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: score a line, then take one gradient step</h3>
+      <p>Three rides: <strong>1 km → ৳40</strong>, <strong>2 km → ৳60</strong>, <strong>3 km → ৳70</strong>. Start with a poor guess: <strong>w = 10, b = 20</strong>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>km</th><th class="num">Real</th><th class="num">Guess 10·km + 20</th><th class="num">Error (guess − real)</th><th class="num">Error²</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="num">40</td><td class="num">30</td><td class="num">−10</td><td class="num">100</td></tr>
+          <tr><td>2</td><td class="num">60</td><td class="num">40</td><td class="num">−20</td><td class="num">400</td></tr>
+          <tr><td>3</td><td class="num">70</td><td class="num">50</td><td class="num">−20</td><td class="num">400</td></tr>
+          <tr><td colspan="4"><strong>MSE = 900 ÷ 3</strong></td><td class="num"><strong>300</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Which way is downhill?</strong> The slope of MSE for <var>w</var> is 2 × average(error × km) = 2 × (−10 − 40 − 60) ÷ 3 ≈ <strong>−73.3</strong>. For <var>b</var> it is 2 × average(error) = 2 × (−50) ÷ 3 ≈ <strong>−33.3</strong>. Both are negative, so the loss goes <em>down</em> if we make <var>w</var> and <var>b</var> bigger.</p>
+      <p><strong>Take one step</strong> with learning rate 0.05: w = 10 − 0.05 × (−73.3) ≈ <strong>13.67</strong>, b = 20 − 0.05 × (−33.3) ≈ <strong>21.67</strong>. The new guesses are 35.3, 49.0 and 62.7, and the MSE falls from 300 to about <strong>65.5</strong>. Keep stepping and you reach the least-squares line, <strong>fare = 15·km + 26.67</strong>, with MSE ≈ 5.56.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"The best line goes through as many points as possible." No. The best line usually passes through <em>none</em> of the points. It balances all the misses at once. And a lower <em>training</em> error does not mean a better model: the plate-digit feature lowered it every time while making new predictions worse.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths of fitting a line</h3>
+      <div class="formula"><var>ŷ</var> = <var class="hl1">w</var>·<var>x</var> + <var class="hl2">b</var> &nbsp;&nbsp; MSE = <sup>1</sup>⁄<sub><var>n</var></sub> Σ (<var>ŷ</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>)²</div>
+      <div class="formula">∂MSE/∂<var>w</var> = <sup>2</sup>⁄<sub><var>n</var></sub> Σ (<var>ŷ</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>)·<var>x</var><sub><var>i</var></sub> &nbsp;&nbsp; ∂MSE/∂<var>b</var> = <sup>2</sup>⁄<sub><var>n</var></sub> Σ (<var>ŷ</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>)</div>
+      <p>MSE is a bowl-shaped (convex) function of <var>w</var> and <var>b</var>, so it has one lowest point and gradient descent can't get stuck anywhere else. With many features, stack them into a matrix <var>X</var> (one row per example, plus a column of 1s for the intercept). Setting the gradient to zero gives the <strong>normal equation</strong> <var>w</var> = (<var>X</var><sup>T</sup><var>X</var>)<sup>−1</sup><var>X</var><sup>T</sup><var>y</var>, which is what <code>LinearRegression</code> solves (via a more stable method).</p>
+      <p>Why does 0.2 blow up here? The valley is much steeper along one direction than the other. Gradient descent is only stable when the learning rate is below 2 ÷ (the steepest curvature). For these rides that limit is about 0.16. Rescaling features to similar ranges (<code>StandardScaler</code>) makes the valley rounder, so you can use bigger steps safely. Neural networks need the same care.</p>
+      <p><strong>Beyond lines.</strong> For tables of data with many features, the strongest classic models are usually <span class="term" data-def="Many small decision trees trained one after another, each one fixing the errors of the ones before. Very strong on tabular data. Examples: XGBoost, LightGBM, scikit-learn's HistGradientBoosting.">gradient-boosted trees</span> (XGBoost, LightGBM, scikit-learn's <code>HistGradientBoostingRegressor</code>). They capture bends and interactions, like "rain matters more on long rides", without you writing them in. Linear regression is still the first thing to try, because it is fast and you can read its weights.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Ride apps like Pathao and Uber price trips from a base fare plus per-km and per-minute rates. Property sites estimate flat prices from size, area and floor. Shops forecast next week's sales. As an AI engineer you will also use regression to predict things <em>about</em> your AI system, such as how many tokens a request will use or how long it will take, which helps with cost control in <a href="../prod/cost.html">Step 9</a>.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.metrics import root_mean_squared_error   # scikit-learn 1.4+
+
+# features: km, waiting minutes, raining (0/1); label: fare in taka
+X = np.array([[1.5, 0, 0], [1, 4, 0], [4, 4, 1], [1.5, 5, 0], [4.5, 9, 0],
+              [2.5, 9, 1], [0.5, 4, 0], [1, 3, 0], [1, 8, 1], [3.5, 3, 0]])
+y = np.array([39, 40, 113, 58, 111, 104, 27, 39, 78, 85])
+
+lin = LinearRegression().fit(X, y)
+print(lin.coef_.round(1), round(lin.intercept_, 1))   # one weight per feature + intercept
+print(lin.predict([[3, 7, 1]]))                         # a 3 km rainy ride, 7 min wait
+
+X_val = np.array([[1, 3, 0], [3, 7, 1], [2, 7, 0]])
+y_val = np.array([40, 108, 68])
+print("val RMSE:", root_mean_squared_error(y_val, lin.predict(X_val)))
+
+# for bigger tables, boosted trees are a strong default (needs far more rows than this!)
+boost = HistGradientBoostingRegressor(max_iter=200)
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>The fitted line is <em>fare = 18 × km + 22</em>. What does the 18 mean?</p>
+        <div class="opts">
+          <button class="opt">Every ride costs ৳18.</button>
+          <button class="opt">Each extra km adds about ৳18 to the fare.</button>
+          <button class="opt">The model is 18% accurate.</button>
+        </div>
+        <p class="explain">18 is the weight (slope): the change in fare per extra km. The 22 is the intercept, the starting amount.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>A line's errors on three rides are +2, −2 and +4. What is its MSE?</p>
+        <div class="opts">
+          <button class="opt">4 ÷ 3 ≈ 1.33</button>
+          <button class="opt">0, because the errors cancel out</button>
+          <button class="opt">24 ÷ 3 = 8</button>
+          <button class="opt">8 ÷ 3 ≈ 2.67</button>
+        </div>
+        <p class="explain">Square first: 4 + 4 + 16 = 24. Then average: 24 ÷ 3 = 8. Squaring stops plus and minus errors from cancelling out.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>Gradient descent's loss jumps from 50 to 400 to 9,000 over three steps. What should you try first?</p>
+        <div class="opts">
+          <button class="opt">A smaller learning rate</button>
+          <button class="opt">A bigger learning rate</button>
+          <button class="opt">More steps</button>
+        </div>
+        <p class="explain">A loss that grows each step means the steps overshoot the valley floor and land higher each time. Shrink the learning rate. More steps would only make it worse.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Adding a feature lowers the training error from ৳9 to ৳8 but raises the validation error from ৳10 to ৳16. What should you do?</p>
+        <div class="opts">
+          <button class="opt">Keep it: lower training error is always better.</button>
+          <button class="opt">Keep it and add more features like it.</button>
+          <button class="opt">Delete the validation set.</button>
+          <button class="opt">Drop it: it helps the model memorise, not predict.</button>
+        </div>
+        <p class="explain">Training error almost always falls when you add a feature, even a random one. Validation error tells you whether the model got better at new data. Here it got worse, so the feature is fitting noise.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Regression predicts a number. A line is <strong>prediction = weight × input + intercept</strong>, and more features just means more weights.</li>
+        <li><strong>MSE</strong> (the average squared error) is the loss: one number that scores the whole model.</li>
+        <li><strong>Gradient descent</strong> lowers the loss step by step: <em>new = old − learning rate × slope</em>. Too big a learning rate blows up.</li>
+        <li>Judge features and models on <strong>validation</strong> error, not training error.</li>
+        <li>For big tables, <strong>gradient-boosted trees</strong> are a strong next step after a line.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

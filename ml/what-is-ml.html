@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What is Machine Learning? · Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Rules vs learning from examples: features, labels, supervised and unsupervised learning, the train / validation / test split, the ML workflow, and where classic ML still beats an LLM.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/what-is-ml.js" defer></script>
+</head>
+<body data-course="ml" data-page="lesson" data-lesson="what-is-ml">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>What is Machine Learning?</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Instead of writing the rule yourself, you give the computer many examples with the right answers, and it works out the rule.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain the difference between a hand-written rule and a learned one.</li>
+        <li>Name the features and the label in a dataset, and say if a task is supervised or unsupervised.</li>
+        <li>Split data into training, validation and test sets, and say what each one is for.</li>
+        <li>Decide when a small classic model is a better tool than an LLM.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Your nani can pick a ripe mango at the bazaar in one second. Ask her <em>how</em>, and she struggles: "It looks right… it gives a little when you press… it smells sweet." Nobody gave her a written rule. She learned from <strong>thousands of mangoes</strong> she has squeezed, sniffed and tasted.</p>
+      <p>Machine learning (ML) teaches a computer the same way. You collect examples where you already know the answer, and a learning method finds the pattern for you. When a new mango arrives, the computer uses that pattern to guess.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-mango">
+      <div class="viz-head"><h3>The mango sorter: written rule vs learned rule</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="mango-canvas" aria-label="A basket of mangoes plotted by skin colour (left to right, green to yellow) and softness (bottom to top). Tap a mango to taste it and teach the computer."></canvas>
+        <span class="viz-hint">Tap a mango to taste it</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Mango batch</span>
+          <select id="mango-batch">
+            <option value="amrapali">Amrapali (turns yellow when ripe)</option>
+            <option value="langra">Langra (stays green when ripe!)</option>
+          </select></label>
+        <label class="control"><span class="row">Show the written rule <input type="checkbox" id="mango-hand" checked></span></label>
+        <div class="btn-row">
+          <button class="btn" id="mango-taste">Taste 3 random</button>
+          <button class="btn ghost" id="mango-new">New basket</button>
+          <button class="btn ghost" id="mango-reset">Forget tastes</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Mangoes tasted <b id="mango-n">0</b></span>
+        <span class="stat" id="mango-learned-stat">Learned rule correct <b id="mango-learned">–</b></span>
+        <span class="stat" id="mango-hand-stat">Written rule correct <b id="mango-handacc">–</b></span>
+      </div>
+      <div class="readout legend">
+        <span><i style="background:var(--c2)"></i>tasted: ripe</span>
+        <span><i style="background:var(--c1)"></i>tasted: not ripe</span>
+        <span><i style="border:2px solid var(--muted)"></i>not tasted yet</span>
+        <span>✕ = average of each pile</span>
+        <span style="color:var(--c4)">┊ written rule (colour &gt; 5)</span>
+        <span>━ learned rule</span>
+      </div>
+      <p class="challenge" id="ch-mango"><span>Challenge: switch to the <strong>Langra</strong> batch. Taste <strong>6 mangoes or fewer</strong> and get the learned rule to <strong>90% correct</strong>. The written colour rule can't get there.</span></p>
+      <figcaption>The written rule only looks at colour, because a programmer typed <code>if colour &gt; 5: ripe</code>. The learned rule draws its own line from the mangoes <em>you</em> tasted: it puts the boundary halfway between the average ripe mango and the average unripe one. Watch which rule survives the Langra batch.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>The old way: write the rule.</strong> A programmer thinks hard and types "if the skin is yellow, it's ripe". That's a <span class="term" data-def="An exact instruction a person writes for the computer, like 'if colour > 5 then ripe'. It only knows what the programmer thought of.">hand-written rule</span>. It is only as good as the programmer's guess, and it breaks when the world changes.</li>
+      <li><strong>Collect examples.</strong> Each row of your data is one <span class="term" data-def="One recorded case in a dataset, such as one mango or one rickshaw ride. Also called a sample, row or data point.">example</span>. The things you can measure about it (colour, softness) are its <span class="term" data-def="An input the model can see: one measurable property of an example, such as skin colour, distance in km or number of rooms. One column of the table.">features</span>. The right answer you want to predict (ripe or not) is the <span class="term" data-def="The answer we want the model to predict, such as 'ripe', a fare in taka or 'fraud'. Also called the target.">label</span>.</li>
+      <li><strong>Train a model.</strong> A learning method reads the examples and adjusts its own settings until its answers match the labels well. That process is <span class="term" data-def="The step where a learning method adjusts the model's settings so its answers match the labels in the training data.">training</span>, and the thing you get out is the <span class="term" data-def="The rule a computer learned from examples: a formula plus its fitted settings (parameters). You use it to make predictions.">model</span>. Learning from examples that <em>have</em> labels is <span class="term" data-def="Learning from examples that come with the right answer (a label). Regression and classification are both supervised.">supervised learning</span>. There is also <span class="term" data-def="Learning patterns from data that has no labels, such as grouping similar customers together (clustering).">unsupervised learning</span>, where there are no labels and the computer just finds groups, like customers who shop alike. This module is about the supervised kind.</li>
+      <li><strong>Hold some data back.</strong> Before training, split the rows into three piles. The <span class="term" data-def="The examples the model learns from. Usually the biggest share, such as 70%.">training set</span> is what the model learns from. The <span class="term" data-def="Examples kept out of training and used to compare models and tune settings (like the curve degree). Also called the dev set.">validation set</span> is for comparing models and tuning settings. The <span class="term" data-def="Examples locked away until the very end and used once, to estimate how the final model will do on new data.">test set</span> is locked away and used <em>once</em> at the end, to estimate how the model will do on data it has never seen.</li>
+      <li><strong>Use it, then watch it.</strong> When the test score is good enough, you <span class="term" data-def="To put a trained model where real users or systems can call it, such as behind an API, so it can make predictions on new data.">deploy</span> the model, often behind an API like the one you built with <a href="../python/fastapi.html">FastAPI</a>. Each answer it gives on new data is a <span class="term" data-def="The model's answer for a new example. Running a trained model to get predictions is called inference.">prediction</span>. When the world changes (a new mango variety, new fraud tricks), you collect fresh examples and re-train.</li>
+    </ol>
+
+    <ol class="workflow" aria-label="The machine learning workflow">
+      <li>📦 Collect data</li><li class="arrow">→</li><li>✂️ Split</li><li class="arrow">→</li><li>🏋️ Train</li><li class="arrow">→</li><li>📏 Evaluate on validation</li><li class="arrow">→</li><li>🔒 Test once</li><li class="arrow">→</li><li>🚀 Deploy</li><li class="arrow">→</li><li class="loop">📡 Monitor &amp; re-train ↺</li>
+    </ol>
+
+    <figure class="viz" id="viz-tasks">
+      <div class="viz-head"><h3>Classic ML or an LLM? Pick the right tool</h3><span class="badge">Interactive</span></div>
+      <div class="task-grid" id="task-grid"></div>
+      <div class="readout">
+        <span class="stat" id="task-score-stat">Correct <b id="task-score">0 / 6</b></span>
+        <span class="stat">Illustrative speed: small model <b>≈ 1 ms</b> per answer on a normal CPU</span>
+        <span class="stat">LLM API call <b>≈ 0.5–5 s</b>, paid per token</span>
+      </div>
+      <p class="challenge" id="ch-tasks"><span>Challenge: sort <strong>all six</strong> jobs correctly. Ask yourself: is the input a neat table of numbers, or messy language? Do I need millions of cheap answers, or a few clever ones?</span></p>
+      <figcaption>The timings are rough, typical figures for illustration, not a benchmark. As an AI engineer you will often use <em>both</em>: an LLM for language, and a small, fast model for numbers and yes/no decisions.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: splitting 1,000 bKash transactions</h3>
+      <p>You have <strong>1,000 past transactions</strong>. Each one has features (amount, time of day, is the receiver new?, how many sends in the last hour) and a label: fraud or not. A common split is 70 / 15 / 15:</p>
+      <div class="split-bar" role="img" aria-label="A bar split into 70% training, 15% validation and 15% test">
+        <span class="tr" style="width:70%">Train 700</span><span class="va" style="width:15%">Val 150</span><span class="te" style="width:15%">Test 150</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Pile</th><th class="num">Rows</th><th>Used for</th><th>How often</th></tr></thead>
+        <tbody>
+          <tr><td>Training</td><td class="num">0.70 × 1000 = 700</td><td>Learning the model's settings</td><td>Every training run</td></tr>
+          <tr><td>Validation</td><td class="num">0.15 × 1000 = 150</td><td>Choosing between models and settings</td><td>Many times</td></tr>
+          <tr><td>Test</td><td class="num">0.15 × 1000 = 150</td><td>The final, honest score</td><td>Once, at the end</td></tr>
+        </tbody>
+      </table></div>
+      <p>Why not test on the training rows? A model can simply <em>remember</em> those 700 rows. Scoring it on them is like grading a student with the exact questions they practised. You learn nothing about the next 1,000 transactions. One more trap: if fraud is rare, shuffle and split so that each pile gets its fair share of fraud (scikit-learn calls this a <em>stratified</em> split).</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"Now that we have LLMs, classic ML is dead." Not true. Ask an LLM to score 5 million bKash payments a day and you get slow answers, a huge bill, and answers that can change from one run to the next. A small model trained on your own table answers in about a millisecond, costs almost nothing, and is easy to test. Most tabular prediction in banks, shops and apps still runs on classic models like gradient-boosted trees.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>What "learning" means in maths</h3>
+      <p>A supervised model is a function <var>f</var> with adjustable <em>parameters</em> θ. Training picks θ to make a <strong>loss</strong> small on the training set:</p>
+      <div class="formula">θ* = argmin<sub>θ</sub> &nbsp;<sup>1</sup>⁄<sub><var>n</var></sub> Σ<sub><var>i</var></sub> loss( <var>f</var><sub>θ</sub>(<var>x</var><sub><var>i</var></sub>), <var>y</var><sub><var>i</var></sub> )</div>
+      <p>Here <var>x</var><sub><var>i</var></sub> is the feature vector of example <var>i</var> (a <a href="../maths/vectors.html">vector</a>) and <var>y</var><sub><var>i</var></sub> its label. But a small <em>training</em> loss is not the goal. The goal is a small loss on <em>new</em> data from the same source, called the <strong>generalisation error</strong>. The test set gives an unbiased estimate of it only if you never used the test set to make any choice. Each time you peek at the test score and change something, it becomes a little more like a validation set, and a little more optimistic.</p>
+      <p>The learned rule in the mango visual is a "nearest average" classifier (the nearest-centroid method). Its boundary is the perpendicular bisector of the two averages, which is why it is always a straight line.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>bKash and Nagad score each payment for fraud risk in real time. Daraz predicts how many of each item will sell next week so the warehouse is stocked. Gmail filters spam. Pathao estimates how long your ride will take. Later in this roadmap, ML ideas come back everywhere: an LLM is a giant model trained on examples (<a href="../llm/how-llms-work.html">Step 5</a>), and the "test before you trust" habit becomes LLM <a href="../evals/why-evals.html">evals</a>.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code># pip install scikit-learn
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import NearestCentroid
+
+# features: [skin colour 0-10, softness 0-10]; label: 1 = ripe, 0 = not ripe
+X = [[2, 3], [3, 2], [8, 7], [7, 9], [6, 8], [1, 2], [9, 8], [4, 3], [7, 6], [2, 1]]
+y = [0, 0, 1, 1, 1, 0, 1, 0, 1, 0]
+
+# 70% train, 15% validation, 15% test: split twice
+X_train, X_rest, y_train, y_rest = train_test_split(
+    X, y, test_size=0.3, random_state=42, stratify=y)
+X_val, X_test, y_val, y_test = train_test_split(
+    X_rest, y_rest, test_size=0.5, random_state=42)
+
+model = NearestCentroid().fit(X_train, y_train)   # the "nearest average" rule
+print("validation accuracy:", model.score(X_val, y_val))
+print("new mango [8, 6] ->", model.predict([[8, 6]]))   # [1] = ripe
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A dataset of Dhaka flats has columns: size (sqft), floor, distance to office, and monthly rent. You want to predict rent. What is the label?</p>
+        <div class="opts">
+          <button class="opt">Size</button>
+          <button class="opt">All four columns</button>
+          <button class="opt">Monthly rent</button>
+          <button class="opt">There is no label</button>
+        </div>
+        <p class="explain">The label is the thing you want to predict: rent. Size, floor and distance are the features, the inputs the model uses to make that prediction.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>A shop wants to group its customers into "types" but has no labels saying which type anyone is. What kind of learning is that?</p>
+        <div class="opts">
+          <button class="opt">Unsupervised learning</button>
+          <button class="opt">Supervised learning</button>
+          <button class="opt">A hand-written rule</button>
+        </div>
+        <p class="explain">No labels means unsupervised. The method finds groups of similar customers by itself (this is called clustering). Supervised learning needs a right answer for every training example.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>You try 20 versions of a model and keep the one with the best score. Which data should you use to pick it?</p>
+        <div class="opts">
+          <button class="opt">The training set</button>
+          <button class="opt">The validation set</button>
+          <button class="opt">The test set</button>
+        </div>
+        <p class="explain">Pick with the validation set. The training set flatters models that memorise. If you pick with the test set, it is no longer an honest final check, because you have tuned towards it.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which job is the best fit for a small classic model rather than an LLM?</p>
+        <div class="opts">
+          <button class="opt">Writing a friendly reply to a customer email</button>
+          <button class="opt">Summarising a long meeting transcript</button>
+          <button class="opt">Translating a Bangla notice into English</button>
+          <button class="opt">Predicting delivery time from distance, weight and traffic numbers, 2 million times a day</button>
+        </div>
+        <p class="explain">Numeric table in, number out, at huge volume: that's classic ML territory, fast and cheap. The other three are language jobs, where LLMs shine.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li><strong>ML = learning a rule from examples</strong> instead of writing it by hand.</li>
+        <li>Each example has <strong>features</strong> (inputs) and, in supervised learning, a <strong>label</strong> (the answer).</li>
+        <li><strong>Train</strong> on one pile, <strong>tune</strong> on the validation pile, and <strong>test</strong> once on data the model has never seen.</li>
+        <li>Workflow: data → split → train → evaluate → deploy → monitor and re-train.</li>
+        <li>For tables of numbers at high volume, classic ML is usually faster, cheaper and easier to trust than an LLM.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

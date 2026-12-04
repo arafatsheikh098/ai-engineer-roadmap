@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classification · Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Predict a category with a probability: logistic regression, decision boundaries, thresholds, softmax for many classes, and k-NN and decision trees as alternatives.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/classification.js" defer></script>
+</head>
+<body data-course="ml" data-page="lesson" data-lesson="classification">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Classification</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>Classification predicts a category. The model gives a probability for each class, and you choose a threshold that turns that probability into a decision.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Explain how logistic regression turns a score into a probability with the sigmoid.</li>
+        <li>Read a decision boundary, and say what moving the threshold changes.</li>
+        <li>Use softmax to get probabilities for more than two classes.</li>
+        <li>Choose between logistic regression, k-nearest neighbours and a decision tree.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A coaching centre before the varsity admission test looks at each student's study hours and mock test score. The teacher doesn't say "you <em>will</em> pass". She says "you have about a <strong>70% chance</strong>". Then the centre has to decide: who gets the extra-help class? If they only want to help students who are clearly at risk, they set a low bar. If they want to be safe, they call everyone below 80%.</p>
+      <p>That is classification: first a <strong>probability</strong>, then a <strong>decision</strong> based on a threshold you choose for your situation.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-cl">
+      <div class="viz-head"><h3>Will this student pass the admission test?</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage tall">
+        <canvas id="cl-canvas" aria-label="Students plotted by hours studied per day and mock test score. Green dots passed, orange dots failed. The background is shaded by the model's predicted chance of passing, with a straight decision boundary. A yellow star is a new student you can move."></canvas>
+        <span class="viz-hint">Tap anywhere to move the ★ new student</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Threshold: predict "pass" if chance ≥ <output data-digits="2"></output></span>
+          <input type="range" id="cl-t" min="0.05" max="0.95" step="0.01" value="0.5" data-digits="2"></label>
+        <div class="btn-row">
+          <button class="btn" id="cl-train">▶ Train (gradient descent)</button>
+          <button class="btn ghost" id="cl-reset">Reset model</button>
+        </div>
+      </div>
+      <div class="readout">
+        <span class="stat">Training steps <b id="cl-epochs">0</b></span>
+        <span class="stat" id="cl-ll-stat">Log-loss <b id="cl-ll">–</b></span>
+        <span class="stat">Accuracy <b id="cl-acc">–</b></span>
+        <span class="stat" id="cl-fp-stat">Failers told "pass" <b id="cl-fp">–</b></span>
+        <span class="stat" id="cl-tp-stat">Passers spotted <b id="cl-tp">–</b></span>
+        <span class="stat">★ new student <b id="cl-probe">–</b></span>
+      </div>
+      <p class="challenge" id="ch-cl"><span>Challenge: train the model (log-loss under 0.4). The centre never wants to tell a student who would fail that they'll pass. Move the threshold until <strong>0 failers are told "pass"</strong>, while still spotting <strong>at least half</strong> of the real passers.</span></p>
+      <figcaption>The model starts with a bad guess. Training walks its three weights downhill on the log-loss, just like the fare line in the last lesson. Dots with a dark ring are wrong at the current threshold. Moving the threshold doesn't retrain anything: it just slides the boundary to a different probability line. Data is illustrative.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Make a score.</strong> Just like regression: score = <var>w</var>₁ × hours + <var>w</var>₂ × mock + <var>b</var>. A score can be any number, like −7 or +12, so it isn't a probability yet. In <span class="term" data-def="Supervised learning where the label is a category, such as pass/fail, spam/not spam or ripe/unripe/overripe.">classification</span> the possible answers are called <span class="term" data-def="The categories a classifier chooses between, such as 'pass' and 'fail'. Two classes is binary classification; more is multi-class.">classes</span>.</li>
+      <li><strong>Squash it into a probability.</strong> <span class="term" data-def="A classification model that computes a weighted score of the features and squashes it with the sigmoid into a probability between 0 and 1.">Logistic regression</span> feeds the score into the <span class="term" data-def="The S-shaped function 1 ÷ (1 + e^(−z)). It turns any number into a value between 0 and 1. A score of 0 becomes exactly 0.5.">sigmoid</span>. Big positive scores become nearly 1, big negative ones nearly 0, and 0 becomes exactly 0.5.</li>
+      <li><strong>Pick a threshold.</strong> The model says "pass" when the probability is at least the <span class="term" data-def="The cut-off probability that turns a score into a yes/no decision. 0.5 is the default, but the right value depends on the cost of each kind of mistake.">threshold</span>. All the points where the probability equals the threshold form the <span class="term" data-def="The line (or curve) in feature space where the model switches from one class to another.">decision boundary</span>. For logistic regression it is a straight line. Raising the threshold makes the model more careful about saying "pass".</li>
+      <li><strong>Train with log-loss.</strong> For each student, look at the probability the model gave to <em>what really happened</em>. Confident and right costs almost nothing. Confident and wrong costs a lot. The average of these penalties is the <span class="term" data-def="Also called cross-entropy. The average of −log(probability the model gave to the true class). Low means confident and right; high means confident and wrong.">log-loss</span>, and gradient descent makes it small.</li>
+      <li><strong>More than two classes: softmax.</strong> For ripe / unripe / overripe, the model makes one score per class. <span class="term" data-def="Turns a list of scores into probabilities that are all positive and add up to 1. Bigger scores get exponentially bigger shares.">Softmax</span> turns those scores into probabilities that add up to 100%. LLMs use exactly this at every step to choose the next token from about 100,000 options.</li>
+      <li><strong>Other ways to draw the boundary.</strong> <span class="term" data-def="k-nearest neighbours: to classify a new point, find the k closest training examples and take a vote.">k-NN</span> looks at the <var>k</var> closest training examples and takes a vote. A <span class="term" data-def="A model that asks a series of yes/no questions about the features ('is softness < 6?') and gives the answer stored at the leaf it ends up in.">decision tree</span> asks a chain of yes/no questions like "is softness under 6?". Both can draw curved or boxy boundaries that a single straight line can't.</li>
+    </ol>
+
+    <figure class="viz" id="viz-cm">
+      <div class="viz-head"><h3>Three classifiers, one tricky mango basket</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="cm-canvas" aria-label="Mangoes plotted by days since picking and softness. Good-to-eat mangoes sit in a middle band of softness. The background is shaded by the chosen model's prediction. Filled dots are training data, hollow dots are validation data."></canvas>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Model</span>
+          <select id="cm-model">
+            <option value="logistic">Logistic regression (a straight line)</option>
+            <option value="knn">k-nearest neighbours</option>
+            <option value="tree">Decision tree</option>
+          </select></label>
+        <label class="control"><span class="row">k (neighbours that vote) <output></output></span>
+          <input type="range" id="cm-k" min="1" max="15" step="2" value="5"></label>
+        <label class="control"><span class="row">Tree depth (questions in a row) <output></output></span>
+          <input type="range" id="cm-depth" min="1" max="8" step="1" value="3"></label>
+      </div>
+      <div class="readout">
+        <span class="stat">Training accuracy <b id="cm-train">–</b></span>
+        <span class="stat" id="cm-val-stat">Validation accuracy <b id="cm-val">–</b></span>
+        <span class="stat" id="cm-gap-stat">Train minus validation <b id="cm-gap">–</b></span>
+      </div>
+      <p class="challenge" id="ch-cm"><span>Challenge: get <strong>validation accuracy to 90% or more</strong>. Why can't logistic regression do it? Then try k = 1 or depth 8: training accuracy shoots up, but does validation follow?</span></p>
+      <figcaption>Good mangoes are neither too hard (unripe) nor too soft (overripe), so the "good" region is a band with two edges. One straight line can only cut the plane in two halves. k-NN and trees can carve out a band. Illustrative data with a few odd mangoes mixed in.</figcaption>
+    </figure>
+
+    <div class="example">
+      <h3>✍️ Worked example: from score to probability to decision</h3>
+      <p>Say training gave: <strong>score = 0.9 × hours + 0.08 × mock − 9</strong>. Useful values: sigmoid(2) ≈ 0.881, sigmoid(−0.6) ≈ 0.354, sigmoid(−2.3) ≈ 0.091.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Student</th><th class="num">Hours</th><th class="num">Mock</th><th class="num">Score</th><th class="num">P(pass)</th><th>Threshold 0.5</th><th>Threshold 0.3</th></tr></thead>
+        <tbody>
+          <tr><td>Rafi</td><td class="num">6</td><td class="num">70</td><td class="num">5.4 + 5.6 − 9 = 2.0</td><td class="num">0.88</td><td>pass</td><td>pass</td></tr>
+          <tr><td>Joy</td><td class="num">4</td><td class="num">60</td><td class="num">3.6 + 4.8 − 9 = −0.6</td><td class="num">0.35</td><td>fail</td><td>pass</td></tr>
+          <tr><td>Mitu</td><td class="num">3</td><td class="num">50</td><td class="num">2.7 + 4.0 − 9 = −2.3</td><td class="num">0.09</td><td>fail</td><td>fail</td></tr>
+        </tbody>
+      </table></div>
+      <p>Same model, same probabilities. Only the threshold changed Joy's label. <strong>Softmax with three classes:</strong> a mango gets scores unripe 1.0, ripe 2.5, overripe 0.5. Raise <var>e</var> to each: 2.72, 12.18, 1.65. Their total is 16.55. Divide each by the total:</p>
+      <div class="softmax-bars" role="img" aria-label="Softmax probabilities: unripe 16%, ripe 74%, overripe 10%">
+        <div class="row"><span>unripe</span><span class="bar"><i style="width:16.4%"></i></span><b>16.4%</b></div>
+        <div class="row"><span>ripe</span><span class="bar"><i style="width:73.6%"></i></span><b>73.6%</b></div>
+        <div class="row"><span>overripe</span><span class="bar"><i style="width:10%"></i></span><b>10.0%</b></div>
+      </div>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span><p>"A threshold of 0.5 is the correct one." It's only the default. If missing a fraud costs ৳50,000 and a false alarm costs one annoyed customer, you'd flag at a much lower probability. Choose the threshold on the validation set, based on what each mistake costs. The next-but-one lesson, <a href="metrics.html">Metrics</a>, shows how to measure that trade-off.</p></div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <div class="formula"><var>p</var> = σ(<var>z</var>) = 1 ⁄ (1 + <var>e</var><sup>−<var>z</var></sup>), &nbsp; <var>z</var> = <var>w</var>·<var>x</var> + <var>b</var></div>
+      <div class="formula">log-loss = −<sup>1</sup>⁄<sub><var>n</var></sub> Σ [ <var>y</var><sub><var>i</var></sub> log <var>p</var><sub><var>i</var></sub> + (1 − <var>y</var><sub><var>i</var></sub>) log(1 − <var>p</var><sub><var>i</var></sub>) ]</div>
+      <p>Its gradient is neat: ∂loss/∂<var>w</var> = <sup>1</sup>⁄<sub><var>n</var></sub> Σ (<var>p</var><sub><var>i</var></sub> − <var>y</var><sub><var>i</var></sub>)·<var>x</var><sub><var>i</var></sub>, the same shape as linear regression's. The boundary at threshold <var>t</var> is the line <var>w</var>·<var>x</var> + <var>b</var> = ln(<var>t</var> ⁄ (1 − <var>t</var>)), so every threshold gives a <em>parallel</em> line. That's what you see when you slide it.</p>
+      <div class="formula">softmax(<var>z</var>)<sub><var>k</var></sub> = <var>e</var><sup><var>z</var><sub><var>k</var></sub></sup> ⁄ Σ<sub><var>j</var></sub> <var>e</var><sup><var>z</var><sub><var>j</var></sub></sup></div>
+      <p>With two classes, softmax reduces to the sigmoid of the score difference. The scores before softmax are called <strong>logits</strong>, a word you'll meet again in LLM APIs. k-NN has no training step at all: it stores the data and does the work at prediction time, so it gets slow with millions of rows and needs features on similar scales. A decision tree picks each split to make the two sides as "pure" as possible (lowest Gini impurity). A deep tree can memorise noise, which is why random forests and boosted trees combine many trees.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>Spam filters, bKash fraud checks, loan approval, "is this X-ray normal?", and routing a support ticket to the right team are all classification. In the LLM world it shows up everywhere: a content-safety <a href="../evals/guardrails.html">guardrail</a> is a classifier with a threshold, and a <a href="../agents/workflows.html">router</a> that sends each question to the right prompt or model is a multi-class classifier. In <a href="../projects/support-triage.html">Project 3</a> you'll classify real support tickets.</p></div>
+
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code>import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+
+# features: hours studied, mock score; label: 1 = passed
+X = np.array([[6, 70], [4, 60], [3, 50], [8, 85], [2, 40], [7, 55], [5, 75], [1, 30]])
+y = np.array([1, 0, 0, 1, 0, 1, 1, 0])
+
+clf = LogisticRegression().fit(X, y)
+p = clf.predict_proba([[4, 60]])[:, 1]   # probability of class 1 (pass)
+print(p)
+print((p >= 0.3).astype(int))            # your own threshold, not the 0.5 default
+
+# drop-in alternatives with the same fit / predict API
+knn = KNeighborsClassifier(n_neighbors=5).fit(X, y)
+tree = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X, y)
+print(knn.predict([[4, 60]]), tree.predict([[4, 60]]))
+
+# three or more classes work the same way; predict_proba rows sum to 1 (softmax)
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>A model's score for an email is 0. What spam probability does logistic regression give?</p>
+        <div class="opts">
+          <button class="opt">0%</button>
+          <button class="opt">100%</button>
+          <button class="opt">50%</button>
+          <button class="opt">It depends on the threshold</button>
+        </div>
+        <p class="explain">sigmoid(0) = 0.5. The threshold doesn't change the probability, only the decision made from it.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You raise the threshold from 0.5 to 0.8. What happens to the number of students predicted "pass"?</p>
+        <div class="opts">
+          <button class="opt">It goes down or stays the same.</button>
+          <button class="opt">It goes up.</button>
+          <button class="opt">The model retrains itself.</button>
+        </div>
+        <p class="explain">A higher bar means fewer students clear it. The model and its probabilities stay exactly the same.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Softmax gives scores [2, 2, 2] for three classes. What are the probabilities?</p>
+        <div class="opts">
+          <button class="opt">[2, 2, 2]</button>
+          <button class="opt">About 33% each</button>
+          <button class="opt">[100%, 0%, 0%]</button>
+        </div>
+        <p class="explain">Equal scores give equal shares, and softmax outputs always add up to 100%. So each class gets one third.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Your classes form a ring: class A in the middle, class B all around it. Which model will struggle most?</p>
+        <div class="opts">
+          <button class="opt">k-nearest neighbours</button>
+          <button class="opt">A decision tree</button>
+          <button class="opt">They'll all be perfect</button>
+          <button class="opt">Plain logistic regression</button>
+        </div>
+        <p class="explain">Plain logistic regression draws one straight boundary, and no straight line separates a ring. k-NN and trees can make curved or boxy regions.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>A k-NN model with k = 1 scores 100% on training data but 73% on validation. What's going on?</p>
+        <div class="opts">
+          <button class="opt">It's a perfect model.</button>
+          <button class="opt">It is memorising the training points, including the odd ones.</button>
+          <button class="opt">The validation set is broken.</button>
+        </div>
+        <p class="explain">With k = 1, every training point is its own nearest neighbour, so training accuracy is always 100%. That says nothing about new data. This is overfitting, the next lesson.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>A classifier outputs a <strong>probability</strong>. A <strong>threshold</strong> turns it into a decision.</li>
+        <li>Logistic regression = weighted score → <strong>sigmoid</strong>. Its boundary is a straight line.</li>
+        <li><strong>Softmax</strong> turns many scores into probabilities that sum to 1. LLMs use it for every token.</li>
+        <li>Choose the threshold based on what each mistake costs, not out of habit.</li>
+        <li><strong>k-NN</strong> and <strong>decision trees</strong> draw flexible boundaries, but too much flexibility memorises noise.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
