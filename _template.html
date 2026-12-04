@@ -1,0 +1,107 @@
+<!doctype html>
+<!--
+  AI Engineer Roadmap lesson template. Copy to <module>/<slug>.html.
+  Rules:
+   - <body> needs data-course, data-page="lesson", data-lesson="<slug from manifest>".
+   - Keep the section ORDER below. Every lesson has all of them.
+   - Visual code goes in <module>/js/<slug>.js (loaded with defer). No libraries, no CDNs.
+   - Use LearnAI.canvas / LearnAI.colors / LearnAI.axes so drawings follow light/dark theme.
+   - .deep blocks only show in "Detailed" mode. Keep the main text understandable without them.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson · AI Engineer Roadmap</title>
+  <meta name="description" content="One-sentence description of the lesson.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="MODULE.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/SLUG.js" defer></script>
+</head>
+<body data-course="MODULE" data-page="lesson" data-lesson="SLUG">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Lesson title</h1>
+
+    <!-- 1. TL;DR + goals -->
+    <p class="tldr"><strong>In one sentence</strong>The whole idea in one short, plain sentence.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul><li>…</li><li>…</li><li>…</li></ul>
+    </div>
+
+    <!-- 2. Real-life analogy -->
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>A concrete, local story (rickshaw, mango market, cricket, tea stall, flood season, bKash…).</p>
+    </div>
+
+    <!-- 3. Interactive visual -->
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-main">
+      <div class="viz-head"><h3>What this visual shows</h3><span class="badge">Interactive</span></div>
+      <div class="viz-stage">
+        <canvas id="main-canvas" aria-label="Describe the picture for screen readers"></canvas>
+        <span class="viz-hint">Drag the dots · move the sliders</span>
+      </div>
+      <div class="controls">
+        <label class="control"><span class="row">Slope <output data-digits="1"></output></span>
+          <input type="range" id="slope" min="-3" max="3" step="0.1" value="1" data-digits="1"></label>
+        <div class="btn-row"><button class="btn" id="go">Run</button><button class="btn ghost" id="reset">Reset</button></div>
+      </div>
+      <div class="readout"><span class="stat">Error <b id="err">–</b></span></div>
+      <p class="challenge" id="ch-main">Challenge: get the error below 5.</p>
+      <figcaption>One or two sentences: what to notice while playing.</figcaption>
+    </figure>
+
+    <!-- 4. Step by step -->
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Step name.</strong> Plain explanation. Mention a <span class="term" data-def="Short definition shown on hover.">key term</span>.</li>
+      <li>…</li>
+    </ol>
+
+    <!-- 5. Worked example with numbers -->
+    <div class="example">
+      <h3>✍️ Worked example</h3>
+      <p>Small numbers someone could check with a calculator.</p>
+      <div class="table-wrap"><table><thead><tr><th>…</th></tr></thead><tbody><tr><td>…</td></tr></tbody></table></div>
+    </div>
+
+    <!-- 6. Myths/mistakes + detailed maths -->
+    <div class="callout myth"><span class="label">Common mix-up</span><p>…</p></div>
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>The maths</h3>
+      <div class="formula"><var>ŷ</var> = <var>w</var>·<var>x</var> + <var>b</var></div>
+      <p>…</p>
+    </div>
+    <div class="callout real"><span class="label">Where you meet this in real life</span><p>…</p></div>
+
+    <!-- 7. Code -->
+    <details class="code"><summary>For coders: the same idea in Python</summary>
+<pre><code># Python for this lesson (FastAPI, scikit-learn, PyTorch, an LLM SDK…)
+</code></pre>
+    </details>
+
+    <!-- 8. Quiz + takeaways -->
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>Question?</p>
+        <div class="opts"><button class="opt">Wrong option</button><button class="opt">Right option</button><button class="opt">Wrong option</button></div>
+        <p class="explain">Why the right answer is right (and why the tempting wrong one is wrong).</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul><li>…</li><li>…</li><li>…</li></ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
