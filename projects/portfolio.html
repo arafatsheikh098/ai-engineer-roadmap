@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ship Your Portfolio · AI Engineer Roadmap</title>
+  <meta name="description" content="Turn your three AI projects into a portfolio people actually read: a README that sells in 30 seconds, a demo, honest numbers, a short write-up, and what to learn next.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="projects.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/portfolio.js" defer></script>
+</head>
+<body data-course="projects" data-page="lesson" data-lesson="portfolio">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Ship Your Portfolio</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>A project nobody can understand in 30 seconds might as well not exist, so lead with a demo, back it with honest numbers, and say what you'd do next.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Write a README that shows what your project does before the reader scrolls.</li>
+        <li>Report eval, cost and latency numbers honestly, including sample size.</li>
+        <li>Turn a project into a short write-up and a one-line CV bullet.</li>
+        <li>Pick a sensible next topic to learn after this roadmap.</li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Walk through a mango market in Rajshahi in June. Every seller says "sweetest mangoes in Bangladesh". The one with the crowd is the seller who cuts a slice and lets you taste it. Nobody asks to see the orchard or the fertiliser receipts first. They taste, they trust, and <em>then</em> they ask questions.</p>
+      <p>Your portfolio works the same way. The demo is the slice. The eval numbers are the price tag, written clearly. The code and architecture are the orchard tour, for the few people who want it after tasting.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-readme">
+      <div class="viz-head"><h3>Build a README a recruiter will read</h3><span class="badge">Interactive</span></div>
+      <p class="sub-head">Tick the sections to include</p>
+      <div class="controls">
+        <div class="check-grid" id="readme-parts" role="group" aria-label="README sections"></div>
+      </div>
+      <div class="readout">
+        <span class="stat">Skim score <b id="skim-score">–</b></span>
+        <span class="stat">Sections <b id="skim-count">–</b></span>
+        <span class="stat">Verdict <b id="skim-verdict">–</b></span>
+      </div>
+      <div class="meter" aria-hidden="true"><span id="skim-bar"></span></div>
+      <p class="sub-head">Live preview of README.md</p>
+      <pre class="readme-preview" id="readme-preview" aria-live="polite"></pre>
+      <p class="challenge" id="ch-readme">Challenge: reach a skim score of 90 or more.</p>
+      <figcaption>A simulation with illustrative weights, not a real hiring formula. Notice which sections carry the most points, and that piling on a long list of every library you used makes the README <em>worse</em>, not better.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Pick your best two or three.</strong> Three polished projects beat ten half-finished ones. The three you built in this step cover RAG, agents and production, which is a strong spread.</li>
+      <li><strong>Clean the repo.</strong> Add a <span class="term" data-def="The front-page document of a code repository (README.md). GitHub shows it below the file list, so it is the first thing a visitor reads.">README</span>, a <code>requirements.txt</code> and an <span class="term" data-def="A copy of your .env file with the secret values removed, so others can see which settings they must fill in without seeing your keys.">.env.example</span>. Make sure no API key was ever committed. If one was, revoke it at the provider first, then clean it out of history.</li>
+      <li><strong>Record a demo.</strong> A 20–40 second screen recording or GIF of the app answering a real question. Put it at the top of the README. A live link is even better, as long as you set a spending cap on your API key.</li>
+      <li><strong>Add honest numbers.</strong> Eval pass rate with the size of the eval set, cost per 1,000 requests, and <span class="term" data-def="The time that 95% of requests finish within. If p95 is 1.8 s, only 1 request in 20 takes longer than that. It shows the slow cases an average hides.">p95 latency</span>. Numbers turn "it works" into "it works this well".</li>
+      <li><strong>Write a short write-up.</strong> Problem, approach, result, what you'd do next. Five short paragraphs on a blog, LinkedIn or the README itself. Mention one thing that went wrong and how you fixed it. That is what interviewers ask about.</li>
+      <li><strong>Make it findable.</strong> <span class="term" data-def="Up to six repositories you choose to show at the top of your GitHub profile page, instead of your most recent ones.">Pin the repositories</span> on your GitHub profile, link them from your CV, and turn each into a one-line <span class="term" data-def="A single line on a CV that names what you built, how, and a measurable result, for example a pass rate or a cost saving.">CV bullet</span> with a number in it.</li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: the cost line in your README</h3>
+      <p>Your support-triage service sends about <strong>800 input tokens</strong> and gets back <strong>120 output tokens</strong> per ticket. Suppose a model costs <strong>$1 per million input tokens</strong> and <strong>$5 per million output tokens</strong> (example prices; check your provider's current price page).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Part</th><th>Working</th><th>Cost per ticket</th></tr></thead>
+        <tbody>
+          <tr><td>Input</td><td>800 × $1 ÷ 1,000,000</td><td>$0.0008</td></tr>
+          <tr><td>Output</td><td>120 × $5 ÷ 1,000,000</td><td>$0.0006</td></tr>
+          <tr><td><strong>Total</strong></td><td>0.0008 + 0.0006</td><td><strong>$0.0014</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>So 1,000 tickets cost about <strong>$1.40</strong>. That is the line for your README: <em>"≈ $1.40 per 1,000 tickets at example prices."</em> And the CV bullet: <em>"Built a ticket-triage API (FastAPI, Docker) that routes support tickets with 92% accuracy on a 50-ticket eval set at ≈ $1.40 per 1,000 tickets."</em></p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p>"More features and more libraries make the project look stronger." They don't. A reviewer skimming 20 repos a day wants to see one clear problem solved well. A wall of library names hides the part you actually thought hard about. Cut it, and spend that space on results and limitations.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>How sure is "92%"?</h3>
+      <p>46 correct out of 50 is 92%, but 50 questions is a small sample. A quick estimate of the uncertainty uses the standard error of a proportion:</p>
+      <div class="formula">SE = √( <var>p</var>(1 − <var>p</var>) ÷ <var>n</var> ) = √( 0.92 × 0.08 ÷ 50 ) ≈ 0.038</div>
+      <p>A rough 95% range is <var>p</var> ± 1.96 × SE, which is 92% ± 7.5 points, so somewhere between about 85% and 99%. (This simple formula is shaky this close to 100%; a Wilson interval is more careful.) Writing "92% (46/50)" lets a reader judge this for themselves. Claiming "92% accurate" with no sample size hides it.</p>
+      <p>The same idea applies when you compare two prompt versions: a jump from 90% to 92% on 50 questions is one extra correct answer, well inside the noise. Grow the eval set before you claim an improvement.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>At a job fair at BUET or in a remote interview for a Dhaka software firm, a common first question is "walk me through a project you built". Interviewers often open your GitHub while you talk. A clear README, a working demo and one honest story about a bug you fixed will carry that conversation better than any list of certificates.</p>
+    </div>
+
+    <h2>What to learn next</h2>
+    <p>You've walked the whole roadmap. Pick <strong>one</strong> direction that matches the work you enjoyed most, and go deep:</p>
+    <ul>
+      <li><strong>Liked RAG and agents?</strong> Learn agent frameworks, multi-agent systems and harder evals. Build something for a real user, even a small shop or a student club.</li>
+      <li><strong>Liked the model internals?</strong> Try fine-tuning a small open-weights model with LoRA, and read the original Transformer paper with the <a href="../dl/transformers.html">Transformers lesson</a> beside you.</li>
+      <li><strong>Liked production?</strong> Go deeper into MLOps: CI/CD for prompts, observability tools, GPU serving and system design interviews.</li>
+      <li><strong>Want breadth?</strong> Add vision or speech: an app that reads a photo of a bazar receipt, or answers spoken Bangla questions.</li>
+    </ul>
+
+    <details class="code"><summary>For coders: a README checker you can run on your own repos</summary>
+<pre><code>"""Check a project README for the sections a reviewer looks for first.
+Usage: python readme_check.py path/to/README.md   (exit code = number missing)"""
+import re
+import sys
+from pathlib import Path
+
+CHECKS = {
+    "demo (image or link)": r"!\[.*?\]\(|https?://",
+    "how to run":           r"(?im)^#+\s*(run|install|setup|quick ?start)",
+    "results with numbers": r"(?i)(accuracy|pass rate|eval|correct)[^\n]*\d+\s*(%|/)",
+    "cost or latency":      r"(?i)(\$|৳|\bcost\b|latency)",
+    "limitations":          r"(?im)^#+\s*(limit|known issues|next steps)",
+}
+
+def check(path: str) -> int:
+    text = Path(path).read_text(encoding="utf-8")
+    missing = 0
+    for name, pattern in CHECKS.items():
+        ok = re.search(pattern, text) is not None
+        missing += not ok
+        print(("✓ " if ok else "✗ ") + name)
+    return missing
+
+if __name__ == "__main__":
+    sys.exit(check(sys.argv[1] if len(sys.argv) &gt; 1 else "README.md"))
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="1">
+        <p>A recruiter gives your repo 30 seconds. What should they see first?</p>
+        <div class="opts"><button class="opt">A full list of every library and version</button><button class="opt">A one-line pitch and a demo GIF or live link</button><button class="opt">The folder structure</button><button class="opt">The licence file</button></div>
+        <p class="explain">The pitch says what it does and the demo proves it works. Everything else is for the few readers who stay longer.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>Your bot answered 46 of 50 eval questions correctly. What's the best way to write that?</p>
+        <div class="opts"><button class="opt">"Works great on my tests"</button><button class="opt">"100% accurate on the questions I tried"</button><button class="opt">"92% (46/50) on a 50-question eval set"</button><button class="opt">"Uses a state-of-the-art model"</button></div>
+        <p class="explain">It gives the number <em>and</em> the sample size, so readers can judge how much to trust it. The others are vague or overstated.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>You notice an API key in an old commit of a public repo. What do you do?</p>
+        <div class="opts"><button class="opt">Revoke the key at the provider, then remove it from the repo's history</button><button class="opt">Delete the line in a new commit; that's enough</button><button class="opt">Make the repo private and carry on using the key</button><button class="opt">Nothing; nobody reads old commits</button></div>
+        <p class="explain">Old commits stay readable, and bots scan public repos for keys. Revoking first makes the leaked key useless; cleaning history comes second.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Which write-up section do beginners most often skip, even though interviewers love it?</p>
+        <div class="opts"><button class="opt">The colour scheme</button><button class="opt">A long history of AI</button><button class="opt">Every library version</button><button class="opt">Limitations and what you'd do next</button></div>
+        <p class="explain">Knowing where your project breaks shows you understand it. It also gives the interviewer an easy, good question to ask you.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Lead with the slice: a one-line pitch and a demo at the top of every README.</li>
+        <li>Put real numbers in (eval score with sample size, cost, latency) and keep them honest.</li>
+        <li>Three polished projects with clear write-ups beat ten unfinished ones.</li>
+        <li>Never ship a secret. If one leaks, revoke it first.</li>
+        <li>After the roadmap, pick one direction and go deep.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

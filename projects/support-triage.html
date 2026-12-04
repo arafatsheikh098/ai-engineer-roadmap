@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Production AI Service · Projects · AI Engineer Roadmap</title>
+  <meta name="description" content="Build a support-ticket triage service the production way: Pydantic-validated JSON output, PII redaction, an eval set with a baseline, caching, structured logs with latency and cost, Docker and a health check.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎫</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="projects.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+  <script src="js/support-triage.js" defer></script>
+</head>
+<body data-course="projects" data-page="lesson" data-lesson="support-triage">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <div class="lesson-meta" data-auto></div>
+    <h1>Project 3: A Production AI Service</h1>
+
+    <p class="tldr"><strong>In one sentence</strong>You'll build a web service that sorts customer support tickets by category and urgency and drafts a reply, and wrap it in the things that make AI safe to ship: validated JSON, guardrails, an eval set, a cache, cost-aware logs and a Docker image.</p>
+    <div class="goals"><strong>You'll be able to:</strong>
+      <ul>
+        <li>Get <strong>structured JSON</strong> from an LLM and validate it with Pydantic, so bad output never reaches users.</li>
+        <li>Add <strong>input and output guardrails</strong>: PII redaction, prompt-injection flags, no risky promises.</li>
+        <li><strong>Measure</strong> with an eval set and a baseline, and choose a model by accuracy, cost and latency.</li>
+        <li>Ship it: cache, structured logs, metrics, a safe fallback, Docker and a health check.</li>
+      </ul>
+    </div>
+
+    <div class="build-card">
+      <div><b>You'll build</b>A ticket triage API for a made-up shop</div>
+      <div><b>Stack</b>FastAPI · Pydantic · Claude · Docker</div>
+      <div><b>Time</b>One to two weekends</div>
+      <div><b>Starter code</b><a href="code/support-triage/README.md">code/support-triage/</a></div>
+    </div>
+
+    <p>The classifier is the easy part. This project is about everything around it, from <a href="../evals/index.html">Step 8: Evals &amp; Guardrails</a> and <a href="../prod/index.html">Step 9: Production</a>. It's the project interviewers ask about most, because it shows you can be trusted with a real system.</p>
+
+    <div class="file-tree" aria-label="Project files">
+      <ul>
+        <li><span class="dir">support-triage/</span>
+          <ul>
+            <li><a href="code/support-triage/README.md">README.md</a> · <a href="code/support-triage/requirements.txt">requirements.txt</a> · <a href="code/support-triage/.env.example">.env.example</a></li>
+            <li><a href="code/support-triage/Dockerfile">Dockerfile</a> · <a href="code/support-triage/docker-compose.yml">docker-compose.yml</a></li>
+            <li><span class="dir">app/</span>
+              <ul>
+                <li><a href="code/support-triage/app/schemas.py">schemas.py</a><span class="why">Pydantic contract + JSON schema</span></li>
+                <li><a href="code/support-triage/app/triage.py">triage.py</a><span class="why">Claude classifier + keyword baseline + prices</span></li>
+                <li><a href="code/support-triage/app/guardrails.py">guardrails.py</a><span class="why">PII redaction, injection flags, output checks</span></li>
+                <li><a href="code/support-triage/app/cache.py">cache.py</a><span class="why">LRU cache with expiry</span></li>
+                <li><a href="code/support-triage/app/observability.py">observability.py</a><span class="why">JSON logs + metrics</span></li>
+                <li><a href="code/support-triage/app/service.py">service.py</a><span class="why">one ticket, start to finish</span></li>
+                <li><a href="code/support-triage/app/main.py">main.py</a> · <a href="code/support-triage/app/config.py">config.py</a></li>
+              </ul></li>
+            <li><span class="dir">evals/</span> <a href="code/support-triage/evals/tickets.jsonl">tickets.jsonl</a> · <a href="code/support-triage/evals/run_evals.py">run_evals.py</a><span class="why">26 labelled tickets</span></li>
+            <li><span class="dir">tests/</span><span class="why">15 offline tests</span></li>
+          </ul></li>
+      </ul>
+    </div>
+
+    <h2>Think of it like…</h2>
+    <div class="callout analogy"><span class="label">Everyday analogy</span>
+      <p>Think of the emergency desk at a busy Dhaka hospital. A triage nurse looks at each patient for a minute and writes on a <strong>standard form</strong>: what kind of problem, how urgent. She never writes a free-form essay, because the next person needs to read it fast. She covers private details on forms left at the desk. Anything serious goes straight to a doctor. And the hospital checks her decisions against what doctors later found, keeps a log of every patient, and has a backup plan when she's off sick.</p>
+      <p>Your service does exactly that: a <strong>fixed JSON form</strong>, <strong>private data covered</strong>, <strong>urgent cases to a human</strong>, <strong>regular checks against known answers</strong>, a <strong>log line for every ticket</strong> and a <strong>safe fallback</strong>.</p>
+    </div>
+
+    <h2>Play with it</h2>
+    <figure class="viz" id="viz-dash">
+      <div class="viz-head"><h3>The running service: a live dashboard</h3><span class="badge">Simulation</span></div>
+      <div class="controls" style="border-top:0;border-bottom:1px solid var(--line)">
+        <label class="control"><span class="row">Model</span>
+          <select id="db-model" aria-label="Model">
+            <option value="rules">Keyword baseline (no LLM)</option>
+            <option value="haiku">claude-haiku-5-5</option>
+            <option value="sonnet">claude-sonnet-5-5</option>
+            <option value="opus" selected>claude-opus-5-5</option>
+          </select></label>
+        <label class="control"><span class="row">Prompt</span>
+          <select id="db-prompt" aria-label="Prompt version">
+            <option value="v3">v3: rules only</option>
+            <option value="v4">v4: rules + 6 labelled examples</option>
+          </select></label>
+        <label class="control inline"><input type="checkbox" id="db-cache" checked> Cache</label>
+        <label class="control inline"><input type="checkbox" id="db-guard"> Guardrails</label>
+        <div class="btn-row">
+          <button class="btn" id="db-one">Send 1 ticket</button>
+          <button class="btn ghost" id="db-many">Send 25</button>
+          <button class="btn ghost" id="db-reset">Reset</button>
+        </div>
+      </div>
+      <div class="tiles" id="db-tiles">
+        <div class="tile"><small>Tickets</small><b id="db-n">0</b></div>
+        <div class="tile"><small>Eval pass rate</small><b id="db-eval">–</b></div>
+        <div class="tile"><small>Cost / 1,000 tickets</small><b id="db-cost">–</b></div>
+        <div class="tile"><small>p95 latency</small><b id="db-p95">–</b></div>
+        <div class="tile"><small>Cache hits</small><b id="db-hit">–</b></div>
+        <div class="tile"><small>PII sent to model</small><b id="db-leak">0</b></div>
+      </div>
+      <div class="viz-stage"><canvas id="db-canvas" style="height:110px" aria-label="Bar chart of the latency of each recent ticket in milliseconds. Cache hits are short green bars."></canvas></div>
+      <div class="feed" tabindex="0" aria-label="Recent tickets">
+        <table>
+          <thead><tr><th>Ticket (as the model saw it)</th><th>Category</th><th>Urgency</th><th class="n">ms</th><th class="n">cost</th></tr></thead>
+          <tbody id="db-feed"></tbody>
+        </table>
+      </div>
+      <p class="challenge" id="ch-dash">Challenge: you're the engineer who signs off the launch. After at least 40 tickets, reach an <strong>eval pass rate of 90% or more</strong>, a cost <strong>under $0.50 per 1,000 tickets</strong>, a <strong>p95 latency under 1,500 ms</strong>, and <strong>zero PII sent to the model</strong>. (Changing any setting starts a fresh run.)</p>
+      <figcaption>A simulation. The keyword baseline's 81% is the real score of the starter code on its 26-ticket eval set. The LLM pass rates, latencies and token counts are illustrative, and costs use the starter code's example prices per million tokens (Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20). In your own project, run <code>python -m evals.run_evals --backend claude</code> to get real numbers.</figcaption>
+    </figure>
+
+    <figure class="viz" id="viz-ship">
+      <div class="viz-head"><h3>Ship checklist</h3><span class="badge">Interactive</span></div>
+      <p class="pad" style="margin:0;font-size:.9rem">Tick each item once you've <em>checked it yourself</em> in the starter code. Each one says how. Your ticks are saved in this browser.</p>
+      <div class="meter-bar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="ship-meter"><i id="ship-bar"></i></div>
+      <ul class="checklist" id="ship-list"></ul>
+      <div class="readout"><span class="stat">Done <b id="ship-count">0 / 12</b></span><span class="stat" id="ship-verdict">Not ready to ship</span></div>
+      <p class="challenge" id="ch-ship">Challenge: confirm all 12 production practices in your copy of the code.</p>
+      <figcaption>Interviewers often ask "how did you make it production-ready?" This list is your answer, with a file to point at for every line.</figcaption>
+    </figure>
+
+    <h2>How it works, step by step</h2>
+    <ol class="steps">
+      <li><strong>Write the contract first.</strong> Before any prompt, decide exactly what comes in and goes out. <code>TicketIn</code> limits the text to 5–4,000 characters. <code>TriageResult</code> allows only six categories and three urgencies, caps the summary and reply lengths, and forbids extra fields. Anything else is rejected with a clear error.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/schemas.py">app/schemas.py</a><a class="pill" href="../python/classes.html">Lesson: Classes &amp; Pydantic</a></div></li>
+      <li><strong>Ask for structured output.</strong> <code>ClaudeTriager</code> sends the ticket inside <code>&lt;ticket&gt;</code> tags and passes the JSON schema as <code>output_config.format</code>, so the API returns JSON in exactly that shape. Then Pydantic validates it again: a second line of defence for lengths and values. Refusals and cut-off output become a <code>TriageError</code>, never a half-parsed answer.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/triage.py">ClaudeTriager</a><a class="pill" href="../llm/model-apis.html">Lesson: Model APIs</a><a class="pill" href="../llm/prompting.html">Lesson: Prompting</a></div></li>
+      <li><strong>Build a dumb baseline.</strong> <code>RuleTriager</code> sorts tickets with keyword lists. It's free and instant, and it gives you a number to beat. If an LLM can't clearly beat 20 lines of keywords, you don't need the LLM. It also keeps the service running with no API key.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/triage.py">RuleTriager</a><a class="pill" href="../ml/metrics.html">Lesson: Metrics</a></div></li>
+      <li><strong>Write the eval set.</strong> 26 realistic tickets, each labelled with the right category and urgency, including tricky ones: a prompt-injection attempt, a ticket that mentions delivery but is about payment. <code>run_evals.py</code> reports accuracy per field, <span class="term" data-def="Of all the tickets that really belong to a category, the share the classifier put there.">recall</span> per category and the failures, and exits with code 1 below a threshold so <span class="term" data-def="Continuous integration: a server that runs your tests (and evals) on every change and blocks it if they fail.">CI</span> can block a bad prompt change.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/evals/tickets.jsonl">evals/tickets.jsonl</a><a class="pill c1" href="code/support-triage/evals/run_evals.py">run_evals.py</a><a class="pill" href="../evals/why-evals.html">Lesson: Test Every Prompt</a></div>
+        <p class="check"><code>python -m evals.run_evals</code> prints the baseline: 81% category, 81% urgency, 73% both right, then PASS.</p></li>
+      <li><strong>Guard the input.</strong> <code>redact_pii()</code> replaces emails, Bangladeshi mobile numbers, card numbers (checked with the <span class="term" data-def="A simple checksum that real card numbers pass. It lets you tell a card number from a random order number.">Luhn check</span>) and NID numbers with placeholders like <code>[PHONE]</code>, <em>before</em> the text reaches the model, the cache or the logs. Text such as "ignore all previous instructions" is flagged and forces a human review.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/guardrails.py">redact_pii, input_flags</a><a class="pill" href="../evals/guardrails.html">Lesson: Guardrails</a><a class="pill" href="../evals/prompt-injection.html">Lesson: Prompt Injection</a></div></li>
+      <li><strong>Guard the output.</strong> <code>check_output()</code> removes any personal data from the reply draft, flags risky promises ("guaranteed refund"), and sets <code>needs_human</code> for every high-urgency or suspicious ticket. Policy lives in code you can test, not only in the prompt.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/guardrails.py">check_output</a><a class="pill" href="../evals/llm-as-judge.html">Lesson: LLM-as-Judge</a></div></li>
+      <li><strong>Cache repeated tickets.</strong> Many tickets are near-copies ("where is my order?"). The <span class="term" data-def="A key built from everything that affects the answer. Here: prompt version + model + the redacted, normalised ticket text.">cache key</span> includes the prompt version and the model, so changing either one can never serve a stale answer. Only checked results are cached.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/cache.py">app/cache.py</a><a class="pill" href="../prod/caching.html">Lesson: Caching</a></div></li>
+      <li><strong>Log and measure everything.</strong> Every request writes one JSON line with request id, decision, latency, tokens and cost, but never the ticket text or personal data. <code>GET /metrics</code> shows requests, cache hit rate, <span class="term" data-def="The 95th percentile: 95% of requests were faster than this. It shows what your slowest users feel, unlike the average.">p95 latency</span>, tokens and total cost.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/observability.py">app/observability.py</a><a class="pill" href="../prod/monitoring.html">Lesson: Monitoring</a><a class="pill" href="../prod/cost.html">Lesson: Cost Control</a></div></li>
+      <li><strong>Fail safely.</strong> <code>TriageService.handle()</code> wraps the model call. A timeout, a refusal or invalid JSON returns a <span class="term" data-def="A pre-written, harmless answer the service returns when the AI part fails, so users still get a response and a person is alerted.">safe fallback</span>: category "other", needs_human true, and a polite holding reply. The service stays up when the model doesn't.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/app/service.py">app/service.py</a></div></li>
+      <li><strong>Package and ship.</strong> The Dockerfile installs dependencies in their own layer, runs as a non-root user and has a <code>HEALTHCHECK</code> on <code>/health</code>. <code>docker compose up --build</code> runs it with your <code>.env</code>. Secrets stay in environment variables, never in the image or git.
+        <div class="ms-meta"><a class="pill c1" href="code/support-triage/Dockerfile">Dockerfile</a><a class="pill c1" href="code/support-triage/docker-compose.yml">docker-compose.yml</a><a class="pill" href="../prod/docker.html">Lesson: Docker</a><a class="pill" href="../prod/cloud.html">Lesson: Cloud</a></div>
+        <p class="check"><code>curl localhost:8000/health</code> returns <code>{"status": "ok", …}</code>.</p></li>
+    </ol>
+
+    <div class="example">
+      <h3>✍️ Worked example: pick a model with numbers, not vibes</h3>
+      <p><strong>The baseline is real.</strong> On the 26 eval tickets the keyword rules get 21 categories right: 21 ÷ 26 = 0.808, so <strong>81%</strong>. Both fields right on 19: 19 ÷ 26 = <strong>73%</strong>.</p>
+      <p><strong>Cost per 1,000 tickets</strong>, with an illustrative 450 input and 120 output tokens per ticket, at the starter code's example prices:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model</th><th>Price in / out (per 1M)</th><th>Per ticket</th><th>Per 1,000</th><th>With 40% cache hits</th></tr></thead>
+        <tbody>
+          <tr><td>claude-haiku-5-5</td><td>$0.10 / $0.50</td><td>$0.000105</td><td>$0.105</td><td>$0.063</td></tr>
+          <tr><td>claude-sonnet-5-5</td><td>$2 / $10</td><td>$0.0021</td><td>$2.10</td><td>$1.26</td></tr>
+          <tr><td>claude-opus-5-5</td><td>$4 / $20</td><td>$0.0042</td><td>$4.20</td><td>$2.52</td></tr>
+        </tbody>
+      </table></div>
+      <p>Check one: Haiku = 450 × 0.10 ÷ 1,000,000 + 120 × 0.50 ÷ 1,000,000 = 0.000045 + 0.00006 = $0.000105. Cache hits cost nothing, so 40% hits leaves 60% of the bill: 0.105 × 0.6 = $0.063.</p>
+      <p>The rule: <strong>run the same eval on each model</strong>. If the cheapest one passes your bar (say 90%), use it. If it falls just short, try a better prompt (for example a few labelled examples) before paying for a bigger model, then measure again.</p>
+    </div>
+
+    <div class="callout myth"><span class="label">Common mix-up</span>
+      <p><strong>"Structured output means I don't need validation."</strong> The API guarantees the JSON <em>shape</em>. It doesn't know your business rules: that a reply must not promise a refund, or that urgent tickets need a person. Validate the shape, then check the policy in code.</p>
+      <p><strong>"Redact the logs later."</strong> Redact <em>first</em>. Once a phone number reaches a third-party API, a cache or a log file, you can't take it back.</p>
+    </div>
+
+    <div class="deep"><span class="deep-tag">Detailed mode</span>
+      <h3>Production details worth knowing</h3>
+      <p><strong>Percentiles, not averages.</strong> With 95 requests at 700 ms and 5 at 6,000 ms, the mean is 965 ms, which looks fine. The p95 shows the 6-second tail your unhappy users feel. <code>Metrics</code> keeps the last 500 latencies and sorts them to read p50 and p95.</p>
+      <p><strong>Cache keys.</strong> <code>sha256(prompt_version | model | normalised_text)</code>. Normalising (lower-case, single spaces) raises the hit rate. Including the prompt version means a prompt change automatically misses the old entries. In-memory caches don't share between copies of the service: use Redis when you scale out.</p>
+      <p><strong>Effort and thinking.</strong> Classification is easy, so the starter code sets <code>effort: "low"</code>, which keeps thinking short and cheap. Thinking tokens are billed as output tokens, so they show up in your cost logs.</p>
+      <p><strong>Fallback models.</strong> Server-side <code>fallbacks="default"</code> retries a safety-classifier decline on Anthropic's recommended fallback model. <code>response.model</code> tells you which model actually answered, and the code prices the call with that model.</p>
+      <p><strong>Eval honesty.</strong> 26 tickets written by one person is a start, not proof. Add real (redacted) tickets, have a second person label them, and keep a held-out set you never tune the prompt on.</p>
+    </div>
+
+    <div class="callout real"><span class="label">Where you meet this in real life</span>
+      <p>E-commerce and telecom support teams in Bangladesh get thousands of messages a day about deliveries, bKash payments and SIM problems. Triage services like this route them to the right team, push fraud and hacked-account cases to the top, and give agents a draft to edit. The same skeleton (contract, guardrails, evals, cache, logs, Docker) fits document classification, form extraction and content moderation.</p>
+    </div>
+
+    <details class="code"><summary>For coders: the structured-output call (app/triage.py)</summary>
+<pre><code>response = self.client.beta.messages.create(
+    model=self.name,                                   # e.g. "claude-haiku-5-5"
+    max_tokens=2048,
+    system=SYSTEM_PROMPT,
+    messages=[{"role": "user", "content": f"&lt;ticket&gt;\n{ticket_text}\n&lt;/ticket&gt;"}],
+    output_config={
+        "effort": "low",                                            # classification is easy
+        "format": {"type": "json_schema", "schema": TRIAGE_JSON_SCHEMA},
+    },
+    betas=["server-side-fallback-2026-07-01"],
+    fallbacks="default",                               # retry a safety decline on a fallback model
+)
+if response.stop_reason == "refusal":
+    raise TriageError("the model declined this ticket")
+if response.stop_reason == "max_tokens":
+    raise TriageError("the output was cut off")
+raw = next((b.text for b in response.content if b.type == "text"), "")
+result = TriageResult.model_validate_json(raw)          # Pydantic: the second line of defence
+cost = cost_usd(response.model, response.usage.input_tokens, response.usage.output_tokens)
+</code></pre>
+    </details>
+
+    <h2>Quick check</h2>
+    <div class="quiz">
+      <div class="q" data-answer="2">
+        <p>Where should personal data like phone numbers be removed?</p>
+        <div class="opts">
+          <button class="opt">From the logs, once a week.</button>
+          <button class="opt">From the model's reply only.</button>
+          <button class="opt">From the ticket text before it reaches the model, the cache or the logs, and again from the reply.</button>
+          <button class="opt">Nowhere: the model will ignore it.</button>
+        </div>
+        <p class="explain">Redact at the door. Data that has reached a third-party API, a cache or a log file can't be recalled. The output check is a second net for anything the model adds.</p>
+      </div>
+      <div class="q" data-answer="0">
+        <p>The API already guarantees JSON matching your schema. Why also validate with Pydantic?</p>
+        <div class="opts">
+          <button class="opt">To enforce rules the schema doesn't capture, such as length limits and forbidden extra fields, and to fail loudly if anything changes.</button>
+          <button class="opt">Because the API often returns XML.</button>
+          <button class="opt">Pydantic makes the model smarter.</button>
+        </div>
+        <p class="explain">Defence in depth. The JSON schema fixes the shape; Pydantic checks values and limits in your own code, where you can test them.</p>
+      </div>
+      <div class="q" data-answer="3">
+        <p>Why does the cache key include the prompt version?</p>
+        <div class="opts">
+          <button class="opt">To make keys longer and safer.</button>
+          <button class="opt">Because the API requires it.</button>
+          <button class="opt">So each customer gets their own cache.</button>
+          <button class="opt">So that after you change the prompt, old answers from the previous prompt are never served.</button>
+        </div>
+        <p class="explain">Anything that changes the answer must be in the key: the prompt, the model and the (redacted) input. Otherwise a prompt fix would be hidden behind stale cached results.</p>
+      </div>
+      <div class="q" data-answer="1">
+        <p>Claude Haiku 5.5 scores 88% on your eval and Sonnet 5.5 scores 92%. Your bar is 90%. What's a sensible next step?</p>
+        <div class="opts">
+          <button class="opt">Ship Haiku; 88% is close enough.</button>
+          <button class="opt">Try an improved prompt (for example with labelled examples) on Haiku and re-run the eval, before paying about 20× more for Sonnet.</button>
+          <button class="opt">Ship Opus without testing, because it's the biggest.</button>
+          <button class="opt">Delete the hard tickets from the eval set.</button>
+        </div>
+        <p class="explain">Prompt changes are cheap to try and the eval tells you if they worked. Deleting hard cases just hides the problem.</p>
+      </div>
+      <div class="q" data-answer="2">
+        <p>The model call times out. What does the starter service return?</p>
+        <div class="opts">
+          <button class="opt">A 500 error.</button>
+          <button class="opt">Nothing until the model recovers.</button>
+          <button class="opt">A safe fallback: category "other", needs_human true, a polite holding reply, and a "triage_failed" flag in the logs.</button>
+          <button class="opt">The last cached answer for a different ticket.</button>
+        </div>
+        <p class="explain">Users still get an answer, a person is alerted, and the failure is counted in the metrics. The service stays up when the model doesn't.</p>
+      </div>
+      <p class="quiz-score"></p>
+    </div>
+
+    <section class="takeaways"><h2>🧠 Remember this</h2>
+      <ul>
+        <li>Start with the <strong>contract</strong>: Pydantic models for what comes in and what must come out.</li>
+        <li><strong>Structured output + validation</strong> means bad model output never reaches a user.</li>
+        <li><strong>Redact first</strong>, flag injections, check replies against policy in code.</li>
+        <li>Choose models with an <strong>eval set and a baseline</strong>, comparing accuracy, cost and p95 latency.</li>
+        <li>Cache, log every request with cost, fail safely, and ship in <strong>Docker with a health check</strong>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
