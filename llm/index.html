@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLMs · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 5 of the AI Engineer Roadmap: how large language models work, tokens, context windows, temperature and sampling, prompting, and calling model APIs from code.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="llm" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">💬 Step 5 of 10 · 6 lessons · about 70 minutes</p>
+      <h1>LLMs</h1>
+      <p class="lead">ChatGPT, Claude and Gemini feel like magic, but underneath they do one simple thing: guess the next piece of text, again and again. This module opens the box. You'll see how text becomes tokens, why a model "forgets" long chats, why the same question gets different answers, and how to write prompts and API calls that give you reliable results.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone who uses chatbots and wants to build with them. You only need basic Python from Step 1; the Transformer lesson from Step 4 helps but isn't required. Switch on <kbd>🔬 Detailed</kbd> mode for the maths and edge cases, and open the "For coders" boxes for runnable code.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Explain next-token prediction, pre-training and instruction tuning in plain words.</li>
+        <li>Count tokens, estimate what a request will cost, and see why Bangla text often uses more tokens than English.</li>
+        <li>Plan around the context window: what fits, what gets lost, and how to trim or summarise long chats.</li>
+        <li>Pick a temperature for the job and explain top-p sampling.</li>
+        <li>Write clear prompts with roles, examples and structured output.</li>
+        <li>Call a model API from Python with messages, streaming and JSON output.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before this:</strong> in <a href="../dl/index.html">Deep Learning</a> you trained neural networks and met the <a href="../dl/transformers.html">Transformer</a>, the architecture inside every modern LLM.</p>
+      <p><strong>This step</strong> moves you from training models to <em>using</em> a giant pre-trained one well. Most AI engineering work happens here: you rarely train an LLM, but you prompt and call one every day.</p>
+      <p><strong>Next:</strong> <a href="../rag/index.html">RAG</a>, where you give the model your own documents so it answers from facts instead of memory.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this module → RAG</span>
+      <p>An LLM only knows what it saw in training, so it can't answer questions about your company's policies or yesterday's news. Retrieval-augmented generation fixes that. <a href="../rag/index.html">Continue to Step 6: RAG →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

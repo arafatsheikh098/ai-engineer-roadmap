@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · LLMs · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 43 large language model terms, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="llm.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="llm" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>LLMs glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>43 terms from the LLMs module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “api key”, “autoregressive”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-I">I</a> · <a href="#letter-J">J</a> · <a href="#letter-K">K</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-Q">Q</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-U">U</a> · <a href="#letter-V">V</a> · <a href="#letter-X">X</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>API key</dt>
+        <dd>A secret string that identifies your account to the provider and gets billed for every request. Anyone who has it can spend your money. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>Autoregressive</dt>
+        <dd>Generating one token at a time, where each new token is predicted from everything before it, including the tokens the model just wrote. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>Base model</dt>
+        <dd>A model straight out of pre-training. It continues text like a document instead of answering like an assistant. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+        <dt>Byte-pair encoding (BPE)</dt>
+        <dd>Byte-pair encoding: build a vocabulary by repeatedly merging the most frequent neighbouring pair of pieces. Common words end up as one token, rare words as several. <a href="tokens.html">→ Lesson 2: Tokens</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Context window</dt>
+        <dd>The maximum number of tokens a model can handle in one request: system prompt, chat history, documents, the new message and the reply, all together. <a href="context-windows.html">→ Lesson 3: Context Windows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Environment variable</dt>
+        <dd>A named value set outside your code, e.g. ANTHROPIC_API_KEY, that programs can read. Keeps secrets out of source files and git. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>Exponential backoff</dt>
+        <dd>Waiting longer after each failed attempt (e.g. 1 s, 2 s, 4 s, 8 s) so a struggling service gets room to recover. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>Few-shot prompting</dt>
+        <dd>Putting a few worked examples (input → ideal output) in the prompt so the model copies their format, tone and approach. Zero-shot means no examples. <a href="prompting.html">→ Lesson 5: Prompting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Greedy decoding</dt>
+        <dd>Always picking the single most likely next token. Fully repeatable, but can be dull or get stuck repeating itself. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Hallucination</dt>
+        <dd>When an LLM states something false or invented as if it were true, because a plausible-sounding continuation is not the same as a checked fact. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Instruction tuning</dt>
+        <dd>Extra training on example conversations (instruction → good response), so a base model learns to answer requests instead of just continuing text. Also called supervised fine-tuning (SFT). <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-J">J</h2>
+      <dl>
+        <dt>Jitter</dt>
+        <dd>A small random amount added to each retry delay, so many clients don't all retry at the same instant and collide again. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>JSON</dt>
+        <dd>JavaScript Object Notation: a simple text format for structured data, like {"name": "Rina", "age": 16}. Easy for programs to read. <a href="prompting.html">→ Lesson 5: Prompting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-K">K</h2>
+      <dl>
+        <dt>Knowledge cutoff</dt>
+        <dd>The date after which a model has seen no training data. It doesn't know about later events unless you give it that information in the prompt or through a tool. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Latency</dt>
+        <dd>How long you wait for a response. For LLMs it grows with the number of input tokens to read and output tokens to write. <a href="context-windows.html">→ Lesson 3: Context Windows</a></dd>
+        <dt>Logit</dt>
+        <dd>The raw score a model gives each possible next token, before it is turned into a probability. Higher means more likely. Can be any number, positive or negative. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>Lost in the middle</dt>
+        <dd>The finding that LLMs use information at the start and end of a long prompt more reliably than information in the middle. <a href="context-windows.html">→ Lesson 3: Context Windows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>max_tokens</dt>
+        <dd>An API setting that caps how many tokens the model may write in its reply. If the reply hits the cap, it stops mid-way. <a href="context-windows.html">→ Lesson 3: Context Windows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Next-token prediction</dt>
+        <dd>The single job an LLM is trained for: given the text so far, give every possible next token a probability. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Open weights</dt>
+        <dd>An open-weight model is one whose trained parameters you can download and run on your own computer or server. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Parameters</dt>
+        <dd>The learned numbers (weights) inside a neural network. An LLM's parameters are what training adjusts; '7B' means about 7 billion of them. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+        <dt>Pre-training</dt>
+        <dd>The first and biggest training stage: the model learns to predict the next token on a huge pile of text (web pages, books, code). It costs weeks of computing on thousands of chips. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+        <dt>Prompt engineering</dt>
+        <dd>Designing, testing and improving prompts systematically: write a version, run it on test cases, look at failures, change one thing, repeat. <a href="prompting.html">→ Lesson 5: Prompting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-Q">Q</h2>
+      <dl>
+        <dt>Quantisation</dt>
+        <dd>Storing a model's numbers with fewer bits (for example 4 instead of 16) so it needs less memory and runs faster, at a small cost in quality. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>Rate limit</dt>
+        <dd>A limit on how many requests or tokens you may send per minute. Going over returns HTTP 429 'too many requests'. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>RLHF</dt>
+        <dd>Reinforcement learning from human feedback: people rank pairs of answers, a scoring model learns their taste, and the LLM is trained to get higher scores. Similar methods use AI feedback or direct preference training. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Sampling</dt>
+        <dd>Choosing the next token at random, weighted by the probabilities, so likely tokens are picked often and unlikely ones occasionally. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>Seed</dt>
+        <dd>The starting number for a pseudo-random generator. The same seed gives the same sequence of 'random' choices, so results can be replayed. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>Softmax</dt>
+        <dd>A function that turns a list of scores into probabilities: raise e to each score, then divide by the total, so they're all positive and add up to 1. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>stop_reason</dt>
+        <dd>Why the model stopped writing: end_turn (finished naturally), max_tokens (hit your limit, so the reply is cut off), stop_sequence, tool_use, or refusal. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>Streaming</dt>
+        <dd>Receiving the reply in small pieces as it's generated (server-sent events), instead of waiting for the whole thing. Same total time, but users see words almost immediately. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>Structured output</dt>
+        <dd>An API feature where you give a JSON schema and the model's answer is guaranteed to match it, so your code can parse it safely. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>System prompt</dt>
+        <dd>Instructions sent with every request that set the model's role, rules and style, separate from the user's messages. <a href="context-windows.html">→ Lesson 3: Context Windows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Temperature</dt>
+        <dd>A sampling setting that divides the logits before softmax. Below 1 makes the top token more dominant (more predictable); above 1 flattens the distribution (more varied, more risky). <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>Token ID</dt>
+        <dd>The whole number that identifies a token: its position in the vocabulary. The model only ever sees these numbers. <a href="tokens.html">→ Lesson 2: Tokens</a></dd>
+        <dt>Tokens</dt>
+        <dd>A small piece of text the model reads as one unit: a word, part of a word, a punctuation mark or a byte. <a href="how-llms-work.html">→ Lesson 1: How LLMs Work</a></dd>
+        <dt>Top-k</dt>
+        <dd>Only the k most likely tokens may be picked; the rest are cut and the survivors' probabilities are re-scaled to add up to 1. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>Top-p</dt>
+        <dd>Also called nucleus sampling: keep the smallest set of top tokens whose probabilities add up to at least p (e.g. 0.9), cut the rest, then re-scale. <a href="sampling.html">→ Lesson 4: Temperature &amp; Sampling</a></dd>
+        <dt>Truncation</dt>
+        <dd>Cutting text to fit a limit, usually by removing the oldest messages or the end of a document. Whatever is cut, the model can no longer see. <a href="context-windows.html">→ Lesson 3: Context Windows</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-U">U</h2>
+      <dl>
+        <dt>Usage block</dt>
+        <dd>The part of an API response that reports how many input and output tokens the request used. Multiply by the prices to get the cost. <a href="model-apis.html">→ Lesson 6: Model APIs</a></dd>
+        <dt>UTF-8</dt>
+        <dd>The standard way to store text as bytes. English letters take 1 byte each, Bangla letters 3 bytes, most emoji 4 bytes. <a href="tokens.html">→ Lesson 2: Tokens</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Vocabulary</dt>
+        <dd>The fixed list of all tokens a model knows. Each one has an ID number, its position in the list. <a href="tokens.html">→ Lesson 2: Tokens</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-X">X</h2>
+      <dl>
+        <dt>XML tags</dt>
+        <dd>Labels like &lt;policy&gt;…&lt;/policy&gt; that mark where each part of a prompt starts and ends, so the model doesn't confuse instructions, data and examples. <a href="prompting.html">→ Lesson 5: Prompting</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+<script>
+  /* Live filter: hide terms (and empty letter headings) that don't match the search. */
+  (function () {
+    "use strict";
+    var box = document.getElementById("glossary-search");
+    var empty = document.getElementById("glossary-empty");
+    if (!box) return;
+    // true when some word in text begins with q ("rec" finds Recall, not "correct")
+    function starts(text, q) {
+      return (" " + text.toLowerCase().replace(/[^a-z0-9\u00C0-\u024F]+/g, " ")).indexOf(" " + q) !== -1;
+    }
+    function filter() {
+      var q = box.value.trim().toLowerCase().replace(/[^a-z0-9\u00C0-\u024F ]+/g, " ").trim(), shown = 0;
+      document.querySelectorAll(".glossary dl").forEach(function (dl) {
+        var any = false;
+        dl.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          var hit = !q || starts(dt.textContent, q) || (q.length >= 4 && dd && starts(dd.textContent, q));
+          dt.classList.toggle("hidden", !hit);
+          if (dd) dd.classList.toggle("hidden", !hit);
+          if (hit) { any = true; shown++; }
+        });
+        dl.classList.toggle("hidden", !any);
+        var head = dl.previousElementSibling;
+        if (head && head.classList.contains("letter")) head.classList.toggle("hidden", !any);
+      });
+      if (empty) empty.classList.toggle("hidden", shown > 0);
+    }
+    box.addEventListener("input", filter);
+    filter();
+  })();
+</script>
+</body>
+</html>
