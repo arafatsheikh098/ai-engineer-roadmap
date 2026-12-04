@@ -1,0 +1,86 @@
+/* Step 3 · Machine Learning: module-only additions (loaded after the shared style.css).
+   Colours come only from the shared CSS variables so light and dark mode both work. */
+
+/* Belt and braces: never let a wide table or tooltip cause sideways scroll on phones. */
+@media (max-width: 900px) { main.lesson { overflow-x: clip; } }
+
+/* Checkbox rows inside .controls */
+.control input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+
+/* Viz with two canvases side by side (uses the shared .split grid) */
+.viz .split > div { position: relative; min-width: 0; }
+.viz-sub { margin: 0; padding: 8px 12px 0; font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.viz > .table-wrap { padding: 0 12px 4px; border-top: 1px solid var(--line); margin: 0; }
+.viz > .table-wrap table { margin: 8px 0; }
+td.num, th.num { font-family: var(--mono); text-align: right; }
+
+/* ---------- Lesson 1: the ML workflow strip ---------- */
+.workflow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0; padding: 0; list-style: none; }
+.workflow li { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font-size: .88rem; font-weight: 600; }
+.workflow li.arrow { border: 0; background: none; padding: 0 2px; color: var(--muted); font-weight: 400; }
+.workflow li.loop { background: var(--accent-soft); border-color: transparent; color: var(--ink); }
+
+/* ---------- Lesson 1: train / validation / test bar ---------- */
+.split-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 10px 0 6px; font-size: .8rem; font-weight: 700; }
+.split-bar span { display: flex; align-items: center; justify-content: center; color: #fff; min-width: 0; white-space: nowrap; overflow: hidden; }
+.split-bar .tr { background: var(--c1); }
+.split-bar .va { background: var(--c4); }
+.split-bar .te { background: var(--c2); }
+:root[data-theme="dark"] .split-bar span { color: #111; }
+
+/* ---------- Lesson 1: classic ML or LLM? task cards ---------- */
+.task-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; padding: 14px 16px; }
+.task-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.task-card p { margin: 0; font-size: .9rem; }
+.task-card .task-q { font-weight: 600; }
+.task-card .task-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.task-card .task-btns button { flex: 1; min-width: 96px; font: inherit; font-size: .82rem; font-weight: 600; padding: 5px 8px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.task-card .task-btns button:hover { border-color: var(--accent); }
+.task-card .task-btns button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.task-card .task-why { display: none; font-size: .84rem; color: var(--ink-2); }
+.task-card.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+.task-card.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.task-card.right .task-why, .task-card.wrong .task-why { display: block; }
+.task-card .verdict { font-weight: 700; }
+.task-card.right .verdict { color: var(--good); }
+.task-card.wrong .verdict { color: var(--bad); }
+
+/* ---------- Lesson 2: feature toggles ---------- */
+.feat-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.feat-toggles label { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px 4px 8px; cursor: pointer; color: var(--ink); }
+.feat-toggles label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.feat-toggles input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.eq-line { font-family: var(--mono); font-size: .85rem; padding: 10px 16px; border-top: 1px solid var(--line); overflow-x: auto; white-space: nowrap; color: var(--ink); }
+.eq-line .w { color: var(--accent); font-weight: 700; }
+tr.val-row td:first-child { color: var(--c2); font-weight: 700; }
+tr.train-row td:first-child { color: var(--c1); font-weight: 700; }
+
+/* ---------- Lesson 3: softmax bars ---------- */
+.softmax-bars { display: grid; gap: 6px; margin: 10px 0; }
+.softmax-bars .row { display: grid; grid-template-columns: 90px 1fr 56px; gap: 8px; align-items: center; font-size: .88rem; }
+.softmax-bars .bar { height: 14px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.softmax-bars .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.softmax-bars b { font-family: var(--mono); text-align: right; }
+
+/* ---------- Lesson 4: k-fold cross-validation ---------- */
+.cv-wrap { padding: 14px 16px; display: grid; gap: 7px; }
+.cv-row { display: grid; grid-template-columns: 58px 1fr 76px; gap: 10px; align-items: center; font-size: .85rem; }
+.cv-row .lab { font-weight: 700; color: var(--ink-2); }
+.cv-cells { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; min-width: 0; }
+.cv-cells i { display: block; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--c1) 55%, transparent); }
+.cv-cells i.v { background: var(--c2); }
+.cv-cells i.leak { background: repeating-linear-gradient(45deg, var(--c2) 0 3px, var(--c1) 3px 6px); }
+.cv-row.pending .cv-cells i { opacity: .35; }
+.cv-row.now .lab { color: var(--accent); }
+.cv-row .score { font-family: var(--mono); text-align: right; font-weight: 700; }
+.cv-row .score.bad { color: var(--bad); }
+.cv-summary { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; font-size: .85rem; }
+.cv-summary .stat.best { outline: 2px solid var(--good); }
+@media (max-width: 520px) { .cv-row { grid-template-columns: 44px 1fr 62px; gap: 6px; } .cv-cells i { height: 14px; } }
+
+/* ---------- Module home & glossary ---------- */
+.glossary .hidden { display: none; }
+.glossary .empty { color: var(--muted); font-style: italic; }
+
+/* Hints sit in the bottom-right corner so they never cover the canvas legends at the top. */
+.viz-stage .viz-hint { top: auto; left: auto; bottom: 1px; right: 6px; padding: 0 6px; font-size: .72rem; }

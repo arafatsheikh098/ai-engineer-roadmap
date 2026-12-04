@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="Step 3 of the AI Engineer Roadmap: classic machine learning. Five visual lessons on regression, classification, overfitting and metrics, each with hands-on interactive visuals.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="ml" data-page="home">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <section class="hero" style="padding:0">
+      <p style="margin:0;color:var(--accent);font-weight:700">📈 Step 3 of 10 · 5 lessons · about 1 hour</p>
+      <h1>Machine Learning</h1>
+      <p class="lead">Machine learning is how a computer learns a rule from <strong>examples</strong> instead of being told the rule. Show it a few hundred rickshaw rides and it works out the fare. Show it a thousand bKash payments marked "fraud" or "fine" and it learns to spot the next one. This step covers the four ideas every AI engineer uses daily: <strong>regression, classification, overfitting and metrics</strong>.</p>
+    </section>
+
+    <p class="tldr"><strong>Who this is for</strong>Anyone from about age 15 up who has done Steps 1 and 2, or is happy with school maths. You don't need to code to follow the visuals. If you do like maths or Python, switch on <kbd>🔬 Detailed</kbd> mode and open the "For coders" boxes, which use scikit-learn.</p>
+
+    <h2>What you'll be able to do</h2>
+    <div class="goals"><strong>By the end you can:</strong>
+      <ul>
+        <li>Explain features, labels and the train / validation / test split, and run the ML workflow from data to deployment.</li>
+        <li>Fit a regression line by hand and with gradient descent, and add more features sensibly.</li>
+        <li>Build a classifier that outputs a probability, and choose its threshold on purpose.</li>
+        <li>Spot overfitting and data leakage, and fix them with regularisation, more data or cross-validation.</li>
+        <li>Judge any model with the right metric, not just accuracy, and decide when a small model beats an LLM.</li>
+      </ul>
+    </div>
+
+    <h2>How this module connects</h2>
+    <div class="callout tip"><span class="label">Where you are on the roadmap</span>
+      <p><strong>Before:</strong> <a href="../python/index.html">Step 1 · Python</a> gave you the tools, and <a href="../maths/index.html">Step 2 · Maths</a> gave you vectors, probability and <a href="../maths/gradients.html">gradients</a>. Here you'll see them working together: a feature row is a vector, a classifier outputs a probability, and training walks down a gradient.</p>
+      <p><strong>Next:</strong> <a href="../dl/index.html">Step 4 · Deep Learning</a> stacks many of these small models into neural networks, trained with the same loss and gradient descent. The habits from this step come back all the way to the end: softmax picks every LLM token, a guardrail is a classifier with a threshold, and "measure before you trust it" becomes <a href="../evals/index.html">evals</a> in Step 8.</p>
+      <p>Underlined <span class="term" data-def="Like this! Hover or tap to see a one-line meaning. They are all collected in the glossary too.">dotted words</span> show a quick definition, and the <a href="glossary.html">glossary</a> collects them all.</p>
+    </div>
+
+    <h2>The lessons</h2>
+    <ol id="lesson-list" class="lesson-list"></ol>
+
+    <div class="callout real" style="margin-top:28px"><span class="label">After this step → Deep Learning</span>
+      <p>Deep learning is machine learning with <strong>neural networks</strong>: many layers of the "weighted score → squash" units you'll meet in logistic regression, trained with the gradient descent you'll watch in the regression lesson. It powers image recognition, speech, and the transformers inside every LLM. <a href="../dl/index.html">Continue to Step 4 · Deep Learning →</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

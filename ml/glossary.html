@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Machine Learning · AI Engineer Roadmap</title>
+  <meta name="description" content="A plain-words A–Z glossary of 55 machine learning terms, from accuracy to weight, each linked to the lesson that teaches it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="ml.css">
+  <script src="manifest.js"></script>
+  <script src="../assets/js/core.js"></script>
+</head>
+<body data-course="ml" data-page="glossary">
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="lesson">
+    <h1>Machine Learning glossary</h1>
+    <p class="tldr"><strong>A–Z in plain words</strong>55 terms from this module. Each one links to the lesson where you can see it in action. Start typing to filter.</p>
+    <div class="glossary">
+      <input class="glossary-search" id="glossary-search" type="search" placeholder="Search terms, e.g. “recall” or “gradient”…" aria-label="Search the glossary" autocomplete="off">
+      <p style="font-size:.9rem;color:var(--muted);margin:-6px 0 8px">Jump to: <a href="#letter-A">A</a> · <a href="#letter-B">B</a> · <a href="#letter-C">C</a> · <a href="#letter-D">D</a> · <a href="#letter-E">E</a> · <a href="#letter-F">F</a> · <a href="#letter-G">G</a> · <a href="#letter-H">H</a> · <a href="#letter-I">I</a> · <a href="#letter-K">K</a> · <a href="#letter-L">L</a> · <a href="#letter-M">M</a> · <a href="#letter-N">N</a> · <a href="#letter-O">O</a> · <a href="#letter-P">P</a> · <a href="#letter-R">R</a> · <a href="#letter-S">S</a> · <a href="#letter-T">T</a> · <a href="#letter-U">U</a> · <a href="#letter-V">V</a> · <a href="#letter-W">W</a></p>
+      <p class="empty hidden" id="glossary-empty" role="status">No terms match that search. Try a shorter word.</p>
+      <h2 class="letter" id="letter-A">A</h2>
+      <dl>
+        <dt>Accuracy</dt>
+        <dd>The share of all predictions that were correct: (TP + TN) ÷ total. Easy to read, but it misleads badly when one class is rare. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-B">B</h2>
+      <dl>
+        <dt>Bias–variance trade-off</dt>
+        <dd>Simple models are wrong in a consistent way (high bias). Very flexible models swing a lot with the exact training data (high variance). The best model balances the two. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-C">C</h2>
+      <dl>
+        <dt>Capacity</dt>
+        <dd>How flexible a model is: how many different shapes or patterns it can represent. More capacity can fit more, including noise. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+        <dt>Class</dt>
+        <dd>The categories a classifier chooses between, such as 'pass' and 'fail'. Two classes is binary classification; more is multi-class. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Classification</dt>
+        <dd>Supervised learning where the label is a category, such as pass/fail, spam/not spam or ripe/unripe/overripe. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Confusion matrix</dt>
+        <dd>A table counting TP, FP, FN and TN, which shows exactly which kinds of mistake a classifier makes. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>Cross-validation</dt>
+        <dd>Splitting the data into k parts (folds), training k times with a different fold held out each time, and averaging the k validation scores. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-D">D</h2>
+      <dl>
+        <dt>Data leakage</dt>
+        <dd>When information from the validation or test data (or from the future) sneaks into training, making scores look far better than they will be in real use. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+        <dt>Decision boundary</dt>
+        <dd>The line (or curve) in feature space where the model switches from one class to another. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Decision tree</dt>
+        <dd>A model that asks a series of yes/no questions about the features ('is softness &lt; 6?') and gives the answer stored at the leaf it ends up in. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Deploy</dt>
+        <dd>To put a trained model where real users or systems can call it, such as behind an API, so it can make predictions on new data. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-E">E</h2>
+      <dl>
+        <dt>Example</dt>
+        <dd>One recorded case in a dataset, such as one mango or one rickshaw ride. Also called a sample, row or data point. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-F">F</h2>
+      <dl>
+        <dt>F1 score</dt>
+        <dd>The harmonic mean of precision and recall, 2PR ÷ (P + R). It is only high when both are high. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>False negative (FN)</dt>
+        <dd>False Negative: the model said 'no' but the answer was really yes. A miss. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>False positive (FP)</dt>
+        <dd>False Positive: the model said 'yes' but the answer was really no. A false alarm. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>Feature</dt>
+        <dd>An input the model can see: one measurable property of an example, such as skin colour, distance in km or number of rooms. One column of the table. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-G">G</h2>
+      <dl>
+        <dt>Gradient descent</dt>
+        <dd>A way to train a model: work out which direction makes the loss go up (the gradient), then take a small step the opposite way. Repeat until the loss stops falling. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>Gradient-boosted trees</dt>
+        <dd>Many small decision trees trained one after another, each one fixing the errors of the ones before. Very strong on tabular data. Examples: XGBoost, LightGBM, scikit-learn's HistGradientBoosting. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-H">H</h2>
+      <dl>
+        <dt>Hand-written rule</dt>
+        <dd>An exact instruction a person writes for the computer, like 'if colour &gt; 5 then ripe'. It only knows what the programmer thought of. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-I">I</h2>
+      <dl>
+        <dt>Imbalanced data</dt>
+        <dd>Data where one class is much rarer than the other, like 1 fraud in 100 payments. Accuracy is misleading on it. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>Intercept (bias)</dt>
+        <dd>The prediction when every input is zero: where the line crosses the y-axis. In ML it's often called the bias. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-K">K</h2>
+      <dl>
+        <dt>k-NN (k-nearest neighbours)</dt>
+        <dd>k-nearest neighbours: to classify a new point, find the k closest training examples and take a vote. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-L">L</h2>
+      <dl>
+        <dt>Label</dt>
+        <dd>The answer we want the model to predict, such as 'ripe', a fare in taka or 'fraud'. Also called the target. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+        <dt>Learning rate</dt>
+        <dd>How big each gradient descent step is. Too small: training is slow. Too big: steps overshoot and the loss can blow up. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>Least squares</dt>
+        <dd>Picking the line with the smallest possible sum of squared errors. For linear regression there's an exact formula for it. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>Log-loss (cross-entropy)</dt>
+        <dd>Also called cross-entropy. The average of −log(probability the model gave to the true class). Low means confident and right; high means confident and wrong. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Logistic regression</dt>
+        <dd>A classification model that computes a weighted score of the features and squashes it with the sigmoid into a probability between 0 and 1. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Loss function</dt>
+        <dd>A single number that says how wrong the model is on the training data. Training tries to make it as small as possible. MSE and log-loss are common loss functions. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-M">M</h2>
+      <dl>
+        <dt>MAE (mean absolute error)</dt>
+        <dd>Mean Absolute Error: the average size of the misses, ignoring sign. In the same units as the label, e.g. taka. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>Model</dt>
+        <dd>The rule a computer learned from examples: a formula plus its fitted settings (parameters). You use it to make predictions. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+        <dt>MSE (mean squared error)</dt>
+        <dd>Mean Squared Error: the average of the squared errors. Smaller is better; 0 means every prediction is exact. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>Multiple linear regression</dt>
+        <dd>Linear regression with several features: prediction = w1·x1 + w2·x2 + … + b. Each feature gets its own weight. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-N">N</h2>
+      <dl>
+        <dt>Noise</dt>
+        <dd>Random variation in the data that has no pattern behind it, such as one day's extra tea sales because a cricket match was on. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-O">O</h2>
+      <dl>
+        <dt>Overfitting</dt>
+        <dd>When a model learns the noise and quirks of its training data instead of the general pattern. Training error is low but validation error is high. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-P">P</h2>
+      <dl>
+        <dt>Parameter</dt>
+        <dd>The numbers inside a model that training adjusts, such as the weights and the intercept of a line. LLMs have billions of them. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>Precision</dt>
+        <dd>TP ÷ (TP + FP): of everything the model flagged, the share that really was positive. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>Prediction</dt>
+        <dd>The model's answer for a new example. Running a trained model to get predictions is called inference. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-R">R</h2>
+      <dl>
+        <dt>Recall (sensitivity)</dt>
+        <dd>TP ÷ (TP + FN): of all the real positives, the share the model found. Also called sensitivity or true positive rate. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>Regression</dt>
+        <dd>Supervised learning where the label is a number, such as a price, a fare or a temperature. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>Regularisation</dt>
+        <dd>Adding a penalty to the loss for model complexity, such as large or wiggly weights, so the model prefers simpler answers. Ridge (L2) and Lasso (L1) are common types. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+        <dt>Residual (error)</dt>
+        <dd>The difference between the real value and the model's prediction for one example. Also called the error. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+        <dt>RMSE (root mean squared error)</dt>
+        <dd>Root Mean Squared Error: the square root of MSE. Same units as the label, but big misses count extra. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+        <dt>R² (coefficient of determination)</dt>
+        <dd>The share of the label's variation the model explains, compared with always guessing the average. 1 is perfect, 0 is no better than the average, below 0 is worse. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-S">S</h2>
+      <dl>
+        <dt>Sigmoid</dt>
+        <dd>The S-shaped function 1 ÷ (1 + e^(−z)). It turns any number into a value between 0 and 1. A score of 0 becomes exactly 0.5. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Softmax</dt>
+        <dd>Turns a list of scores into probabilities that are all positive and add up to 1. Bigger scores get exponentially bigger shares. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Supervised learning</dt>
+        <dd>Learning from examples that come with the right answer (a label). Regression and classification are both supervised. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-T">T</h2>
+      <dl>
+        <dt>Test set</dt>
+        <dd>Examples locked away until the very end and used once, to estimate how the final model will do on new data. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+        <dt>Threshold</dt>
+        <dd>The cut-off probability that turns a score into a yes/no decision. 0.5 is the default, but the right value depends on the cost of each kind of mistake. <a href="classification.html">→ Lesson 3: Classification</a></dd>
+        <dt>Training</dt>
+        <dd>The step where a learning method adjusts the model's settings so its answers match the labels in the training data. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+        <dt>Training set</dt>
+        <dd>The examples the model learns from. Usually the biggest share, such as 70%. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+        <dt>True positive (TP)</dt>
+        <dd>True Positive: the model said 'yes' (e.g. fraud) and it really was yes. <a href="metrics.html">→ Lesson 5: Metrics</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-U">U</h2>
+      <dl>
+        <dt>Underfitting</dt>
+        <dd>When a model is too simple to capture the real pattern. Errors are high on both training and validation data. <a href="overfitting.html">→ Lesson 4: Overfitting &amp; Underfitting</a></dd>
+        <dt>Unsupervised learning</dt>
+        <dd>Learning patterns from data that has no labels, such as grouping similar customers together (clustering). <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-V">V</h2>
+      <dl>
+        <dt>Validation set</dt>
+        <dd>Examples kept out of training and used to compare models and tune settings (like the curve degree). Also called the dev set. <a href="what-is-ml.html">→ Lesson 1: What is Machine Learning?</a></dd>
+      </dl>
+      <h2 class="letter" id="letter-W">W</h2>
+      <dl>
+        <dt>Weight (coefficient)</dt>
+        <dd>A number the model multiplies an input by. In a line it's the slope: how much the prediction changes for each extra unit of input. Also called a coefficient. <a href="regression.html">→ Lesson 2: Regression</a></dd>
+      </dl>
+    </div>
+  </main>
+</div>
+
+</body>
+</html>
