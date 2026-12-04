@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Engineer Roadmap · Learn to build AI apps by playing with every idea</title>
+  <meta name="description" content="A free, interactive 10-step course from Python to production AI apps: maths, machine learning, deep learning, LLMs, RAG, agents, evals and guardrails, production and three real projects. Plain words, everyday examples and a live playground in every lesson.">
+  <meta name="theme-color" content="#2f5fb3">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI Engineer Roadmap: 10 steps from Python to shipping real AI apps">
+  <meta property="og:description" content="50 interactive lessons: Python, maths, ML, deep learning, LLMs, RAG, agents, evals, production and three portfolio projects. Free, no sign-up, works offline.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/landing.css">
+  <script src="python/manifest.js"></script>
+  <script src="maths/manifest.js"></script>
+  <script src="ml/manifest.js"></script>
+  <script src="dl/manifest.js"></script>
+  <script src="llm/manifest.js"></script>
+  <script src="rag/manifest.js"></script>
+  <script src="agents/manifest.js"></script>
+  <script src="evals/manifest.js"></script>
+  <script src="prod/manifest.js"></script>
+  <script src="projects/manifest.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/landing.js" defer></script>
+</head>
+<body data-page="landing">
+
+  <!-- ===== hero ===== -->
+  <header class="hero-x">
+    <div>
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Free · no sign-up · works offline</p>
+      <h1>Become an <span class="grad">AI engineer</span>, one step at a time.</h1>
+      <p class="lead">Ten steps take you from your first line of <strong>Python</strong> to shipping <strong>real AI apps</strong>. Along the way you learn the maths, machine learning, deep learning, LLMs, RAG, agents, evals and production. Every idea is explained in plain words and comes with a live visual you can drag, click and break.</p>
+      <div class="cta-row">
+        <a class="cta primary" href="python/index.html">Start step 1: Python →</a>
+        <a class="cta secondary" href="#roadmap">See the full roadmap</a>
+      </div>
+      <p class="cta-note">Already code in Python? <a href="llm/index.html">Jump to step 5: LLMs</a>.</p>
+    </div>
+
+    <figure class="rm" id="rm" aria-label="The AI Engineer Roadmap: ten steps. Click a step to see its topics.">
+      <div class="rm-head">
+        <span class="rm-title">AI Engineer Roadmap</span>
+        <span class="rm-count" id="rm-count" aria-live="polite">01 / 10</span>
+        <div class="rm-bar" id="rm-bar" aria-hidden="true"></div>
+      </div>
+      <ol class="rm-list" id="rm-list"></ol>
+      <figcaption class="rm-foot">
+        <button type="button" class="rm-play" id="rm-play" aria-pressed="true">⏸ Pause</button>
+        <span>Click any step to open it</span>
+      </figcaption>
+    </figure>
+  </header>
+
+  <!-- ===== stats ===== -->
+  <section class="stats" aria-label="What's inside">
+    <div><b>10</b><span>steps, Python to production</span></div>
+    <div><b id="stat-lessons">50</b><span>bite-size lessons</span></div>
+    <div><b id="stat-hours">11</b><span>hours of guided learning</span></div>
+    <div><b>3</b><span>real projects for your portfolio</span></div>
+    <div><b>0 ৳</b><span>free, forever, no account</span></div>
+  </section>
+
+  <!-- ===== full roadmap ===== -->
+  <section class="section reveal" id="roadmap">
+    <h2>The roadmap</h2>
+    <p class="sub">Go in order if you're new. Each step builds on the one before. If you already know a step, skip it. Your progress is saved in this browser, so the ✓ marks show where you are.</p>
+    <ol class="path" id="path"></ol>
+  </section>
+
+  <!-- ===== lesson flow ===== -->
+  <section class="section reveal">
+    <h2>How every lesson works</h2>
+    <p class="sub">Every lesson follows the same rhythm, so you always know where you are.</p>
+    <div class="flow">
+      <div><span class="ic">🧺</span><b>A story</b><span>An everyday example first: rickshaw fares, tea stalls, bKash, cricket.</span></div>
+      <div><span class="ic">🕹️</span><b>Play</b><span>Drag, slide, type and run. Then solve the 🎯 challenge.</span></div>
+      <div><span class="ic">🪜</span><b>Steps</b><span>The idea, one small step at a time, in plain words.</span></div>
+      <div><span class="ic">✍️</span><b>Real numbers</b><span>A worked example you can check by hand.</span></div>
+      <div><span class="ic">&lt;/&gt;</span><b>Code</b><span>Real Python: FastAPI, scikit-learn, PyTorch, LLM SDKs.</span></div>
+      <div><span class="ic">✅</span><b>Quiz</b><span>Quick questions, and every answer is explained.</span></div>
+    </div>
+  </section>
+
+  <!-- ===== tips ===== -->
+  <section class="section reveal">
+    <div class="tips">
+      <div><b>🌱 Simple ⇄ 🔬 Detailed</b>Use the switch at the top right of any lesson. Simple mode keeps the maths hidden. Detailed mode shows the formulas, internals and edge cases.</div>
+      <div><b>Hover the <span class="term" data-def="Like this! Hover or tap underlined words to see a one-line meaning.">dotted words</span></b>Hover or tap a dotted word to get a one-line definition. Every step also has its own searchable A–Z glossary.</div>
+      <div><b>Your progress is saved</b>Mark a lesson complete and it gets a ✓, here and in the sidebar. Use <kbd>←</kbd> <kbd>→</kbd> to move between lessons.</div>
+    </div>
+  </section>
+
+  <!-- ===== closing band ===== -->
+  <section class="band reveal">
+    <h2>Your first step takes 10 minutes.</h2>
+    <p>Step 1 starts with a tea-stall order tally in Python. By step 10 you'll have shipped three AI apps.</p>
+    <a class="cta" href="python/python-basics.html">🐍 Start with Python basics →</a>
+  </section>
+
+  <footer class="site-foot">AI Engineer Roadmap · plain HTML, CSS &amp; JavaScript · no trackers · works offline · built in the style of <a href="https://arafatsheikh098.github.io/learnai/">LearnAI</a></footer>
+</body>
+</html>
